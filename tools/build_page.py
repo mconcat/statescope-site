@@ -1,4 +1,4 @@
-"""Write index.html from tools/page.template.html and the generated data files.
+"""Build index.html and ko/index.html from their templates and shared data files.
 
     python -B tools/build_page.py
 
@@ -25,6 +25,7 @@ Blocks:
   <!--if frames--> ... <!--endif frames-->  kept only when the stops of data/trace.json carry the groups' frames
   {{trace|<step>|<entry>|<cell>}}  a share of the trace table of data/trace.json
   {{pathstrip|<stop>}}         one stop of the animated figure as a small static drawing
+  {{layer_schematic}}           the shared layer diagram with localized labels
   {{references}}               the list of tools/references.json
 Every <h2 id> and <h3 id> becomes its own link. Standard library only.
 """
@@ -34,6 +35,10 @@ import html
 import json
 import os
 import re
+from pathlib import Path
+from functools import partial
+
+from page_strings_ko import display_value, label
 
 HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 esc = html.escape
@@ -48,90 +53,115 @@ def data(name: str) -> dict:
         return json.load(f)
 
 
-def table(caption: str, head: list[str], rows: list[list[str]], row_header: bool = False) -> str:
+def interval(estimate: dict, lang: str = "en") -> str:
+    bounds = display_value(f"{estimate['slo']} to {estimate['shi']}", lang)
+    return f"{estimate['s']} ({bounds})"
+
+
+def table(caption: str, head: list[str], rows: list[list[str]], row_header: bool = False, *, lang: str = "en") -> str:
+    caption = label(caption, lang)
+    head = [label(c, lang) for c in head]
     out = ['<div class="table-wrap"><table>', f"<caption>{esc(caption)}</caption>", "<thead><tr>"]
     out += [f'<th scope="col">{esc(c)}</th>' for c in head]
     out.append("</tr></thead><tbody>")
     for row in rows:
-        cells = [f'<th scope="row">{esc(row[0])}</th>' if row_header else f"<td>{esc(row[0])}</td>"]
-        cells += [f"<td>{esc(c)}</td>" for c in row[1:]]
+        first = esc(label(row[0], lang)) if row_header else esc(row[0])
+        cells = [f'<th scope="row">{first}</th>' if row_header else f"<td>{first}</td>"]
+        cells += [f"<td>{esc(display_value(c, lang))}</td>" for c in row[1:]]
         out.append("<tr>" + "".join(cells) + "</tr>")
     out.append("</tbody></table></div>")
     return "\n".join(out)
 
 
-def details_table(f: dict, caption: str, four: bool) -> str:
-    """sizes and training settings of one set, from data/facts.json (every value a fact read by tools/build_data.py)"""
-    v = lambda key: f[key]["display"]
+def details_table(f: dict, four: bool, lang: str) -> str:
+    """Sizes and training settings; both languages format the same fact values."""
+    def v(small, large):
+        return f[large if four else small]["display"]
+
+    def tr(message, **fields):
+        return label(message, lang, **fields)
+
     p = "b4" if four else "mlp"
-    tiers = ", ".join(f"{v(f'{p}.tier{i}_n')} of rank {v(f'{p}.tier{i}_rank')}" for i in range(1, 6))
+    model = v("set.model", "b4.model")
+    layers = v("model.layers", "b4.layers")
+    tiers = ", ".join(tr("{n} of rank {rank}", n=f[f"{p}.tier{i}_n"]["display"],
+                         rank=f[f"{p}.tier{i}_rank"]["display"]) for i in range(1, 6))
     if four:
-        rows = [["Base model", v("b4.model")], ["Layers, width", f"{v('b4.layers')}, {v('b4.width')}"],
-                ["State dictionary: groups", f"{v('b4.groups')} groups of {v('b4.group_size')} directions"],
-                ["State dictionary: active groups per token", v("b4.active")],
-                ["State dictionary: training", f"{v('b4.state_train_tokens')} tokens over {v('b4.state_train_steps')} steps"],
-                ["MLP dictionary: transforms", v("b4.transforms")], ["MLP dictionary: rank tiers", tiers],
-                ["MLP dictionary: gate", "JumpReLU"], ["MLP dictionary: read and write matrices", "free, no skip connection"],
-                ["MLP dictionary: sparsity penalty", f"tanh, coefficient {v('b4.penalty')} at all {v('b4.layers')} layers"],
-                ["MLP dictionary: training", f"{v('b4.mlp_train_steps')} steps of {v('b4.mlp_step_tokens')} tokens, or {v('b4.mlp_train_million_tokens')} million tokens, per layer"],
-                ["MLP dictionary: learning rate", v("b4.learning_rate")],
-                ["Files", f"{v('b4.files')} weight and config files"],
-                ["Size", f"about {v('b4.total_gib')} GiB: state about {v('b4.state_gib')} GiB, MLP about {v('b4.mlp_gib')} GiB"]]
+        penalty = tr("tanh, coefficient {coef} at all {layers} layers", coef=f["b4.penalty"]["display"], layers=layers)
     else:
-        rows = [["Base model", v("set.model")], ["Layers, width", f"{v('model.layers')}, {v('model.width')}"],
-                ["State dictionary: groups", f"{v('state.groups')} groups of {v('state.group_size')} directions"],
-                ["State dictionary: active groups per token", v("state.active")],
-                ["State dictionary: training", f"{v('state.train_tokens')} tokens over {v('state.train_steps')} steps"],
-                ["MLP dictionary: transforms", v("mlp.transforms")], ["MLP dictionary: rank tiers", tiers],
-                ["MLP dictionary: gate", "JumpReLU"], ["MLP dictionary: read and write matrices", "free, no skip connection"],
-                ["MLP dictionary: sparsity penalty", f"tanh, coefficient {v('mlp.penalty_main')} at layers {v('model.first_layer')} to {v('mlp.penalty_main_last_layer')}, "
-                                                    f"{v('mlp.penalty_last')} at layer {v('model.last_layer')}"],
-                ["MLP dictionary: training", f"{v('mlp.train_steps')} steps of {v('mlp.step_tokens')} tokens, or {v('mlp.train_million_tokens')} million tokens, per layer"],
-                ["MLP dictionary: learning rate", v("mlp.learning_rate")],
-                ["Files", f"{v('set.files')} weight and config files"],
-                ["Size", f"about {v('set.total_gib')} GiB: state about {v('set.state_gib')} GiB, MLP about {v('set.mlp_gib')} GiB"]]
-    return table(caption, ["Setting", v("b4.model") if four else v("set.model")], rows, row_header=True)
+        penalty = tr("tanh, coefficient {coef} at layers {first} to {last}, {final_coef} at layer {final}",
+                     coef=f["mlp.penalty_main"]["display"], first=f["model.first_layer"]["display"],
+                     last=f["mlp.penalty_main_last_layer"]["display"], final_coef=f["mlp.penalty_last"]["display"],
+                     final=f["model.last_layer"]["display"])
+
+    caption = tr("This table lists the dictionary sizes, training settings, file counts, and file sizes for our {model} set, "
+                 "using values from the README, model card, and manifest.", model=model.rsplit("/", 1)[-1])
+    rows = [
+        ["Base model", model],
+        ["Layers, width", f"{layers}, {v('model.width', 'b4.width')}"],
+        ["State dictionary: groups", tr("{n} groups of {size} directions",
+                                        n=v("state.groups", "b4.groups"), size=v("state.group_size", "b4.group_size"))],
+        ["State dictionary: active groups per token", v("state.active", "b4.active")],
+        ["State dictionary: training", tr("{tokens} tokens over {steps} steps",
+                                          tokens=v("state.train_tokens", "b4.state_train_tokens"),
+                                          steps=v("state.train_steps", "b4.state_train_steps"))],
+        ["MLP dictionary: transforms", v("mlp.transforms", "b4.transforms")],
+        ["MLP dictionary: rank tiers", tiers],
+        ["MLP dictionary: gate", "JumpReLU"],
+        ["MLP dictionary: read and write matrices", tr("free, no skip connection")],
+        ["MLP dictionary: sparsity penalty", penalty],
+        ["MLP dictionary: training", tr("{steps} steps of {tokens} tokens, or {millions} million tokens, per layer",
+                                        steps=v("mlp.train_steps", "b4.mlp_train_steps"),
+                                        tokens=v("mlp.step_tokens", "b4.mlp_step_tokens"),
+                                        millions=v("mlp.train_million_tokens", "b4.mlp_train_million_tokens"))],
+        ["MLP dictionary: learning rate", v("mlp.learning_rate", "b4.learning_rate")],
+        ["Files", tr("{n} weight and config files", n=v("set.files", "b4.files"))],
+        ["Size", tr("about {total} GiB: state about {state} GiB, MLP about {mlp} GiB",
+                    total=v("set.total_gib", "b4.total_gib"), state=v("set.state_gib", "b4.state_gib"),
+                    mlp=v("set.mlp_gib", "b4.mlp_gib"))],
+    ]
+    return table(caption, ["Setting", model], rows, row_header=True, lang=lang)
 
 
-# captions of the two tables of training details, written for this page
-DETAILS_CAPTION_4B = ("This table lists the dictionary sizes, training settings, file counts, and file sizes for our Qwen3.5-4B set, using values from the "
-                      "README, model card, and manifest.")
-DETAILS_CAPTION_08B = ("This table lists the dictionary sizes, training settings, file counts, and file sizes for our Qwen3.5-0.8B set, using values from the "
-                       "README, model card, and manifest.")
-
-def tables(facts: dict) -> dict[str, str]:
+def tables(facts: dict, lang: str = "en") -> dict[str, str]:
     layers, splice, demo = data("layers.json"), data("splice.json"), data("demo.json")
+    render = partial(table, lang=lang)
+    tr = partial(label, lang=lang)
+
+    def alive_text(row):
+        return row["alive_text"] if lang == "en" else f"{row['transforms']}개 중 {row['alive']}개"
+
     col = layers["columns"]
     cells = [c["key"] for c in demo["cells"]]
     labels = demo["link_labels"]
     out = {}
-    out["layers"] = table(
+    out["layers"] = render(
         "Numbers per layer. The first three value columns were re-measured with the published reader with position 0 dropped. "
         "The next three were recorded at training by us.",
         ["Layer", col["state_mid"], col["state_post"], col["mlp"], col["mlp_train"], col["on_per_token"], col["alive"], col["penalty"]],
         [[str(r["layer"]), r["dropped"]["state_mid"], r["dropped"]["state_post"], r["dropped"]["mlp"], r["mlp_train"], r["on_per_token"],
-          r["alive_text"], r["penalty"]] for r in layers["rows"]])
-    out["splice"] = table(
+          alive_text(r), r["penalty"]] for r in layers["rows"]])
+    out["splice"] = render(
         "Spliced-in loss: increase in cross-entropy in nats, from the training evaluation. The final-layer MLP value comes from a separate measurement on the same kind of text.",
         ["Layer", splice["columns"]["state"], splice["columns"]["mlp"]],
         [[str(r["layer"]), r["state"], r["mlp"]] for r in splice["rows"]])
     main = [a for a in demo["arms"] if a["group"] == "main"]
-    out["shares"] = table(
+    out["shares"] = render(
         "Shares on even-numbered items, with the bootstrap interval in parentheses.",
         ["Swap"] + cells,
-        [[a["label"]] + [f"{e['s']} ({e['slo']} to {e['shi']})" for e in (demo["shares"][c][a["key"]]["even"] for c in cells)] for a in main],
+        [[a["label"]] + [interval(e, lang) for e in (demo["shares"][c][a["key"]]["even"] for c in cells)] for a in main],
         row_header=True)
     link_rows = []
     for row in demo["link_table"]["even"]:
-        label = f"{labels['bases'][row['base']]}, {labels['parts'][row['part']]}"
+        row_label = f"{tr(labels['bases'][row['base']])}, {tr(labels['parts'][row['part']])}"
         values = []
         for c in cells:
             v = row["cells"][c]
             values.append(f"{v['F2']} / {v['T2']} ({v['down']})" if "down" in v else f"{v['F2']} / {v['T2']}")
-        link_rows.append([label] + values)
-    routes = labels["routes"]
-    out["link"] = table(
-        f"Shares on even-numbered items, written A / B (C). A: {routes['F2']}. B: {routes['T2']}. C: {routes['down']}. The last row has no C.",
+        link_rows.append([row_label] + values)
+    routes = {key: tr(value) for key, value in labels["routes"].items()}
+    out["link"] = render(
+        tr("Shares on even-numbered items, written A / B (C). A: {F2}. B: {T2}. C: {down}. The last row has no C.", **routes),
         ["Change at the L9 mixer output"] + cells, link_rows, row_header=True)
     units = list(demo["firing_rate"])
     bins = [b["bin"] for b in demo["firing_rate"][units[0]]["by_chars_in_line"]]
@@ -139,25 +169,25 @@ def tables(facts: dict) -> dict[str, str]:
                  ["line-break token"] + [demo["firing_rate"][u]["newline"] for u in units],
                  ["any other token"] + [demo["firing_rate"][u]["other"] for u in units]]
     for i, b in enumerate(bins):
-        rate_rows.append([f"other token, {b} characters in the line"] + [demo["firing_rate"][u]["by_chars_in_line"][i]["rate"] for u in units])
-    out["rates"] = table(
+        rate_rows.append([tr("other token, {bin} characters in the line", bin=display_value(b, lang))] + [demo["firing_rate"][u]["by_chars_in_line"][i]["rate"] for u in units])
+    out["rates"] = render(
         "Fraction of tokens at which each transform's gate is open, on the clean texts of the two count conditions.", ["Tokens"] + units, rate_rows,
         row_header=True)
-    out["details08b"] = details_table(facts, DETAILS_CAPTION_08B, False)
+    out["details08b"] = details_table(facts, False, lang)
     if exists("layers-4b.json"):
-        out["details4b"] = details_table(facts, DETAILS_CAPTION_4B, True)
+        out["details4b"] = details_table(facts, True, lang)
         four = data("layers-4b.json")
         col = four["columns"]
-        out["layers4b"] = table(
+        out["layers4b"] = render(
             "Qwen3.5-4B set, numbers per layer. The first three value columns were re-measured with the published reader with position 0 dropped. "
             "Training records supply MLP FVU, transforms on per token and transforms alive. The last two columns were measured after training. The counts use FineWeb-Edu and held-out training-mix tokens respectively. The write energy uses FineWeb-Edu.",
             ["Layer", col["state_mid"], col["state_post"], col["mlp"], col["mlp_train"], col["on_per_token"], col["alive"], col["always"], "Fraction of summed write energy carried by those transforms on web text"],
             [[str(r["layer"]), r["dropped"]["state_mid"], r["dropped"]["state_post"], r["dropped"]["mlp"], r["mlp_train"], r["on_per_token"],
-              r["alive_text"], r["always_text"], r["always_energy"]] for r in four["rows"]])
+              alive_text(r), r["always_text"], r["always_energy"]] for r in four["rows"]])
     comparison = data("state-subspaces.json")
     conditions = comparison["conditions"]
     subspace_labels = {"One learned BSF group": "One learned group of the state dictionary"}
-    out["subspaces"] = table("Percentage of the full mixer effect retained through the six transforms, with paired 95% bootstrap intervals over new document pairs.",
+    out["subspaces"] = render("Percentage of the full mixer effect retained through the six transforms, with paired 95% bootstrap intervals over new document pairs.",
                             ["Subspace", *conditions], [[subspace_labels.get(label, label), *(values[c] for c in conditions)] for label, values in comparison["rows"].items()], True)
     if exists("width-edit.json"):
         widths = data("width-edit.json")
@@ -166,26 +196,26 @@ def tables(facts: dict) -> dict[str, str]:
             "clean": "No edit",
             "shift:40": "Head edit (head 13, toward width 40)",
             "perm:40": "Permuted control",
-            "in_frame:40": f"In-frame part (group {group})",
+            "in_frame:40": tr("In-frame part (group {group})", group=group),
             "rest:40": "The rest",
-            "state_gated:40": f"State edit (group {group}, toward width 40)",
+            "state_gated:40": tr("State edit (group {group}, toward width 40)", group=group),
             "state_randdir0:40": "Random direction in the frame",
         }
-        out["width"] = table("Fixed-text edits. Size is the root mean square (RMS) of the edit divided by the RMS of the mixer output. Brackets give 95% bootstrap intervals over documents where measured.",
+        out["width"] = render("Fixed-text edits. Size is the root mean square (RMS) of the edit divided by the RMS of the mixer output. Brackets give 95% bootstrap intervals over documents where measured.",
                              ["Edit", "Relative size", "First crossing (characters)", "Mean margin at counts 48–50", "Margin before a line break"],
                              [[labels[row["arm"]], row["size"], row["crossing"], row["margin"], row["end"]] for row in widths["rows"]], True)
     if exists("generated-lines.json"):
         gen = data("generated-lines.json")
-        out["lengths"] = table("Completed non-empty lines in the sampled continuations. The interval on the median resamples documents.",
+        out["lengths"] = render("Completed non-empty lines in the sampled continuations. The interval on the median resamples documents.",
                                ["Condition", "Lines", "Median [95% interval]", "Mean", "At most 60 characters", "At least 80 characters"],
                                [[r["label"], r["lines"], r["median"], r["mean"], r["short"], r["long"]]
                                 for r in gen["rows"].values()], True)
     if exists("code-behaviour.json"):
         scores = data("code-behaviour.json")
-        out["behaviour"] = table("Generated Python on the main wording. Percentages with 95% bootstrap intervals over tasks. Rejection means a raise statement in the generated code fired.",
+        out["behaviour"] = render("Generated Python on the main wording. Percentages with 95% bootstrap intervals over tasks. Rejection means a raise statement in the generated code fired.",
                                  ["Condition", "Contains raise or isinstance", "Wrong types rejected", "Wrong values rejected", "Passes every valid case"],
                                  [[r[k] for k in ("label", "guard", "type_rej", "value_rej", "valid_all")] for r in scores["rows"].values()], True)
-        out["behaviour-changes"] = table("Change in percentage points with 95% paired bootstrap intervals over tasks. Each prompt is compared with its own unedited run. The last two rows compare the main edit with pooled control directions at its dose.",
+        out["behaviour-changes"] = render("Change in percentage points with 95% paired bootstrap intervals over tasks. Each prompt is compared with its own unedited run. The last two rows compare the main edit with pooled control directions at its dose.",
                                          ["Condition", "Wrong types rejected", "Wrong values rejected", "Passes every valid case"],
                                          [[r[k] for k in ("label", "type_rej", "value_rej", "valid_all")] for r in scores["changes"].values()], True)
     return out
@@ -259,7 +289,7 @@ def lead_strips(demo: dict) -> str:
     return "\n".join(out)
 
 
-def rates_chart(demo: dict) -> str:
+def rates_chart(demo: dict, lang: str = "en") -> str:
     """firing rate of the two L9 transforms by characters in the line: one column per bin, as wide as the bin is in the text above"""
     c = demo["constants"]
     names = [f"L9 transform {t}" for t in c["l9_transforms"]]
@@ -278,7 +308,7 @@ def rates_chart(demo: dict) -> str:
             bars.append(f'<i class="bar {cls}" style="--r:{rate}">{label}</i>')
         out.append(f'<div class="bin" data-bin="{b}">{"".join(bars)}</div>')
     out.append("</div>")
-    out.append('<div class="rates-x" aria-hidden="true">' + "".join(f"<span>{b}</span>" for b in bins) + "</div>")
+    out.append('<div class="rates-x" aria-hidden="true">' + "".join(f"<span>{display_value(b, lang)}</span>" for b in bins) + "</div>")
     out.append("</div>")
     return "\n".join(out)
 
@@ -317,9 +347,10 @@ def ruled_text(text: str) -> str:
     return re.sub(r"[^\x00-\x7f]+", run, esc(text)).replace(" \n", "&#32;\n")
 
 
-def continuation_blocks(generated: dict) -> str:
+def continuation_blocks(generated: dict, lang: str = "en") -> str:
     example = generated["examples"][0]
-    labels = {arm: esc(generated["rows"][arm]["label"]) for arm in example["text"]}
+    tr = partial(label, lang=lang)
+    labels = {arm: esc(tr(generated["rows"][arm]["label"])) for arm in example["text"]}
 
     def block(arm, block_id):
         width = "40" if arm == "ref:40" else "100"
@@ -332,30 +363,31 @@ def continuation_blocks(generated: dict) -> str:
             sample.append(f'<span{mark}>{prefix}{ruled_text(line)}</span>')
         return (
             f'<div class="line-example" id="{block_id}" data-arm="{arm}">'
-            f'<h5>{labels[arm]}</h5><div class="text-scroll" role="region" aria-label="{labels[arm]} continuation" tabindex="0">'
+            f'<h5>{labels[arm]}</h5><div class="text-scroll" role="region" aria-label="{tr("{label} continuation", label=labels[arm])}" tabindex="0">'
             '<div class="ruled-text"><div class="character-ruler" aria-hidden="true">'
-            '<span>Characters</span><i class="guide-40">40</i><i class="guide-100">100</i></div>'
+            f'<span>{tr("Characters")}</span><i class="guide-40">40</i><i class="guide-100">100</i></div>'
             f'<pre><span class="prompt-end">{esc(prompt)}</span>\n<span class="sample-text" id="{block_id}-text">'
             f'{"".join(sample)}</span></pre></div></div>'
-            f'<label class="line-toggle"><input type="checkbox" aria-controls="{block_id}-text"> Show remaining lines</label></div>'
+            f'<label class="line-toggle"><input type="checkbox" aria-controls="{block_id}-text"> {tr("Show remaining lines")}</label></div>'
         )
 
     default = "head:40"
     tabs = []
-    for arm, label in labels.items():
+    for arm, arm_label in labels.items():
         if arm == "none":
             continue
         selected = arm == default
         tabs.append(
             f'<button type="button" role="tab" id="line-tab-{arm.split(":")[0]}" data-arm="{arm}" '
-            f'aria-selected="{str(selected).lower()}" aria-controls="line-comparison" tabindex="{0 if selected else -1}">{label}</button>'
+            f'aria-selected="{str(selected).lower()}" aria-controls="line-comparison" tabindex="{0 if selected else -1}">{arm_label}</button>'
         )
     return (block("none", "line-baseline") +
-            '<div id="line-tabs" role="tablist" aria-label="Comparison" hidden>' + "".join(tabs) + '</div>' +
+            f'<div id="line-tabs" role="tablist" aria-label="{tr("Comparison")}" hidden>' + "".join(tabs) + '</div>' +
             block(default, "line-comparison"))
 
 
-def silhouettes(generated: dict) -> str:
+def silhouettes(generated: dict, lang: str = "en") -> str:
+    tr = partial(label, lang=lang)
     rows = generated["rows"]
     main_arms = generated["examples"][0]["text"]
     extent = max(n for row in rows.values() for doc in row["line_lengths_by_document"] for n in doc)
@@ -367,8 +399,8 @@ def silhouettes(generated: dict) -> str:
         guides = "".join(f'<line x1="{x}" x2="{x}" y1="0" y2="{y}"/>' for x in (40, 100))
         return (
             f'<div class="silhouette" data-arm="{arm}" style="--median:{row["median_tick"]:g}">'
-            f'<h5>{esc(row["label"])}</h5><div class="edge-stats"><span>Median {esc(row["median"])}</span> '
-            f'<span>Mean {esc(row["mean"])}</span></div><div class="edge-plot" aria-hidden="true">'
+            f'<h5>{esc(tr(row["label"]))}</h5><div class="edge-stats"><span>{tr("Median")} {esc(display_value(row["median"], lang))}</span> '
+            f'<span>{tr("Mean")} {esc(row["mean"])}</span></div><div class="edge-plot" aria-hidden="true">'
             '<div class="edge-axis"><span class="guide-40">40</span><span class="guide-100">100</span>'
             f'<span class="axis-end">{extent}</span></div>'
             f'<svg viewBox="0 0 {extent} {y}" preserveAspectRatio="none"><path d="{strokes}"/>{guides}</svg>'
@@ -379,13 +411,14 @@ def silhouettes(generated: dict) -> str:
     return (
         f'<div class="edge-panels" style="--full-range:{extent}">'
         '<div class="edge-grid">' + "".join(panels[k] for k in main_arms) + '</div>'
-        '<h5 class="controls-heading">Controls</h5><div class="edge-grid edge-controls">'
+        f'<h5 class="controls-heading">{tr("Controls")}</h5><div class="edge-grid edge-controls">'
         + "".join(panels[k] for k in rows if k not in main_arms) + '</div></div>'
     )
 
 
-def length_histograms(generated: dict) -> str:
+def length_histograms(generated: dict, lang: str = "en") -> str:
     """Small multiples with common bin edges and a common frequency scale."""
+    tr = partial(label, lang=lang)
     rows = generated["rows"]
     peak = max(max(r["bins"]) / sum(r["bins"]) for r in rows.values())
     overflow = generated["overflow_bin"]
@@ -394,8 +427,8 @@ def length_histograms(generated: dict) -> str:
     guides = "".join(f'<line x1="{x}" x2="{x}" y1="0" y2="35"/>' for x in (40, 100))
     ticks = []
     for x in (0, 40, 60, 100, overflow_start):
-        label = overflow if x == overflow_start else str(x)
-        ticks.append(f'<span style="left:{x / extent:.4%}">{esc(label)}</span>')
+        tick = overflow if x == overflow_start else str(x)
+        ticks.append(f'<span style="left:{x / extent:.4%}">{esc(tick)}</span>')
     out = []
     for arm, row in rows.items():
         n = sum(row["bins"])
@@ -404,8 +437,8 @@ def length_histograms(generated: dict) -> str:
             height = 34 * count / n / peak
             bars.append(f'<rect x="{i * 10 + 0.5}" y="{35-height:.2f}" width="9" height="{height:.2f}" data-lines="{count}"/>')
         out.append(
-            f'<div class="length-row" data-arm="{esc(arm)}"><div class="length-summary"><b>{esc(row["label"])}</b>'
-            f'<span>Median {esc(row["median"])} · mean {esc(row["mean"])}</span></div>'
+            f'<div class="length-row" data-arm="{esc(arm)}"><div class="length-summary"><b>{esc(tr(row["label"]))}</b>'
+            f'<span>{tr("Median")} {esc(display_value(row["median"], lang))} · {tr("mean")} {esc(row["mean"])}</span></div>'
             f'<div class="length-chart" aria-hidden="true"><svg viewBox="0 0 {extent} 35" preserveAspectRatio="none">'
             f'{"".join(bars)}{guides}</svg><div class="length-scale">{"".join(ticks)}</div></div></div>'
         )
@@ -433,10 +466,10 @@ def conditional(page: str, name: str, keep: bool, inside: str | None = None) -> 
     return pattern.sub((lambda m: m.group(1)) if keep else (lambda m: ""), page)
 
 
-def main() -> None:
+def render_page(lang: str, template: str) -> str:
     facts = data("facts.json")["facts"]
     demo = data("demo.json")
-    with open(os.path.join(HERE, "tools", "page.template.html")) as f:
+    with open(os.path.join(HERE, "tools", template), encoding="utf-8") as f:
         page = f.read()
     page = page[:page.index("<!--")] + page[page.index("-->") + 4:]          # the template's own header comment
     page = conditional(page, "4b", exists("layers-4b.json"))
@@ -454,7 +487,7 @@ def main() -> None:
 
     figures = {name: n for n, name in enumerate(re.findall(r'<figure[^>]*\bid="fig-([a-z0-9-]+)"', page), start=1)}          # figures with an id are numbered
     sections = re.findall(r'<h2 id="([a-z0-9-]+)">(.*?)</h2>', page, flags=re.S)
-    built, used = tables(facts), set()
+    built, used = tables(facts, lang), set()
 
     records = {key: data(file) for key, file in (("width", "width-edit.json"), ("gen", "generated-lines.json"),
                ("comparison", "state-subspaces.json"), ("code", "code-behaviour.json")) if exists(file)}
@@ -466,20 +499,20 @@ def main() -> None:
             value = records[parts[1]]
             for field in parts[2:]:
                 value = value[int(field)] if isinstance(value, list) else value[field]
-            return esc(str(value))
+            return esc(display_value(str(value), lang))
         if key == "continuations":
-            return continuation_blocks(records["gen"])
+            return continuation_blocks(records["gen"], lang)
         if key == "silhouettes":
-            return silhouettes(records["gen"])
+            return silhouettes(records["gen"], lang)
         if key == "histograms":
-            return length_histograms(records["gen"])
+            return length_histograms(records["gen"], lang)
         if parts[0] == "table":
             return built[parts[1]]
         if parts[0] == "fig":
             return str(figures[parts[1]])
         if parts[0] in ("share", "ci"):
             e = demo["shares"][parts[1]][parts[2]]["even"]
-            return e["s"] if parts[0] == "share" else f"{e['s']} ({e['slo']} to {e['shi']})"
+            return e["s"] if parts[0] == "share" else interval(e, lang)
         if parts[0] == "steer":                                               # share on all items of a cell at one dose
             return steer["cells"][parts[1]]["arms"][parts[2]]["share"][steer["alphas"].index(parts[3])]
         if parts[0] == "trace":                                               # a share of the trace table: step, entry, cell
@@ -494,6 +527,9 @@ def main() -> None:
             return path_strip(trace, int(parts[1]))
         if key == "last_state_loss":
             return data("splice.json")["rows"][-1]["state"]
+        if key == "layer_schematic":
+            svg = (Path(HERE) / "tools" / "layer.svg").read_text(encoding="utf-8").rstrip()
+            return re.sub(r"(?<=>)([^<>]+)(?=<)", lambda m: label(m[1], lang) if m[1].strip() else m[1], svg)
         if key == "references":
             return references()
         if key == "python_tasks":
@@ -508,22 +544,37 @@ def main() -> None:
         if key == "strips":
             return lead_strips(demo)
         if key == "rates":
-            return rates_chart(demo)
+            return rates_chart(demo, lang)
         if key == "toc":
             return "\n".join(f'<li><a href="#{i}">{re.sub("<[^>]+>", "", t)}</a></li>' for i, t in sections)
         used.add(key)
-        return esc(facts[key]["display"])
+        return esc(display_value(facts[key]["display"], lang))
 
     page = re.sub(r"\{\{([A-Za-z0-9_.:/|, -]+)\}\}", fill, page)
     assert "{{" not in page and "}}" not in page
     page = re.sub(r'<(h[23]) id="([a-z0-9-]+)">(.*?)</\1>', r'<\1 id="\2"><a href="#\2">\3</a></\1>', page, flags=re.S)
-    page = page.replace("<html lang=\"en\">", "<!-- Generated by tools/build_page.py from tools/page.template.html and data/. Do not edit by hand. -->\n<html lang=\"en\">", 1)
-    with open(os.path.join(HERE, "index.html"), "w") as f:
-        f.write(page)
-    print(f"wrote index.html  {len(page):,} characters; {len(figures)} figures; {len(sections)} sections; facts used: {len(used)} of {len(facts)}")
+    marker = f'<html lang="{lang}">'
+    page = page.replace(marker, f"<!-- Generated by tools/build_page.py from tools/{template} and data/. Do not edit by hand. -->\n{marker}", 1)
+    print(f"{lang}: {len(figures)} figures; {len(sections)} sections; facts used: {len(used)} of {len(facts)}")
     unused = sorted(set(facts) - used)
     if unused:
         print("facts not used on the page:", ", ".join(unused))
+
+    return page
+
+
+def main() -> None:
+    # Resolve both templates before replacing either page. A missing label or
+    # measurement should leave the previous pair available for readers.
+    pages = {
+        "index.html": render_page("en", "page.template.html"),
+        "ko/index.html": render_page("ko", "page.ko.template.html"),
+    }
+    for destination, page in pages.items():
+        output = Path(HERE, destination)
+        output.parent.mkdir(exist_ok=True)
+        output.write_text(page, encoding="utf-8")
+        print(f"wrote {destination}  {len(page):,} characters")
 
 
 if __name__ == "__main__":

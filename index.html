@@ -20,6 +20,8 @@
 <meta name="twitter:title" content="statescope: How does a hybrid language model count characters to the end of a line?">
 <meta name="twitter:description" content="A recurrent head counts characters. A later head combines that count with line width. We change what that head reads from memory and measure where generated lines end.">
 <meta name="color-scheme" content="light dark">
+<link rel="alternate" hreflang="en" href="https://statescope.ai/">
+<link rel="alternate" hreflang="ko" href="https://statescope.ai/ko/">
 <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
 <link rel="preload" href="assets/fonts/site-sans-var.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="assets/fonts/geist-mono-var.woff2" as="font" type="font/woff2" crossorigin>
@@ -31,7 +33,7 @@
 <a class="skip" href="#main">Skip to the content</a>
 
 <header class="hero" id="top">
-  <p class="project-name">statescope</p>
+  <p class="project-name">statescope <a class="language-link" lang="ko" hreflang="ko" href="ko/">한국어</a></p>
   <h1>How does a hybrid language model count characters to the end of a line?</h1>
   <p class="sets">Qwen3.5-0.8B is a hybrid language model with attention in some layers and recurrent memory in most. Gurnee et al. traced how an attention model combines a character count with line width. In Qwen3.5-0.8B, we find that one recurrent head tracks the count. A second head, in layer 12, combines it with the width of earlier lines. We shift this head’s output toward what it writes for narrower lines, keeping only the change along four learned directions in the residual stream. On fixed text, the model reaches the same mean logit preference for a line break at an earlier character count. When it generates text, its median line gets shorter. We release two learned dictionaries per layer, one for the residual stream and one for the MLP, and a reader to inspect their activations in Qwen3.5-0.8B and Qwen3.5-4B.</p>
   <nav class="links" aria-label="Code and weights">

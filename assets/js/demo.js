@@ -1,9 +1,11 @@
 // The worked example: the pair viewer, the chain with its shares, one swap item by item, and the link comparison.
 // All values are strings written by tools/build_data.py; this file only places them and converts them to coordinates.
+import { t, dataLabel, figureError } from "./language.js";
 import { svg, h, clear, linear, niceTicks, tickText, onResize, diamond, showTip, hideTip, segmented } from "./svg.js";
 import { renderText, tokenHints } from "./tokens.js";
 
-const HALF_LABEL = { even: "even-numbered", odd: "odd-numbered", all: "all" };
+const HALF_LABEL = { even: t("even-numbered"), odd: t("odd-numbered"), all: t("all") };
+const parity = (i) => i % 2 ? t("odd") : t("even");
 const TAIL_LINES = 6;
 const X_MIN = -0.06; // the share axis starts a little below 0: an interval can reach below it
 const X = (v) => Math.max(0, Math.min(1, (v - X_MIN) / (1 - X_MIN)));
@@ -11,9 +13,13 @@ const X = (v) => Math.max(0, Math.min(1, (v - X_MIN) / (1 - X_MIN)));
 export function initDemo(demo, load) {
   const c = demo.constants;
   const cells = demo.cells.map((x) => x.key);
-  const arms = new Map(demo.arms.map((a) => [a.key, a]));
+  const arms = new Map(demo.arms.map((arm) => {
+    const label = arm.group === "main" ? dataLabel(arm.label) : arm.label.split(", ").map(dataLabel).join(", ");
+    const what = arm.what.split(/(?<=\.) /).map(dataLabel).join(" ");
+    return [arm.key, { ...arm, label, what }];
+  }));
   const units = [String(c.l8_transform), ...c.l9_transforms.map(String)];
-  const unitNames = [`L8 transform ${units[0]}`, `L9 transform ${units[1]}`, `L9 transform ${units[2]}`];
+  const unitNames = [t("L{0} transform {1}", 8, units[0]), ...units.slice(1).map((id) => t("L{0} transform {1}", 9, id))];
   const state = {
     cell: cells[0],
     half: "even",
@@ -87,7 +93,7 @@ export function initDemo(demo, load) {
     } catch (error) {
       const box = document.getElementById("load-error-demo");
       box.hidden = false;
-      box.textContent = `The texts for this condition could not be loaded (${error.message}).`;
+      box.textContent = t("The texts for this condition could not be loaded ({0}).", figureError(error));
       return;
     }
     if (cell !== state.cell || item !== state.item || arm !== state.arm) return; // a newer selection is already being drawn
@@ -97,68 +103,68 @@ export function initDemo(demo, load) {
     renderText(corruptBox, entry, { ...options, kind: "corrupt" });
     cleanBox.dataset.shown = corruptBox.dataset.shown = `${cell}/${item}`;
     const m = demo.margins[cell];
-    document.getElementById("viewer-title").textContent = `Item ${item} of ${cell}, ${item % 2 ? "odd" : "even"}-numbered`;
-    document.getElementById("clean-margins").textContent = `margin ${m.clean[item]}; with the selected swap ${m.arms[arm][item]}`;
-    document.getElementById("corrupt-margins").textContent = `margin ${m.corrupt[item]}`;
+    document.getElementById("viewer-title").textContent = t("Item {0} of {1}, {2}-numbered", item, cell, parity(item));
+    document.getElementById("clean-margins").textContent = t("margin {0}; with the selected swap {1}", m.clean[item], m.arms[arm][item]);
+    document.getElementById("corrupt-margins").textContent = t("margin {0}", m.corrupt[item]);
   }
 
   // ---------------------------------------------------------------- the chain
   const t189 = `l8/t${c.l8_transform}`;
-  const through = "Swapped in what the L9 mixer reads. The residual's direct path stays clean.";
+  const through = t("Swapped in what the L9 mixer reads. The residual's direct path stays clean.");
   const steps = [
     {
-      site: "L8 MLP dictionary",
+      site: t("L{0} MLP dictionary", 8),
       unit: `transform ${c.l8_transform}`,
-      note: "fires on the first token of a line",
+      note: t("fires on the first token of a line"),
       route: through,
       rows: [
-        { arm: t189, name: `transform ${c.l8_transform} only`, unit: true },
-        { arm: "l8/molt8_all", name: "all transforms of the L8 dictionary" },
-        { arm: "l8/mlp8_true", name: "the whole L8 MLP output" },
+        { arm: t189, name: t("transform {0} only", c.l8_transform), unit: true },
+        { arm: "l8/molt8_all", name: t("all transforms of the L{0} dictionary", 8) },
+        { arm: "l8/mlp8_true", name: t("the whole L{0} MLP output", 8) },
       ],
     },
     {
       site: "state dictionary, resid_post.8",
       unit: `group ${c.l8_group}`,
-      note: "the first-token-of-a-line group; most of that write lies inside its frame",
+      note: t("the first-token-of-a-line group; most of that write lies inside its frame"),
       route: through,
       rows: [
-        { arm: `l8/g${c.l8_group}`, name: `group ${c.l8_group} only`, unit: true },
-        { arm: "l8/full_post8", name: "all of resid_post.8" },
+        { arm: `l8/g${c.l8_group}`, name: t("group {0} only", c.l8_group), unit: true },
+        { arm: "l8/full_post8", name: t("all of resid_post.8") },
       ],
     },
     {
       model: true,
-      site: "the model's own L9 mixer",
-      unit: `GatedDeltaNet head ${c.head}`,
-      note: "carries the count; read directly as a model head",
-      route: "The output of the L9 mixer is replaced.",
+      site: t("the model's own L9 mixer"),
+      unit: t("GatedDeltaNet head {0}", c.head),
+      note: t("carries the count; read directly as a model head"),
+      route: t("The output of the L9 mixer is replaced."),
       rows: [
-        { arm: "head_o", name: `head ${c.head}'s read only`, unit: true },
-        { arm: "layer_y", name: "the whole mixer output" },
+        { arm: "head_o", name: t("head {0}'s read only", c.head), unit: true },
+        { arm: "layer_y", name: t("the whole mixer output") },
       ],
     },
     {
       site: "state dictionary, resid_mid.9",
       unit: `group ${c.l9_group}`,
-      note: "selected on most tokens, its frame carries the count to the L9 transforms",
-      route: "The whole mixer swap, read through the six selected L9 transforms.",
+      note: t("selected on most tokens, its frame carries the count to the L9 transforms"),
+      route: t("The whole mixer swap, read through the six selected L9 transforms."),
       rows: [
-        { arm: `link/mix/g${c.l9_group}/F2`, name: `only the part inside group ${c.l9_group}'s frame`, unit: true },
-        { arm: "link/mix/full/F2", name: "all of the change" },
-        { arm: `link/mix/minus_g${c.l9_group}/F2`, name: "the rest" },
+        { arm: `link/mix/g${c.l9_group}/F2`, name: t("only the part inside group {0}'s frame", c.l9_group), unit: true },
+        { arm: "link/mix/full/F2", name: t("all of the change") },
+        { arm: `link/mix/minus_g${c.l9_group}/F2`, name: t("the rest") },
       ],
     },
     {
-      site: "L9 MLP dictionary",
-      unit: `transforms ${c.l9_transforms[0]} and ${c.l9_transforms[1]}`,
-      note: `${c.l9_transforms[0]} is on while the line is short; ${c.l9_transforms[1]} is on once it is long`,
-      route: "The output of the L9 MLP is replaced.",
+      site: t("L{0} MLP dictionary", 9),
+      unit: t("transforms {0} and {1}", ...c.l9_transforms),
+      note: t("{0} is on while the line is short; {1} is on once it is long", ...c.l9_transforms),
+      route: t("The output of the L9 MLP is replaced."),
       rows: [
-        { arm: `l9/t${c.l9_transforms[0]}`, name: `transform ${c.l9_transforms[0]} only`, unit: true },
-        { arm: `l9/t${c.l9_transforms[1]}`, name: `transform ${c.l9_transforms[1]} only`, unit: true },
-        { arm: "l9/molt9_all", name: "all transforms of the L9 dictionary" },
-        { arm: "l9/mlp9_y", name: "the whole L9 MLP output" },
+        { arm: `l9/t${c.l9_transforms[0]}`, name: t("transform {0} only", c.l9_transforms[0]), unit: true },
+        { arm: `l9/t${c.l9_transforms[1]}`, name: t("transform {0} only", c.l9_transforms[1]), unit: true },
+        { arm: "l9/molt9_all", name: t("all transforms of the L{0} dictionary", 9) },
+        { arm: "l9/mlp9_y", name: t("the whole L{0} MLP output", 9) },
       ],
     },
   ];
@@ -167,7 +173,7 @@ export function initDemo(demo, load) {
   {
     const scale = h("div", { class: "scale", "data-axis": "share" });
     for (const tick of [0, 0.25, 0.5, 0.75, 1]) scale.append(h("span", { style: `--x:${X(tick)}`, text: tickText(tick, 0.25) }));
-    chain.append(h("div", { class: "chain-axis", "aria-hidden": "true" }, h("div", { class: "axis-name", text: "share" }), scale));
+    chain.append(h("div", { class: "chain-axis", "aria-hidden": "true" }, h("div", { class: "axis-name", text: t("share") }), scale));
     for (const step of steps) {
       const rows = h("div", { class: "step-rows" }, h("p", { class: "step-route", text: step.route }));
       for (const row of step.rows) {
@@ -205,17 +211,17 @@ export function initDemo(demo, load) {
       row.track.style.setProperty("--v", X(e.v));
       row.track.style.setProperty("--lo", X(e.lo));
       row.track.style.setProperty("--hi", X(e.hi));
-      clear(row.value).append(e.s, " ", h("span", { text: `(${e.slo} to ${e.shi})` }));
+      clear(row.value).append(e.s, " ", h("span", { text: `(${t("{0} to {1}", e.slo, e.shi)})` }));
       row.button.setAttribute("aria-pressed", String(row.arm === state.arm));
     }
   }
 
   // ---------------------------------------------------------------- one swap, item by item
   const select = document.getElementById("arm-select");
-  const groups = { main: "The eleven main swaps", link: "Link: parts of a change at the L9 mixer output", random: "Link: random frames" };
+  const groups = { main: t("The eleven main swaps"), link: t("Link: parts of a change at the L9 mixer output"), random: t("Link: random frames") };
   for (const [group, label] of Object.entries(groups)) {
     const og = h("optgroup", { label });
-    for (const a of demo.arms.filter((x) => x.group === group)) og.append(h("option", { value: a.key, text: a.label }));
+    for (const a of [...arms.values()].filter((x) => x.group === group)) og.append(h("option", { value: a.key, text: a.label }));
     select.append(og);
   }
   select.addEventListener("change", () => set({ arm: select.value }));
@@ -226,8 +232,8 @@ export function initDemo(demo, load) {
     const mean = demo.means[state.cell][state.half];
     select.value = state.arm;
     document.getElementById("share-big").textContent = e.s;
-    document.getElementById("share-interval").textContent = `bootstrap interval ${e.slo} to ${e.shi}`;
-    document.getElementById("share-means").textContent = `mean(m_clean - m_patched) ${mean.num[state.arm]} / mean(m_clean - m_corrupt) ${mean.den}, ${mean.n} items`;
+    document.getElementById("share-interval").textContent = t("bootstrap interval {0} to {1}", e.slo, e.shi);
+    document.getElementById("share-means").textContent = t("mean(m_clean - m_patched) {0} / mean(m_clean - m_corrupt) {1}, {2} items", mean.num[state.arm], mean.den, mean.n);
     document.getElementById("share-what").textContent = `${arms.get(state.arm).label}. ${arms.get(state.arm).what}`;
   }
 
@@ -258,12 +264,14 @@ export function initDemo(demo, load) {
     }
     const yt = niceTicks(lo, hi, 5);
     const y = linear(yt.lo, yt.hi, H - M.b, M.t);
-    const meanW = plotWidth < 560 ? 104 : 168; // the panel of the means
+    // Leave room for the translated share label and its signed value on a phone.
+    const narrowPanel = document.documentElement.lang === "ko" ? 124 : 104;
+    const meanW = plotWidth < 560 ? narrowPanel : 168;
     const right = plotWidth - M.r - meanW - 14;
     const iw = right - M.l;
     const step = iw / n;
     const r = Math.max(1.4, Math.min(2.4, step * 0.26));
-    const root = svg("svg", { width: plotWidth, height: H, role: "group", "aria-label": `${words.aria} The table below the figure holds every value.` });
+    const root = svg("svg", { width: plotWidth, height: H, role: "group", "aria-label": t("{0} The table below the figure holds every value.", words.aria) });
     const axis = svg("g", { "data-axis": "margin", "aria-hidden": "true" });
     for (const tick of yt.ticks) {
       axis.append(svg("path", { d: `M${M.l} ${y(tick)}H${right}`, class: tick === 0 ? "zero" : "gridline" }));
@@ -275,7 +283,7 @@ export function initDemo(demo, load) {
     root.append(axis);
     const labels = svg("g", { "aria-hidden": "true" });
     labels.append(svg("text", { x: 0, y: 11, class: "axis-label" }, words.y));
-    labels.append(svg("text", { x: M.l + iw / 2, y: H - 4, "text-anchor": "middle", class: "axis-label" }, state.sort === "index" ? "item number" : words.x));
+    labels.append(svg("text", { x: M.l + iw / 2, y: H - 4, "text-anchor": "middle", class: "axis-label" }, state.sort === "index" ? t("item number") : words.x));
     if (yt.lo < 0 && yt.hi > 0) {
       // the half above zero is tinted and named; the items stand in the order of their clean margin, so its right corner is empty
       axis.prepend(svg("rect", { x: M.l, y: y(yt.hi), width: iw, height: y(0) - y(yt.hi), class: "zone above" }));
@@ -296,7 +304,7 @@ export function initDemo(demo, load) {
         tabindex: "0",
         role: "button",
         "data-item": i,
-        "aria-label": `Item ${i}: clean ${m.clean[i]}, corrupt ${m.corrupt[i]}, with the swap ${patched[i]}`,
+        "aria-label": t("Item {0}: clean {1}, corrupt {2}, with the swap {3}", i, m.clean[i], m.corrupt[i], patched[i]),
       });
       col.append(svg("rect", { x: x - step / 2, y: M.t, width: step, height: H - M.b - M.t }));
       const half = Math.max(2.5, step * 0.36);
@@ -312,9 +320,9 @@ export function initDemo(demo, load) {
       }
       const tip = (event) =>
         showTip(event, (node) => {
-          node.append(h("div", { text: `Item ${i}, ${i % 2 ? "odd" : "even"}-numbered` }));
-          node.append(h("div", {}, "clean ", h("b", { text: m.clean[i] }), ", corrupt ", h("b", { text: m.corrupt[i] })));
-          node.append(h("div", {}, "with the swap ", h("b", { text: patched[i] })));
+          node.append(h("div", { text: t("Item {0}, {1}-numbered", i, parity(i)) }));
+          node.append(h("div", {}, t("clean "), h("b", { text: m.clean[i] }), t(", corrupt "), h("b", { text: m.corrupt[i] })));
+          node.append(h("div", {}, t("with the swap "), h("b", { text: patched[i] })));
         });
       col.addEventListener("pointermove", tip);
       col.addEventListener("pointerleave", hideTip);
@@ -335,7 +343,7 @@ export function initDemo(demo, load) {
     const mx = Number(mean.corrupt);
     const mp = mc - Number(mean.num[state.arm]);
     const x0 = plotWidth - M.r - meanW;
-    const xc = x0 + (meanW < 120 ? 20 : 30);
+    const xc = x0 + (plotWidth < 560 ? 20 : 30);
     const panel = svg("g", { class: "mean-arrow", "aria-hidden": "true" });
     panel.append(svg("rect", { x: x0, y: M.t - 22, width: meanW, height: H - M.b - M.t + 30, rx: 8, class: "mean-panel" }));
     panel.append(svg("text", { x: x0 + 10, y: M.t - 7, class: "on-plot strong" }, words.mean));
@@ -351,7 +359,7 @@ export function initDemo(demo, load) {
     } else {
       panel.append(svg("path", { d: diamond(xc, y(mp), 6), class: "arrow-mean-head" }));
     }
-    panel.append(svg("text", { x: xc + 16, y: Math.max(y(mc) + 22, Math.min(y(mx) - 10, (y(mc) + y(mp)) / 2 + 4)), class: "on-plot strong", "data-share": share.s }, `share ${share.s}`));
+    panel.append(svg("text", { x: xc + 16, y: Math.max(y(mc) + 22, Math.min(y(mx) - 10, (y(mc) + y(mp)) / 2 + 4)), class: "on-plot strong", "data-share": share.s }, t("share {0}", share.s)));
     root.append(panel);
     clear(plot).append(root);
   }
@@ -365,11 +373,11 @@ export function initDemo(demo, load) {
   function drawTable() {
     if (!details.open) return;
     const m = demo.margins[state.cell];
-    const table = h("table", {}, h("caption", { text: `Margins per item: ${state.cell}, ${arms.get(state.arm).label}.` }));
-    table.append(h("thead", {}, h("tr", {}, ...["Item", "Set", "Clean run", "Corrupt run", "Clean run with the swap"].map((t) => h("th", { scope: "col", text: t })))));
+    const table = h("table", {}, h("caption", { text: t("Margins per item: {0}, {1}.", state.cell, arms.get(state.arm).label) }));
+    table.append(h("thead", {}, h("tr", {}, ...["Item", "Set", "Clean run", "Corrupt run", "Clean run with the swap"].map((heading) => h("th", { scope: "col", text: t(heading) })))));
     const body = h("tbody");
     for (let i = 0; i < demo.items; i++) {
-      body.append(h("tr", {}, h("td", { text: String(i) }), h("td", { text: i % 2 ? "odd" : "even" }), h("td", { text: m.clean[i] }), h("td", { text: m.corrupt[i] }), h("td", { text: m.arms[state.arm][i] })));
+      body.append(h("tr", {}, h("td", { text: String(i) }), h("td", { text: parity(i) }), h("td", { text: m.clean[i] }), h("td", { text: m.corrupt[i] }), h("td", { text: m.arms[state.arm][i] })));
     }
     table.append(body);
     clear(tableBox).append(h("div", { class: "table-wrap" }, table));
@@ -382,10 +390,10 @@ export function initDemo(demo, load) {
 
   // ---------------------------------------------------------------- the link comparison
   const baseBox = document.getElementById("base-seg");
-  for (const [key, label] of Object.entries(demo.link_labels.bases)) baseBox.append(h("button", { type: "button", "data-value": key, "aria-pressed": "false", text: label }));
+  for (const [key, label] of Object.entries(demo.link_labels.bases)) baseBox.append(h("button", { type: "button", "data-value": key, "aria-pressed": "false", text: dataLabel(label) }));
   const baseSeg = segmented(baseBox, (value) => set({ base: value }));
   const linkPanels = document.getElementById("link-panels");
-  const upper = (s) => s[0].toUpperCase() + s.slice(1);
+  const upper = (s) => document.documentElement.lang === "en" ? s[0].toUpperCase() + s.slice(1) : dataLabel(s);
   function drawLink() {
     baseSeg.set(state.base);
     clear(linkPanels);
@@ -397,7 +405,7 @@ export function initDemo(demo, load) {
         const text = row.cells[state.cell][route];
         if (text === undefined) continue; // random frames were measured through the transforms only
         const kind = row.part === "full" ? "all" : row.part === "random" ? "random" : row.part.startsWith("minus") ? "rest" : "inside";
-        const label = row.part === "random" ? `Random frame, ${labels.bases[row.base]}` : upper(labels.parts[row.part]);
+        const label = row.part === "random" ? t("Random frame, {0}", dataLabel(labels.bases[row.base])) : upper(labels.parts[row.part]);
         const bar = h("div", { class: `hbar ${kind}` }, h("span", { class: "hbar-label", text: label }), h("b", { text }));
         bar.append(h("div", { class: "hbar-track" }, h("i", { style: `--v:${Math.max(0, Math.min(1, Number(text)))}` })));
         panel.append(bar);

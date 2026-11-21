@@ -3,6 +3,7 @@
 // data/count-readout.json: threshold[t], direction[t] = [x, y] in the same plane,
 //                          widths[w][t]: { gate[], frame[], rate[] }      means by count of the gate input, of its part from the frame, and the firing rate
 // Every value is a string written by tools/build_data.py. One count is chosen for both figures; the words on the plots come from the page.
+import { t } from "./language.js";
 import { svg, h, clear, linear, niceTicks, tickText, onResize, segmented } from "./svg.js";
 
 const SHAPE = { 60: "circle", 100: "square" };
@@ -129,7 +130,7 @@ export function initCurve(curve, readout) {
   if (read && readout) {
     const words = read.dataset;
     const unitBox = document.getElementById("read-transform");
-    for (const t of readout.transforms) unitBox.append(h("button", { type: "button", "data-value": t, "aria-pressed": "false", text: `L9 transform ${t}` }));
+    for (const transform of readout.transforms) unitBox.append(h("button", { type: "button", "data-value": transform, "aria-pressed": "false", text: t("L{0} transform {1}", 9, transform) }));
     const unitSeg = segmented(unitBox, (value) => set({ transform: value }));
     const widthBox = document.getElementById("read-width");
     for (const w of widthKeys) widthBox.append(h("button", { type: "button", "data-value": w, "aria-pressed": "false", text: w }));

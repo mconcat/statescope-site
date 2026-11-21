@@ -3,6 +3,7 @@
 //   lethality: words[] = { word, c4, c2 }
 //   compare:   cells[] = { cur, prev, outcome: -1 | 0 | 1, x, y }, reads = { "357": [x, y], "472": [x, y] }
 // Each drawing has one scale for both directions. The words on the plots come from the page (data attributes of each figure).
+import { t, dataLabel } from "./language.js";
 import { svg, h, clear, onResize, diamond, showTip, hideTip, linear, niceTicks, tickText } from "./svg.js";
 
 // a plane with equal scales: returns { root, X, Y, width, height } and draws the axis titles and the two zero lines
@@ -68,7 +69,7 @@ function initAba(d) {
       const y = Y(Number(c.rule));
       const mark = c.kind === "task" ? svg("circle", { cx: x, cy: y, r: 6.5, class: "cond task" }) : c.kind === "line" ? svg("path", { d: diamond(x, y, 5.5), class: "cond line" }) : svg("rect", { x: x - 5, y: y - 5, width: 10, height: 10, class: "cond natural" });
       mark.setAttribute("data-condition", c.name);
-      tipOn(mark, [[c.name], [`${w.x} `, h("b", { text: c.common })], [`${w.y} `, h("b", { text: c.rule })], ["n ", h("b", { text: c.n })]]);
+      tipOn(mark, [[dataLabel(c.name)], [`${w.x} `, h("b", { text: c.common })], [`${w.y} `, h("b", { text: c.rule })], ["n ", h("b", { text: c.n })]]);
       root.append(mark);
     }
     const by = Object.fromEntries(d.conditions.map((c) => [c.name, c]));
@@ -247,7 +248,7 @@ function initState(d) {
       s.points.forEach((p, i) => {
         if (s.key === "neutral") root.append(svg("path", { d: `M${pts[i][0]} ${y(Number(p.lo))}V${y(Number(p.hi))}`, class: "interval" }));
         const mark = svg("circle", { cx: pts[i][0], cy: pts[i][1], r: Number(p.dose) === at ? 4.2 : 3, class: `mark ${style[s.key].replace("series ", "")}`, "data-series": s.key, "data-dose": p.dose });
-        tipOn(mark, [[label[s.key]], [`${w.dose} `, h("b", { text: p.dose })], [h("b", { text: p.rate }), ` (${p.lo} to ${p.hi})`]]);
+        tipOn(mark, [[label[s.key]], [`${w.dose} `, h("b", { text: p.dose })], [h("b", { text: p.rate }), ` (${t("{0} to {1}", p.lo, p.hi)})`]]);
         root.append(mark);
       });
     }

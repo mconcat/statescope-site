@@ -1,0 +1,55 @@
+<svg viewBox="0 0 420 486" role="img" aria-labelledby="schem-t schem-d">
+          <title id="schem-t">State and MLP dictionary reads within one layer</title>
+          <desc id="schem-d">The residual stream runs from top to bottom, and the mixer first adds its output to the stream. Beside the mixer, a note identifies direct reads of its heads and channels; the norm before the mixer is not drawn. At resid_mid.L, a branch divides the stream by its token RMS before the state dictionary reads and standardises it. The main path enters the model's norm, which divides by token RMS and multiplies by the learned weight. The MLP dictionary reads this post-norm input and reconstructs the raw MLP output. After the MLP output is added to the stream, another branch at resid_post.L divides by token RMS before the state dictionary reads and standardises it.</desc>
+          <defs>
+            <marker id="arr" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="s-arrow" d="M0 0.8 L7.2 4 L0 7.2 z"/></marker>
+            <marker id="arr-ink" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="s-arrow-ink" d="M0 0.8 L7.2 4 L0 7.2 z"/></marker>
+          </defs>
+          <text x="34" y="14" class="s-muted">residual stream, from the layer before</text>
+          <path class="s-stream" d="M20 4 V476" marker-end="url(#arr-ink)"/>
+
+          <path class="s-branch" d="M20 38 H250 V58" marker-end="url(#arr)"/>
+          <rect class="s-box plain" x="140" y="60" width="240" height="70" rx="4"/>
+          <text x="154" y="82" font-weight="600">mixer</text>
+          <text x="154" y="99" class="s-muted">GatedDeltaNet or attention</text>
+          <text x="154" y="118" class="s-note">read directly: heads and channels</text>
+          <path class="s-branch" d="M250 130 V152 H30" marker-end="url(#arr)"/>
+          <circle class="s-add" cx="20" cy="152" r="8"/>
+          <path class="s-branch" d="M16 152 H24 M20 148 V156"/>
+
+          <circle class="s-tap-state" cx="20" cy="196" r="6"/>
+          <path class="s-read-state" d="M28 196 H44 M134 196 H150"/>
+          <rect class="s-step" x="44" y="183" width="90" height="26" rx="13"/>
+          <text x="89" y="200" text-anchor="middle" class="s-steptext">÷ token RMS</text>
+          <rect class="s-tag-state" x="150" y="182" width="230" height="28" rx="3"/>
+          <text x="160" y="200"><tspan class="s-mono">resid_mid.L</tspan><tspan dx="8">state dictionary reads</tspan></text>
+
+          <path class="s-branch" d="M20 236 H250 V254" marker-end="url(#arr)"/>
+          <rect class="s-box" x="160" y="256" width="220" height="44" rx="4"/>
+          <text x="174" y="274" font-weight="600">norm</text>
+          <text x="174" y="291" class="s-steptext">÷ token RMS, × learned weight</text>
+          <path class="s-branch" d="M250 300 V330" marker-end="url(#arr)"/>
+          <rect class="s-box" x="190" y="332" width="120" height="34" rx="4"/>
+          <text x="204" y="353" font-weight="600">MLP</text>
+          <path class="s-branch" d="M250 366 V394 H30" marker-end="url(#arr)"/>
+          <circle class="s-add" cx="20" cy="394" r="8"/>
+          <path class="s-branch" d="M16 394 H24 M20 390 V398"/>
+
+          <path class="s-read-mlp" d="M250 315 H150"/>
+          <circle class="s-dot-mlp" cx="250" cy="315" r="3.5"/>
+          <path class="s-read-mlp" d="M250 380 H150"/>
+          <circle class="s-dot-mlp" cx="250" cy="380" r="3.5"/>
+          <path class="s-read-mlp" d="M150 315 V380"/>
+          <rect class="s-tag-mlp" x="44" y="325" width="106" height="44" rx="3"/>
+          <text x="52" y="343">MLP dictionary</text>
+          <text x="52" y="359" class="s-muted">input to output</text>
+          <text x="260" y="319" class="s-muted">post-norm MLP input</text>
+          <text x="260" y="384" class="s-muted">raw MLP output</text>
+
+          <circle class="s-tap-state" cx="20" cy="438" r="6"/>
+          <path class="s-read-state" d="M28 438 H44 M134 438 H150"/>
+          <rect class="s-step" x="44" y="425" width="90" height="26" rx="13"/>
+          <text x="89" y="442" text-anchor="middle" class="s-steptext">÷ token RMS</text>
+          <rect class="s-tag-state" x="150" y="424" width="230" height="28" rx="3"/>
+          <text x="160" y="442"><tspan class="s-mono">resid_post.L</tspan><tspan dx="8">state dictionary reads</tspan></text>
+        </svg>

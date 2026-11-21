@@ -25,14 +25,18 @@ import re
 import subprocess
 import sys
 import time
+from urllib.parse import urlsplit
+from contextvars import ContextVar
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import lint_page  # noqa: E402
+from page_strings_ko import display_value  # noqa: E402
 
 from playwright.async_api import async_playwright  # noqa: E402
 
 HERE = lint_page.HERE
 problems: list[str] = []
+current_view = ContextVar("current_view", default="")
 counts = {"shares": 0, "chain rows": 0, "items": 0, "layers": 0, "link": 0, "tables": 0, "lead tokens": 0, "doses": 0, "count readouts": 0, "bars": 0,
           "stops": 0, "trace cells": 0, "plane marks": 0}
 VIEWS = (("desktop-light", 1280, 900, "light"), ("desktop-dark", 1280, 900, "dark"), ("tablet-light", 820, 1100, "light"),
@@ -47,7 +51,7 @@ def data(name: str) -> dict:
 
 def expect(ok: bool, message: str) -> None:
     if not ok:
-        problems.append(message)
+        problems.append(f"{current_view.get()}: {message}" if current_view.get() else message)
 
 
 def lines_of(pieces: list[str]) -> list[list[int]]:
@@ -75,15 +79,50 @@ TOKENS = """(sel) => [...document.querySelectorAll(sel + ' .tline')].map(line =>
                                                        left: t.offsetLeft, width: t.getBoundingClientRect().width })) }))"""
 
 
+# Capture text produced during interactions, including transient tooltips and option
+# labels that can disappear before a full-page snapshot. Numerical ticks alone do not
+# need a language check. The static version is audited independently by lint_page.py.
+OBSERVE_FIGURE_TEXT = """() => {
+  const seen = new Map();
+  const quoted = 'code, pre, .citation, [data-items], .ttext, .tip .t, #tip .t, script, style, noscript';
+  function record(e, value) {
+    if (value && /[A-Za-z]/.test(value) && !e.closest(quoted))
+      seen.set(value.trim(), e.closest('[id]')?.id || e.localName);
+  }
+  function read(node) {
+    if (!node.isConnected) return;
+    if (node.nodeType === Node.TEXT_NODE) return record(node.parentElement, node.data);
+    if (node.nodeType !== Node.ELEMENT_NODE || node.closest(quoted)) return;
+    const walker = document.createTreeWalker(node, NodeFilter.SHOW_TEXT);
+    for (let n = walker.nextNode(); n; n = walker.nextNode()) record(n.parentElement, n.data);
+    for (const e of [node, ...node.querySelectorAll('[aria-label],[title],[alt],optgroup[label]')])
+      for (const attr of ['aria-label', 'title', 'alt', 'label']) record(e, e.getAttribute(attr));
+  }
+  const observer = new MutationObserver(mutations => {
+    for (const m of mutations) {
+      if (m.type === 'childList') m.addedNodes.forEach(read);
+      else if (m.type === 'attributes') record(m.target, m.target.getAttribute(m.attributeName));
+      else read(m.target);
+    }
+  });
+  read(document.body);
+  observer.observe(document.body, {subtree:true, childList:true, characterData:true,
+                                  attributes:true, attributeFilter:['aria-label','title','alt','label']});
+  window.collectedFigureText = () => [...seen].map(([value, where]) => [where, value]);
+}"""
+
+
 async def open_page(browser, url: str, width: int, height: int, scheme: str, log: list):
     ctx = await browser.new_context(viewport={"width": width, "height": height}, color_scheme=scheme)
     page = await ctx.new_page()
     page.on("console", lambda m: log.append(f"console {m.type}: {m.text}") if m.type in ("error", "warning") else None)
     page.on("pageerror", lambda e: log.append(f"page error: {e}"))
     page.on("requestfailed", lambda r: log.append(f"request failed: {r.url}"))
-    page.on("request", lambda r: log.append(f"request to another host: {r.url}") if not r.url.startswith(url) else None)
+    page.on("request", lambda r: log.append(f"request to another host: {r.url}") if urlsplit(r.url).netloc != urlsplit(url).netloc else None)
     page.on("response", lambda r: log.append(f"status {r.status}: {r.url}") if r.status >= 400 else None)
-    await page.goto(url + "index.html", wait_until="networkidle")
+    await page.goto(url, wait_until="networkidle")
+    if url.endswith("/ko/"):
+        await page.evaluate(OBSERVE_FIGURE_TEXT)
     for sel, name in (("#causal-plot svg", "trace.json"), ("#cmp-plot svg", "geom-4b.json")):
         if os.path.exists(os.path.join(HERE, "data", name)):
             await page.wait_for_selector(sel)
@@ -118,7 +157,8 @@ async def basic(page, name: str, width: int) -> None:
     ids = await page.evaluate("[...document.querySelectorAll('[id]')].map(e => e.id)")
     expect(len(ids) == len(set(ids)), f"{name}: an id is used twice: {sorted(i for i in set(ids) if ids.count(i) > 1)}")
     numbers = await page.eval_on_selector_all("figure[id] > figcaption > b:first-child", "n => n.map(x => x.textContent)")
-    expect(numbers == [f"Figure {i}." for i in range(1, len(numbers) + 1)] and len(numbers) >= 8, f"{name}: figure numbers {numbers}")
+    prefix = "그림" if await page.locator("html").get_attribute("lang") == "ko" else "Figure"
+    expect(numbers == [f"{prefix} {i}." for i in range(1, len(numbers) + 1)] and len(numbers) >= 8, f"{name}: figure numbers {numbers}")
 
 
 async def line_document(page, example, number, comparison, name, expanded=()):
@@ -153,6 +193,9 @@ async def line_document(page, example, number, comparison, name, expanded=()):
 
 async def line_figure(page, generation, name, interactive=True):
     examples = generation["examples"]
+    lang = await page.locator("html").get_attribute("lang")
+    labels = {arm: text for arm, text in await page.locator(".silhouette").evaluate_all(
+        "nodes => nodes.map(n => [n.dataset.arm, n.querySelector('h5').textContent])")}
     fig = page.locator("#fig-lengths")
     height = (await fig.bounding_box())["height"]
     print(f"{name}: Figure 5 is {height:.0f} px tall")
@@ -175,7 +218,8 @@ async def line_figure(page, generation, name, interactive=True):
         prev, next_doc = page.locator("#line-prev"), page.locator("#line-next")
         expect(await prev.is_disabled(), f"{name}: document picker starts at the first record")
         arms = [key for key in examples[0]["text"] if key != "none"]
-        expect(await tabs.all_text_contents() == [generation["rows"][arm]["label"] for arm in arms], f"{name}: comparison tabs")
+        expect(await tabs.all_text_contents() == [labels[arm] for arm in arms] and
+               await tabs.evaluate_all("nodes => nodes.map(n => n.dataset.arm)") == arms, f"{name}: comparison tabs")
         await tabs.first.press("End")
         await line_document(page, examples[0], 1, arms[-1], name)
         await tabs.last.press("ArrowRight")
@@ -230,7 +274,7 @@ async def line_figure(page, generation, name, interactive=True):
         expect(rows == ([[2, 2, 1], [2, 1]] if name.startswith("phone") else [[5], [3]]), f"{name}: panels per row {rows}")
     for arm, control, label, height, path, guides, tick in panels:
         row = generation["rows"][arm]
-        expect(control == (arm not in examples[0]["text"]) and row["label"] in label and row["median"] in label and
+        expect(control == (arm not in examples[0]["text"]) and (lang == "ko" or row["label"] in label) and display_value(row["median"], lang) in label and
                row["mean"] in label, f"{name}: group and summary for {arm}")
         expect(guides == [[40, 40], [100, 100]] and abs(tick - row["median_tick"]) < .1, f"{name}: guides and median tick for {arm}")
         # Read the actual drawn horizontal segments, including their vertical
@@ -324,7 +368,16 @@ async def lead_figure(page, demo: dict, name: str, width: int) -> None:
     expect(fits or visible, f"{name}: the first figure's text does not fit and the strips are hidden")
 
 
-async def full_pass(page, demo: dict, layers: dict, splice: dict, corpus: str, name: str) -> None:
+def matches_readout(text: str, english: str, lang: str, reordered: bool = False) -> bool:
+    if lang == "en":
+        return text == english
+    actual, expected = lint_page.number_literals(text), lint_page.number_literals(english)
+    if reordered:
+        return sorted(actual) == sorted(expected)
+    return actual == expected
+
+
+async def full_pass(page, demo: dict, layers: dict, splice: dict, corpus: str, name: str, lang: str) -> None:
     cells = [c["key"] for c in demo["cells"]]
     arms = demo["arms"]
     c = demo["constants"]
@@ -349,8 +402,8 @@ async def full_pass(page, demo: dict, layers: dict, splice: dict, corpus: str, n
                 interval = await page.inner_text("#share-interval")
                 means = await page.inner_text("#share-means")
                 expect(big == e["s"], f"share {cell} {arm['key']} {half}: page {big!r}, data {e['s']!r}")
-                expect(interval == f"bootstrap interval {e['slo']} to {e['shi']}", f"interval {cell} {arm['key']} {half}: {interval!r}")
-                expect(means == f"mean(m_clean - m_patched) {mean['num'][arm['key']]} / mean(m_clean - m_corrupt) {mean['den']}, {mean['n']} items",
+                expect(matches_readout(interval, f"bootstrap interval {e['slo']} to {e['shi']}", lang), f"interval {cell} {arm['key']} {half}: {interval!r}")
+                expect(matches_readout(means, f"mean(m_clean - m_patched) {mean['num'][arm['key']]} / mean(m_clean - m_corrupt) {mean['den']}, {mean['n']} items", lang),
                        f"means {cell} {arm['key']} {half}: {means!r}")
                 counts["shares"] += 1
                 if half == "even":
@@ -368,7 +421,7 @@ async def full_pass(page, demo: dict, layers: dict, splice: dict, corpus: str, n
                 x.querySelector('.track').getBoundingClientRect().width])""")
             for arm_key, text, v, dot, track in shown:
                 e = demo["shares"][cell][arm_key][half]
-                expect(text == f"{e['s']} ({e['slo']} to {e['shi']})", f"chain {cell} {half} {arm_key}: {text!r}")
+                expect(matches_readout(text, f"{e['s']} ({e['slo']} to {e['shi']})", lang), f"chain {cell} {half} {arm_key}: {text!r}")
                 x = (e["v"] + 0.06) / 1.06                                   # the share axis of assets/js/demo.js
                 expect(abs(float(v) - x) < 1e-6 and abs(dot - x * track) < 1.5, f"chain {cell} {half} {arm_key}: the dot is not at its share")
                 counts["chain rows"] += 1
@@ -406,11 +459,11 @@ async def full_pass(page, demo: dict, layers: dict, splice: dict, corpus: str, n
             await page.press("#item-number", "Enter")
             await page.wait_for_function(f"document.getElementById('clean-box').dataset.shown === '{cell}/{i}'")
             title = await page.inner_text("#viewer-title")
-            expect(title == f"Item {i} of {cell}, {'odd' if i % 2 else 'even'}-numbered", f"viewer title {title!r}")
+            expect(matches_readout(title, f"Item {i} of {cell}, {'odd' if i % 2 else 'even'}-numbered", lang, reordered=True), f"viewer title {title!r}")
             m = demo["margins"][cell]
             cm, xm = await page.inner_text("#clean-margins"), await page.inner_text("#corrupt-margins")
-            expect(cm == f"margin {m['clean'][i]}; with the selected swap {m['arms']['head_o'][i]}", f"clean margins {cell} {i}: {cm!r}")
-            expect(xm == f"margin {m['corrupt'][i]}", f"corrupt margins {cell} {i}: {xm!r}")
+            expect(matches_readout(cm, f"margin {m['clean'][i]}; with the selected swap {m['arms']['head_o'][i]}", lang), f"clean margins {cell} {i}: {cm!r}")
+            expect(matches_readout(xm, f"margin {m['corrupt'][i]}", lang), f"corrupt margins {cell} {i}: {xm!r}")
             for mode in ("tail", "all"):
                 await page.click(f'#lines-seg button[data-value="{mode}"]')
                 for kind, box in (("clean", "#clean-box"), ("corrupt", "#corrupt-box")):
@@ -457,7 +510,7 @@ async def full_pass(page, demo: dict, layers: dict, splice: dict, corpus: str, n
         await page.click('#sort-seg button[data-value="index"]')
     await page.locator("#items-plot .item-col").nth(20).hover()
     tip = await page.inner_text("#tip")
-    expect("Item 20" in tip and demo["margins"][cells[-1]]["clean"][20] in tip, f"tooltip {tip!r}")
+    expect(("Item 20" in tip if lang == "en" else "20" in lint_page.number_literals(tip)) and demo["margins"][cells[-1]]["clean"][20] in tip, f"tooltip {tip!r}")
     await page.locator("#items-plot .item-col").nth(33).focus()
     await page.keyboard.press("Enter")
     expect(await page.input_value("#item-number") == "33", "an item of the plot by keyboard")
@@ -471,7 +524,7 @@ async def full_pass(page, demo: dict, layers: dict, splice: dict, corpus: str, n
         expect(pressed == [arm_key], f"chain row {arm_key}: pressed {pressed}")
         what = await page.inner_text("#share-what")
         arm = next(a for a in arms if a["key"] == arm_key)
-        expect(what == f"{arm['label']}. {arm['what']}", f"chain row {arm_key}: description {what!r}")
+        expect(matches_readout(what, f"{arm['label']}. {arm['what']}", lang, reordered=True), f"chain row {arm_key}: description {what!r}")
     await page.focus(f'#chain .chain-row[data-arm="{chain_arms[3]}"]')
     await page.keyboard.press("Enter")
     expect(await page.input_value("#arm-select") == chain_arms[3], "chain row by keyboard")
@@ -492,7 +545,7 @@ async def full_pass(page, demo: dict, layers: dict, splice: dict, corpus: str, n
         r = layers["rows"][layer]
         got = await page.eval_on_selector_all("#layer-readout b", "n => n.map(x => x.textContent)")
         want = [str(layer), r["dropped"]["state_mid"], r["dropped"]["state_post"], r["dropped"]["mlp"], r["mlp_train"], r["on_per_token"], r["alive_text"], r["penalty"]]
-        expect(got == want, f"layer readout {layer}: {got}")
+        expect(len(got) == len(want) and all(matches_readout(g, w, lang, reordered=True) for g, w in zip(got, want)), f"layer readout {layer}: {got}")
         await hover_layer("#splice-panels .plot svg", layer, n)
         s = splice["rows"][layer]
         got = await page.eval_on_selector_all("#splice-readout b", "n => n.map(x => x.textContent)")
@@ -518,13 +571,13 @@ async def full_pass(page, demo: dict, layers: dict, splice: dict, corpus: str, n
                 await page.keyboard.press("ArrowRight")
             got = await page.eval_on_selector_all("#b4-readout b", "n => n.map(x => x.textContent)")
             want = [str(layer), r["dropped"]["state_mid"], r["dropped"]["state_post"], r["dropped"]["mlp"], r["mlp_train"], r["alive_text"], r["always_text"], r["always_energy"]]
-            expect(got == want, f"4B readout {layer}: {got}")
+            expect(len(got) == len(want) and all(matches_readout(g, w, lang, reordered=True) for g, w in zip(got, want)), f"4B readout {layer}: {got}")
             counts["layers"] += 1
         marks = await page.eval_on_selector_all("#b4-panels .panel", "n => n.map(p => [p.querySelectorAll('.plot .mark').length, p.querySelectorAll('.bar-rect').length])")
         expect(marks == [[2 * len(four), 0], [2 * len(four), 0], [0, len(four)], [len(four), 0]], f"marks of the 4B panels {marks}")
     seen_text.append(await page.evaluate(VISIBLE_TEXT))
 
-    seen_text += await new_figures(page, demo)
+    seen_text += await new_figures(page, demo, lang)
 
     # every table behind a "Table" line opens
     for i in range(await page.locator("details.more").count()):
@@ -540,16 +593,17 @@ async def full_pass(page, demo: dict, layers: dict, splice: dict, corpus: str, n
     await tok.scroll_into_view_if_needed()
     await tok.hover()
     tip = await page.inner_text("#tip")
-    expect("Last token" in tip and "characters" in tip, f"token hint {tip!r}")
+    labels = ("마지막 토큰", "글자") if lang == "ko" else ("Last token", "characters")
+    expect(all(word in tip for word in labels), f"token hint {tip!r}")
 
-    bad = lint_page.untraceable("\n".join(seen_text), corpus)
+    bad = lint_page.untraceable("\n".join(seen_text), corpus, lang)
     expect(not bad, f"{name}: numbers shown that are not traceable: {bad}")
     html_text = await page.content()
     for needle in ("NaN", "undefined", "[object"):
         expect(needle not in html_text, f"after the interactions: {needle!r} in the page")
 
 
-async def new_figures(page, demo: dict) -> list[str]:
+async def new_figures(page, demo: dict, lang: str) -> list[str]:
     """the dose figure, the two count figures and the bars of the 4B examples against their data files; returns the text seen"""
     seen = []
     if os.path.exists(os.path.join(HERE, "data", "steer.json")):
@@ -563,7 +617,7 @@ async def new_figures(page, demo: dict) -> list[str]:
                 for i, alpha in enumerate(steer["alphas"]):
                     await page.fill("#steer-dose", str(i))
                     got = [await page.inner_text(sel) for sel in ("#steer-dose-value", "#steer-share", "#steer-interval", "#steer-mean", "#steer-items-title")]
-                    expect(got[:2] == [alpha, a["share"][i]] and got[2].endswith(f" {a['lo'][i]} to {a['hi'][i]}") and got[3] == a["mean"][i] and got[4].endswith(f"= {alpha}"),
+                    expect(got[:2] == [alpha, a["share"][i]] and lint_page.number_literals(got[2]) == [a["lo"][i], a["hi"][i]] and got[3] == a["mean"][i] and lint_page.number_literals(got[4]) == [alpha],
                            f"dose figure {unit['key']} {cell} {alpha}: {got}")
                     marks = await page.eval_on_selector_all("#steer-items-plot .item-col", "n => n.map(x => [+x.dataset.item, x.querySelector('.pt-patched').dataset.margin])")
                     expect(len(marks) == len(c["clean"]) and all(m == a["items"][i][j] for j, m in marks), f"dose figure {unit['key']} {cell} {alpha}: item margins")
@@ -714,6 +768,192 @@ async def new_figures(page, demo: dict) -> list[str]:
     return seen
 
 
+async def check_language_links(page, url, lang):
+    other = "ko" if lang == "en" else "en"
+    links = await page.evaluate("""() => ({
+      lang: document.documentElement.lang,
+      alternates: Object.fromEntries([...document.querySelectorAll('link[rel=alternate][hreflang]')]
+        .map(e => [e.hreflang, new URL(e.href).pathname])),
+      navigable: [...document.querySelectorAll('header a')].filter(e => e.getClientRects().length)
+        .map(e => new URL(e.href).pathname),
+      title: document.title,
+      preview: document.querySelector('meta[property="og:image"]')?.content,
+      description: document.querySelector('meta[name=description]')?.content
+    })""")
+    dest = {"en": "/", "ko": "/ko/"}
+    expect(links["lang"] == lang and all(links["alternates"].get(k) == path for k, path in dest.items()),
+           f"{url}: language and alternate URLs {links['alternates']}")
+    expect(links["preview"] == "https://statescope.ai/assets/og-card.png", f"{url}: social preview {links['preview']}")
+    expect(dest[other] in links["navigable"], f"{url}: missing visible language link in header")
+    if lang == "ko":
+        expect(all(re.search("[가-힣]", links[k]) for k in ("title", "description")), f"{url}: title/description")
+
+
+async def figure_values(page):
+    """Record the values at each tick, readout field, legend entry and mark.
+    Compare plot coordinates at a shared desktop width and pin the animated stage.
+    Text positions and graphic elements in legends are typesetting, not data.
+    """
+    if await page.locator("#fig-path").count():
+        await page.evaluate("document.getElementById('fig-path').jump(0)")
+    return await page.evaluate(r"""numberPattern => {
+      const result = {};
+      const number = new RegExp(numberPattern, "g");
+      const fields = [
+        'svg text', '.overview-pair b', '.layer-readout b', '.readout > span', '.keys li',
+        '.ruler span', '.rates-x span', '.rates-y span', '.rate-label', '.rates .bin',
+        '.hbar-axis span', '.hbar b', '.chain-row .value', '.edge-stats span', '.edge-axis span',
+        '.character-ruler i', '.panel h4', 'output', '#share-means', '#share-interval', '#share-big',
+        '#clean-margins', '#corrupt-margins', '#viewer-title'
+      ];
+      const geometry = 'path,circle,rect,line,polyline,polygon,ellipse';
+      const attributes = ['d','points','cx','cy','r','rx','ry','x','y','x1','y1','x2','y2','width','height','transform'];
+      for (const fig of document.querySelectorAll('figure[id]')) {
+        const contents = {};
+        for (const field of fields) {
+          const values = [];
+          for (const e of fig.querySelectorAll(field)) {
+            if (e.closest('pre, .keys svg')) continue;
+            let text = e.textContent;
+            // Normalize the order of the cell and item, and of the source and destination
+            // of this steering route, without losing the association of numbers to each.
+            if (field === '#viewer-title') {
+              const cell = text.match(/(?:width|count):\d+/)?.[0];
+              if (cell) text = text.replace(cell, '') + ' ' + cell;
+            } else if (fig.id === 'fig-steer' && e.matches('.keys li') && text.includes('층 mixer를 거치는')) {
+              text = text.replace(/(\d+)층 mixer를 거치는 (.*)/, '$2 mixer $1');
+            }
+            const nums = text.match(number);
+            if (!nums) continue;
+            // "a of b" and "b개 중 a개" are the same count. All other fields retain order.
+            if (/\d[\d,]* of [\d,]+|[\d,]+개 중/.test(e.textContent)) nums.sort();
+            values.push(nums);
+          }
+          if (values.length) contents[field] = values;
+        }
+        // Include series IDs and the recorded sample associated with each mark, even
+        // when a separate chart uses the same coordinates. CSS encodes HTML bar sizes.
+        contents.marks = [...fig.querySelectorAll('.plot svg, .overview-pair svg, .edge-plot svg, #fig-layer svg, .path-strip svg')].map((svg, i) => {
+          const marks = [...svg.querySelectorAll(geometry)].map(e => [
+            e.localName, e.getAttribute('class'), ...attributes.map(k => e.getAttribute(k)),
+            Object.entries(e.dataset), e.getAttribute('style')
+          ]);
+          return [svg.closest('[id]')?.id, marks];
+        });
+        contents.bars = [...fig.querySelectorAll('.hbar i,.chain-row .track,.rates .bar')].map(e => [
+          e.style.getPropertyValue('--v'), e.style.getPropertyValue('--r')
+        ]);
+        result[fig.id] = contents;
+      }
+      return result;
+    }""", lint_page.NUMBER.pattern)
+
+
+async def run_locale(browser, args, lang, root, corpus, demo, layers, splice):
+    url = root if lang == "en" else root + "ko/"
+    snapshots = {}
+    for view, width, height, scheme in VIEWS:
+        name = f"{view}-{lang}"
+        current_view.set(name)
+        log: list[str] = []
+        ctx, page = await open_page(browser, url, width, height, scheme, log)
+        await check_language_links(page, url, lang)
+        await basic(page, name, width)
+        expect(await page.locator("#fig-lead .tok").first.is_visible(), f"{name}: wrapped text starts hidden")
+        if os.path.exists(os.path.join(HERE, "data", "trace.json")):
+            await page.wait_for_selector("#path-plot svg")
+            expect(await page.locator("#path-play").is_visible(), f"{name}: geometry controls start hidden")
+            await rotate_path(page, data("trace.json"), name)
+        expect(await page.locator("#evidence-block").get_attribute("open") is None,
+               f"{name}: detailed counting evidence starts expanded")
+        if args.shots:                                                    # before the interactions: the page as a reader first sees it
+            os.makedirs(args.shots, exist_ok=True)
+            await page.screenshot(path=os.path.join(args.shots, f"{name}.png"), full_page=True)
+            later = []                                                    # figures inside a closed block are taken once it is open
+            for fig in await page.eval_on_selector_all("figure[id]", "n => n.map(f => f.id)"):
+                box = "#fig-path > .needs-js" if fig == "fig-path" else f"#{fig}"   # on a wide screen that figure has no box of its own
+                if await page.locator(box).is_visible():
+                    await page.locator(box).screenshot(path=os.path.join(args.shots, f"{name}-{fig}.png"))
+                else:
+                    later.append(box)
+        if lint_page.has("generated-lines.json"):
+            expect(await page.locator("#sampled-pair").get_attribute("open") is None, f"{name}: line measurements start closed")
+            await line_figure(page, data("generated-lines.json"), name)
+        await open_folds(page)
+        if view == "desktop-light":
+            snapshots = await figure_values(page)
+        if lint_page.has("generated-lines.json"):
+            generation = data("generated-lines.json")
+            histograms = await page.locator("#sampled-pair .length-row:visible").evaluate_all(
+                "rows => rows.map(r => [r.dataset.arm, [...r.querySelectorAll('rect')].map(b => +b.dataset.lines), r.innerText])")
+            expect([r[0] for r in histograms] == list(generation["rows"]), f"{name}: order of generated conditions")
+            for key, bars, label in histograms:
+                result = generation["rows"][key]
+                expect(bars == result["bins"] and display_value(result["median"], lang) in label and result["mean"] in label, f"{name}: distribution for {key}")
+        await lead_figure(page, demo, name, width)
+        if args.shots:
+            for box in later:
+                fig = box.split()[0][1:]
+                await page.locator(box).screenshot(path=os.path.join(args.shots, f"{name}-{fig}.png"))
+        await basic(page, name + " with the closed blocks opened", width)
+        if view in ("desktop-light", "phone-light"):
+            await full_pass(page, demo, layers, splice, corpus, name, lang)
+            await basic(page, name + " after the interactions", width)
+        if lang == "ko":
+            found, _ = lint_page.english_findings(await page.evaluate("collectedFigureText()"))
+            print(f"{name}: {len(found)} unexpected English fragments in figure states")
+            for fragment in found:
+                problems.append(f"{name}: unexpected English: {fragment}")
+        for line in log:
+            problems.append(f"{name}: {line}")
+        print(f"{name}: loaded, {len(log)} console or network problems")
+        await ctx.close()
+    current_view.set(f"{lang} no JavaScript")
+    # without JavaScript: the text, the first figure and the tables are there, and no empty interactive block shows
+    ctx = await browser.new_context(java_script_enabled=False, viewport={"width": 1280, "height": 900})
+    page = await ctx.new_page()
+    await page.goto(url)
+    if lint_page.has("generated-lines.json"):
+        await page.evaluate("document.fonts.ready")
+        await line_figure(page, data("generated-lines.json"), f"without JavaScript-{lang}", interactive=False)
+    for i in range(await page.locator("details.fold, #sampled-pair").count()):
+        await page.locator("details.fold, #sampled-pair").nth(i).locator("> summary").click()
+    for i in range(await page.locator("details.more:visible").count()):
+        await page.locator("details.more:visible").nth(i).locator("summary").click()
+    tables = await page.locator("table:visible").count()
+    # shares, rates, link, layers, spliced-in loss, details; 4B: layers, details; the trace table
+    want = 6 + 2 * os.path.exists(os.path.join(HERE, "data", "layers-4b.json")) + os.path.exists(os.path.join(HERE, "data", "trace.json"))
+    want += sum(n for file, n in (("state-subspaces.json", 1), ("width-edit.json", 1), ("generated-lines.json", 1), ("code-behaviour.json", 2)) if lint_page.has(file))
+    if os.path.exists(os.path.join(HERE, "data", "trace.json")):
+        expect(await page.locator(".path-strip svg:visible").count() == 5, "without JavaScript: the strip of stops is not there")
+        expect(await page.locator("#story .story-step:visible").count() == 5, "without JavaScript: the paragraphs of the story are not there")
+    expect(tables == want, f"without JavaScript: {tables} tables visible, {want} expected")
+    expect(await page.locator(".needs-js:visible").count() == 0, "without JavaScript: an empty interactive block is visible")
+    expect(await page.locator("#fig-lead .tok:visible").count() > 100, "without JavaScript: the first figure is not there")
+    expect(await page.locator("#fig-layer svg:visible").count() == 1, "without JavaScript: the schematic is not there")
+    if args.shots:
+        await page.screenshot(path=os.path.join(args.shots, f"no-javascript-{lang}.png"), full_page=True)
+    print(f"{lang} no JavaScript: {tables} tables visible")
+    await page.set_viewport_size({"width": 375, "height": 800})
+    for scheme in ("light", "dark"):
+        await page.emulate_media(color_scheme=scheme)
+        expect(await page.evaluate("document.documentElement.scrollWidth") <= 375,
+               f"phone page scrolls sideways without JavaScript in {scheme}")
+    await ctx.close()
+    current_view.set(f"{lang} print")
+    # print: the page lays out without its controls
+    ctx = await browser.new_context(viewport={"width": 794, "height": 1123})
+    page = await ctx.new_page()
+    await page.goto(url, wait_until="networkidle")
+    await page.emulate_media(media="print")
+    expect(await page.locator(".controls:visible").count() == 0, "print: controls are visible")
+    expect(await page.evaluate("document.documentElement.scrollWidth") <= 794, "print: the page is wider than the sheet")
+    if args.shots:
+        await page.pdf(path=os.path.join(args.shots, f"print-{lang}.pdf"), format="A4", print_background=False)
+    await ctx.close()
+    return snapshots
+
+
 async def run(args) -> None:
     url = f"http://127.0.0.1:{args.port}/"
     demo, layers, splice = data("demo.json"), data("layers.json"), data("splice.json")
@@ -721,88 +961,21 @@ async def run(args) -> None:
     corpus += "\n" + " ".join(str(i) for i in range(demo["items"]))          # item numbers are positions in the item file, not measurements
     async with async_playwright() as p:
         browser = await p.chromium.launch()
-        for name, width, height, scheme in VIEWS:
-            log: list[str] = []
-            ctx, page = await open_page(browser, url, width, height, scheme, log)
-            await basic(page, name, width)
-            expect(await page.locator("#fig-lead .tok").first.is_visible(), f"{name}: wrapped text starts hidden")
-            if os.path.exists(os.path.join(HERE, "data", "trace.json")):
-                await page.wait_for_selector("#path-plot svg")
-                expect(await page.locator("#path-play").is_visible(), f"{name}: geometry controls start hidden")
-                await rotate_path(page, data("trace.json"), name)
-            expect(await page.locator("#evidence-block").get_attribute("open") is None,
-                   f"{name}: detailed counting evidence starts expanded")
-            if args.shots:                                                    # before the interactions: the page as a reader first sees it
-                os.makedirs(args.shots, exist_ok=True)
-                await page.screenshot(path=os.path.join(args.shots, f"{name}.png"), full_page=True)
-                later = []                                                    # figures inside a closed block are taken once it is open
-                for fig in await page.eval_on_selector_all("figure[id]", "n => n.map(f => f.id)"):
-                    box = "#fig-path > .needs-js" if fig == "fig-path" else f"#{fig}"   # on a wide screen that figure has no box of its own
-                    if await page.locator(box).is_visible():
-                        await page.locator(box).screenshot(path=os.path.join(args.shots, f"{name}-{fig}.png"))
-                    else:
-                        later.append(box)
-            if lint_page.has("generated-lines.json"):
-                expect(await page.locator("#sampled-pair").get_attribute("open") is None, f"{name}: line measurements start closed")
-                await line_figure(page, data("generated-lines.json"), name)
-            await open_folds(page)
-            if lint_page.has("generated-lines.json"):
-                generation = data("generated-lines.json")
-                histograms = await page.locator("#sampled-pair .length-row:visible").evaluate_all(
-                    "rows => rows.map(r => [r.dataset.arm, [...r.querySelectorAll('rect')].map(b => +b.dataset.lines), r.innerText])")
-                expect([r[0] for r in histograms] == list(generation["rows"]), f"{name}: order of generated conditions")
-                for key, bars, label in histograms:
-                    result = generation["rows"][key]
-                    expect(bars == result["bins"] and result["median"] in label and result["mean"] in label, f"{name}: distribution for {key}")
-            await lead_figure(page, demo, name, width)
-            if args.shots:
-                for box in later:
-                    fig = box.split()[0][1:]
-                    await page.locator(box).screenshot(path=os.path.join(args.shots, f"{name}-{fig}.png"))
-            await basic(page, name + " with the closed blocks opened", width)
-            if name in ("desktop-light", "phone-light"):
-                await full_pass(page, demo, layers, splice, corpus, name)
-                await basic(page, name + " after the interactions", width)
-            for line in log:
-                problems.append(f"{name}: {line}")
-            print(f"{name}: loaded, {len(log)} console or network problems")
-            await ctx.close()
-        # without JavaScript: the text, the first figure and the tables are there, and no empty interactive block shows
-        ctx = await browser.new_context(java_script_enabled=False, viewport={"width": 1280, "height": 900})
-        page = await ctx.new_page()
-        await page.goto(url + "index.html")
-        if lint_page.has("generated-lines.json"):
-            await page.evaluate("document.fonts.ready")
-            await line_figure(page, data("generated-lines.json"), "without JavaScript", interactive=False)
-        for i in range(await page.locator("details.fold, #sampled-pair").count()):
-            await page.locator("details.fold, #sampled-pair").nth(i).locator("> summary").click()
-        for i in range(await page.locator("details.more:visible").count()):
-            await page.locator("details.more:visible").nth(i).locator("summary").click()
-        tables = await page.locator("table:visible").count()
-        # shares, rates, link, layers, spliced-in loss, details; 4B: layers, details; the trace table
-        want = 6 + 2 * os.path.exists(os.path.join(HERE, "data", "layers-4b.json")) + os.path.exists(os.path.join(HERE, "data", "trace.json"))
-        want += sum(n for file, n in (("state-subspaces.json", 1), ("width-edit.json", 1), ("generated-lines.json", 1), ("code-behaviour.json", 2)) if lint_page.has(file))
-        if os.path.exists(os.path.join(HERE, "data", "trace.json")):
-            expect(await page.locator(".path-strip svg:visible").count() == 5, "without JavaScript: the strip of stops is not there")
-            expect(await page.locator("#story .story-step:visible").count() == 5, "without JavaScript: the paragraphs of the story are not there")
-        expect(tables == want, f"without JavaScript: {tables} tables visible, {want} expected")
-        expect(await page.locator(".needs-js:visible").count() == 0, "without JavaScript: an empty interactive block is visible")
-        expect(await page.locator("#fig-lead .tok:visible").count() > 100, "without JavaScript: the first figure is not there")
-        expect(await page.locator("#fig-layer svg:visible").count() == 1, "without JavaScript: the schematic is not there")
-        if args.shots:
-            await page.screenshot(path=os.path.join(args.shots, "no-javascript.png"), full_page=True)
-        print(f"no JavaScript: {tables} tables visible")
-        await ctx.close()
-        # print: the page lays out without its controls
-        ctx = await browser.new_context(viewport={"width": 794, "height": 1123})
-        page = await ctx.new_page()
-        await page.goto(url + "index.html", wait_until="networkidle")
-        await page.emulate_media(media="print")
-        expect(await page.locator(".controls:visible").count() == 0, "print: controls are visible")
-        expect(await page.evaluate("document.documentElement.scrollWidth") <= 794, "print: the page is wider than the sheet")
-        if args.shots:
-            await page.pdf(path=os.path.join(args.shots, "print.pdf"), format="A4", print_background=False)
-        await ctx.close()
+        langs = list(lint_page.PAGES)
+        runs = await asyncio.gather(*(run_locale(browser, args, lang, url, corpus, demo, layers, splice) for lang in langs))
+        snapshots = dict(zip(langs, runs, strict=True))
+        total_marks = total_fields = total_bars = 0
+        for fig in sorted(snapshots["en"].keys() | snapshots["ko"].keys()):
+            en, ko = (snapshots[k].get(fig, {}) for k in ("en", "ko"))
+            for selector in sorted(en.keys() | ko.keys()):
+                left, right = en.get(selector), ko.get(selector)
+                if left != right:
+                    problems.append(f"{fig} {selector}: English and Korean plotted geometry or numeric labels differ")
+            total_marks += sum(len(marks) for _, marks in en.get("marks", []))
+            total_bars += len(en.get("bars", []))
+            total_fields += sum(len(v) for k, v in en.items() if k not in ("marks", "bars"))
+        print(f"Direct comparison at desktop width: {len(snapshots['en'])} figures; {total_fields} numeric labels/fields, "
+              f"{total_marks} SVG drawing elements and {total_bars} HTML bar/track values.")
         await browser.close()
 
 
@@ -821,7 +994,7 @@ def main() -> None:
         server.terminate()
     print("interactions checked:", ", ".join(f"{v} {k}" for k, v in counts.items()))
     print(f"{len(problems)} problems")
-    for line in problems[:60]:
+    for line in problems:
         print("  PROBLEM:", line)
     sys.exit(1 if problems else 0)
 

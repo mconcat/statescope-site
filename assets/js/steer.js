@@ -4,6 +4,7 @@
 //   cells[cell]: { clean[item], corrupt[item], mean_clean, mean_corrupt,
 //                  arms[arm]: { mean[dose], share[dose], lo[dose], hi[dose], items[dose][item] } }
 // Only measured doses are shown: the slider steps through them and nothing is interpolated. The words on the plots come from the page.
+import { t, dataLabel } from "./language.js";
 import { svg, h, clear, linear, niceTicks, tickText, onResize, diamond, showTip, hideTip, segmented } from "./svg.js";
 
 export function initSteer(steer) {
@@ -18,7 +19,7 @@ export function initSteer(steer) {
   const colour = (key) => (key.startsWith("l8/") ? "c-a" : key.endsWith("t410") ? "c-b" : key.endsWith("t1749") ? "c-c" : "c-ink");
 
   const select = document.getElementById("steer-unit");
-  for (const u of steer.units) select.append(h("option", { value: u.key, text: u.label }));
+  for (const u of steer.units) select.append(h("option", { value: u.key, text: dataLabel(u.label) }));
   select.addEventListener("change", () => set({ unit: select.value }));
   const cellBox = document.getElementById("steer-cell");
   for (const cell of cells) cellBox.append(h("button", { type: "button", "data-value": cell, "aria-pressed": "false", text: cell }));
@@ -46,9 +47,9 @@ export function initSteer(steer) {
     range.setAttribute("aria-valuetext", steer.alphas[i]);
     document.getElementById("steer-dose-value").textContent = steer.alphas[i];
     document.getElementById("steer-share").textContent = a.share[i];
-    document.getElementById("steer-interval").textContent = `${words.readoutInterval} ${a.lo[i]} to ${a.hi[i]}`;
+    document.getElementById("steer-interval").textContent = `${words.readoutInterval} ${t("{0} to {1}", a.lo[i], a.hi[i])}`;
     document.getElementById("steer-mean").textContent = a.mean[i];
-    document.getElementById("steer-key-unit").textContent = unit().label;
+    document.getElementById("steer-key-unit").textContent = dataLabel(unit().label);
     document.getElementById("steer-key-ref-item").hidden = !unit().reference;
     const title = document.getElementById("steer-items-title");
     title.textContent = title.dataset.text.replace("ALPHA", steer.alphas[i]);
@@ -170,7 +171,7 @@ export function initSteer(steer) {
     root.append(labels);
     order.forEach((i, k) => {
       const cx = M.l + (k + 0.5) * step;
-      const col = svg("g", { class: "item-col", "data-item": i, "aria-label": `Item ${i}: ${words.keyClean} ${cell.clean[i]}, ${words.keyCorrupt} ${cell.corrupt[i]}, ${words.keyDosed} ${dosed[i]}` });
+      const col = svg("g", { class: "item-col", "data-item": i, "aria-label": `${t("Item {0}", i)}: ${words.keyClean} ${cell.clean[i]}, ${words.keyCorrupt} ${cell.corrupt[i]}, ${words.keyDosed} ${dosed[i]}` });
       col.append(svg("rect", { x: cx - step / 2, y: M.t, width: step, height: height - M.b - M.t }));
       col.append(svg("path", { d: `M${cx} ${y(Number(cell.clean[i]))}V${y(Number(cell.corrupt[i]))}`, class: "stem" }));
       col.append(svg("circle", { cx, cy: y(Number(cell.corrupt[i])), r: r - 0.4, class: "pt-corrupt" }));
@@ -178,7 +179,7 @@ export function initSteer(steer) {
       col.append(svg("path", { d: diamond(cx, y(Number(dosed[i])), r + 1.2), class: "pt-patched", "data-margin": dosed[i] }));
       col.addEventListener("pointermove", (event) =>
         showTip(event, (node) => {
-          node.append(h("div", { text: `Item ${i}` }));
+          node.append(h("div", { text: t("Item {0}", i) }));
           node.append(h("div", {}, `${words.keyClean} `, h("b", { text: cell.clean[i] })));
           node.append(h("div", {}, `${words.keyCorrupt} `, h("b", { text: cell.corrupt[i] })));
           node.append(h("div", {}, `${words.keyDosed} `, h("b", { text: dosed[i] })));

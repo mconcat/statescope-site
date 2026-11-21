@@ -330,6 +330,22 @@ pre,
   font-size: 1.15rem;
   font-weight: 650;
 }
+.language-link {
+  margin-inline-start: .6rem;
+  font-size: .85rem;
+  font-weight: 500;
+}
+html:lang(ko) {
+  --sans: "Site Sans", Pretendard, "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans CJK KR", sans-serif;
+}
+:lang(ko):is(h1, h2, h3, h4, h5, p, li, summary, figcaption) {
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+.hero h1:lang(ko) {
+  max-width: 14em;
+  line-height: 1.16;
+}
 .sets {
   max-width: 40rem;
   margin: 0.7rem auto 0;

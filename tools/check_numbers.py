@@ -20,6 +20,8 @@ import os
 import re
 import sys
 
+import lint_page
+from page_strings_ko import display_value
 import torch
 from safetensors.torch import load_file
 
@@ -56,7 +58,7 @@ def share(m_clean, m_patched, m_corrupt, n_boot=1000):
     return [float(num.mean() / den.mean()), float(ratio.quantile(0.025)), float(ratio.quantile(0.975))]
 
 
-def check_study(args, page, facts):
+def check_study(args, page, facts, lang):
     """Read the source tables independently and check the formatted values and plotted samples."""
     checkout = Path(args.repo)
     with (checkout / "docs/l9-state-subspaces.csv").open() as f:
@@ -66,7 +68,7 @@ def check_study(args, page, facts):
     for row in csv_rows:
         point, low, high = [100 * float(row[key]) for key in ("fraction_retained", "paired_bootstrap_95_low", "paired_bootstrap_95_high")]
         expected = f"{point:.1f} [{low:.1f}, {high:.1f}]"
-        if baseline["rows"][row["subspace"]][row["condition"]] != expected or expected not in page:
+        if baseline["rows"][row["subspace"]][row["condition"]] != expected or display_value(expected, lang) not in page:
             bad.append((row["subspace"], row["condition"]))
     check("38. all CSV comparison estimates and paired intervals in the published table", [], bad)
     for name, rel in (("small", REL), ("large", "release/qwen35-4b")):
@@ -102,7 +104,7 @@ def check_study(args, page, facts):
                     measured("crossing", "c_star_ci95_over_resamples_with_a_crossing", 1),
                     measured("mean_margin_counts_48_50", "mean_margin_48_50_ci95", 2),
                     f"{output['mean_margin_before_line_break']:.2f}"]
-        if expected != [row[k] for k in ("size", "crossing", "margin", "end")] or any(f"<td>{v}</td>" not in page for v in expected):
+        if expected != [row[k] for k in ("size", "crossing", "margin", "end")] or any(f"<td>{display_value(v, lang)}</td>" not in page for v in expected):
             bad.append(arm)
     check("40. seven public width-demo rows with available M7 document intervals", [], bad)
     chart = site("trace.json")["causal"]
@@ -131,7 +133,7 @@ def check_study(args, page, facts):
                     f"{sum(v <= 60 for v in values)/len(values):.1%}", f"{sum(v >= 80 for v in values)/len(values):.1%}"]
         if (docs != sample["line_lengths_by_document"] or docs != row["line_lengths_by_document"]
                 or len(docs) != gen["documents"] or row["median_tick"] != statistics.median(values)
-                or expected != [row[k] for k in ("bins", "lines", "median", "mean", "short", "long")] or median not in page):
+                or expected != [row[k] for k in ("bins", "lines", "median", "mean", "short", "long")] or display_value(median, lang) not in page):
             bad.append(key)
     check("42. eight sampled length distributions, summaries and intervals from individual documents", [], bad)
     examples = []
@@ -159,7 +161,7 @@ def check_study(args, page, facts):
                     raw_triplet = execution[key][prefix+metric]
                 point, lo, hi = [format(v*100, "+.1f" if prefix else ".1f") for v in raw_triplet]
                 expected = f"{point} [{lo}, {hi}]"
-                if row[metric] != expected or expected not in page:
+                if row[metric] != expected or display_value(expected, lang) not in page:
                     bad.append((key, metric))
     check("44. syntax, executed functions and paired changes with every task-bootstrap interval", [], bad)
 
@@ -187,8 +189,33 @@ def main() -> None:
         result = json.load(f)
     T = load_file(os.path.join(args.result, "result.safetensors"))
     layers, splice, demo, facts = site("layers.json"), site("splice.json"), site("demo.json"), site("facts.json")["facts"]
-    with open(os.path.join(HERE, "index.html")) as f:
-        page = f.read()
+    pages = {lang: Path(HERE, rel).read_text() for lang, rel in lint_page.PAGES.items()}
+    sets, cells = {}, {}
+    for lang, page in pages.items():
+        parsed_page = lint_page.Text()
+        parsed_page.feed(page)
+        cells[lang] = parsed_page.table_cells
+        sets[lang] = set(lint_page.number_literals("\n".join(parsed_page.all_parts)))
+    check("Both pages have exactly the same displayed numbers", True, lint_page.report_number_sets(sets))
+
+    # Identify omissions and swaps even when both values occur elsewhere on the page.
+    # Compare each table cell separately. Counts such as "a of b" put b first in Korean.
+    differences = []
+    for key in sorted(cells["en"].keys() | cells["ko"].keys()):
+        en, ko = (cells[lang].get(key) for lang in ("en", "ko"))
+        if en is None or ko is None:
+            differences.append((key, en, ko))
+            continue
+        left, right = lint_page.number_literals(en), lint_page.number_literals(ko)
+        # Keep point estimates and confidence bounds in order. Only labels and
+        # descriptions (e.g. counts in training specifications) can reorder values.
+        description = lint_page.NUMBER.sub("", en).replace(" to ", "")
+        if re.search("[A-Za-z]", description):
+            left.sort()
+            right.sort()
+        if left != right:
+            differences.append((key, en, ko))
+    check(f"Numeric values of every corresponding table cell ({len(cells['en'])} cells)", [], differences)
 
     # 1-5: numbers per layer
     check("1. state FVU, resid_mid, layer 9, position 0 dropped", f"{fvu['9']['resid_mid.9']['position_0_dropped']:.4f}", layers["rows"][9]["dropped"]["state_mid"])
@@ -199,8 +226,9 @@ def main() -> None:
           (f"{manifest['23']['mlp']['heldout_l0']:.1f}", f"{manifest['2']['mlp']['heldout_fvu']:.4f}"),
           (layers["rows"][23]["on_per_token"], layers["rows"][2]["mlp_train"]))
     row = re.search(r"^\| 9 \| (\S+) \| (\S+) \| (\S+) \|", card, flags=re.M).groups()
-    check("6. the card's table row of layer 9 (three FVU columns) is in the built page's table",
-          True, "<tr><td>9</td>" + "".join(f"<td>{v}</td>" for v in row) in page)
+    for lang, page in pages.items():
+        check(f"6. {lang}: the card's layer 9 table row (three FVU columns) in the built page",
+              True, "<tr><td>9</td>" + "".join(f"<td>{v}</td>" for v in row) in page)
 
     # 7: spliced-in loss, the card's strings
     row21 = re.search(r"^\| 21 \| (\+[\d.]+) \| (\+[\d.]+) \|$", card, flags=re.M).groups()
@@ -334,8 +362,6 @@ def main() -> None:
             if self.tok:
                 self.text.append(data.replace("\u23ce", ""))
 
-    parsed = Lead()
-    parsed.feed(page)
     want_lines = tok.decode(items[f"{lead['cell']}/ids"][lead["item"]].tolist()).split("\n")[-lead["lines"]:]
     n_tokens = 0
     count = 0
@@ -346,8 +372,11 @@ def main() -> None:
         n_tokens += 1
     tail = slice(len(shown["clean"]) - n_tokens, None)
     gates = (int((T["gate/l8"][row, tail, 0] > 0).sum()), int((T["gate/l9"][row, tail, 0] > 0).sum()), int((T["gate/l9"][row, tail, 1] > 0).sum()))
-    check("24. the first figure in the built page: its text (decoded from the token ids) and the number of tokens marked for each of the three transforms",
-          ("\n".join(want_lines), gates), ("".join(parsed.text).rstrip("\n"), (parsed.on["a"], parsed.on["b"], parsed.on["c"])))
+    for lang, page in pages.items():
+        parsed = Lead()
+        parsed.feed(page)
+        check(f"24. {lang}: token text and transform counts of the first figure against the original token IDs",
+              ("\n".join(want_lines), gates), ("".join(parsed.text).rstrip("\n"), tuple(parsed.on.values())))
 
     # 25-26: the Qwen3.5-4B section, when the site has it
     if os.path.exists(os.path.join(HERE, "data", "layers-4b.json")):
@@ -469,7 +498,9 @@ def main() -> None:
               ([f3(p["guard_rate"]) for p in main], [f"{dose['unit_minus_pooled_controls_at_the_same_dose'][f'n_g2879_d{d}']['diff'][0]:+.2f}" for d in (1, 2)], f3(dose["natural_prompts"][0]["guard_rate"])),
               ([p["rate"] for p in held["state"]["series"][0]["points"]], [facts["su.minus1"]["display"], facts["su.minus2"]["display"]], held["state"]["instructed"]))
 
-    check_study(args, page, facts)
+    for lang, page in pages.items():
+        print(f"\n{lang}: re-derive published tables and plotted values")
+        check_study(args, page, facts, lang)
     print(f"\n{sum(results)} of {len(results)} checks passed")
     sys.exit(0 if all(results) else 1)
 

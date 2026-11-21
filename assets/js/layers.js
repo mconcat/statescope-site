@@ -1,5 +1,6 @@
 // Numbers per layer: small multiples over one shared layer axis, for the 0.8B set, its spliced-in loss, and the 4B set.
 // Solid lines and filled marks: re-measured with the published reader. Dashed lines, open marks and bars: recorded at training.
+import { t, dataLabel } from "./language.js";
 import { svg, h, clear, linear, niceTicks, tickText, onResize, diamond, segmented } from "./svg.js";
 
 const HEIGHT = 190;
@@ -58,7 +59,7 @@ export function layerPanels({ grid, readoutBox, range, rows, panels, readout, st
       const values = spec.bars ? rows.map(spec.bars.value).concat(spec.bars.total ?? []) : series.flatMap((s) => rows.map(s.value));
       const yt = niceTicks(0, Math.max(...values), 4);
       const y = linear(0, yt.hi, M.t + ih, M.t);
-      const root = svg("svg", { width, height: HEIGHT, role: "img", "aria-label": `${spec.title}. ${spec.sub()} The table below the panels holds every value.` });
+      const root = svg("svg", { width, height: HEIGHT, role: "img", "aria-label": t("{0}. {1} The table below the panels holds every value.", spec.title, spec.sub()) });
       const axis = svg("g", { "data-axis": "layer", "aria-hidden": "true" });
       for (const tick of yt.ticks) {
         axis.append(svg("path", { d: `M${M.l} ${y(tick)}H${width - M.r}`, class: tick === 0 ? "zero" : "gridline" }));
@@ -66,7 +67,7 @@ export function layerPanels({ grid, readoutBox, range, rows, panels, readout, st
       }
       const every = n > 26 ? 8 : 4;
       for (let i = 0; i < n; i += every) axis.append(svg("text", { x: x(i), y: HEIGHT - M.b + 14, "text-anchor": "middle" }, String(i)));
-      axis.append(svg("text", { x: width - M.r, y: HEIGHT - 1, "text-anchor": "end", class: "axis-label" }, "layer"));
+      axis.append(svg("text", { x: width - M.r, y: HEIGHT - 1, "text-anchor": "end", class: "axis-label" }, t("layer")));
       root.append(axis);
       cursor = svg("path", { class: "cursor" });
       root.append(cursor);
@@ -113,29 +114,34 @@ export function layerPanels({ grid, readoutBox, range, rows, panels, readout, st
   return { redraw: () => drawers.forEach((d) => d.redraw()), showReadout };
 }
 
+function columnLabels(columns) {
+  return Object.fromEntries(Object.entries(columns).map(([key, label]) => [key, dataLabel(label)]));
+}
+
 export function initLayers(layers, splice) {
-  const col = layers.columns;
+  const col = columnLabels(layers.columns);
+  const spliceCol = columnLabels(splice.columns);
   let p0 = "dropped";
-  const p0Text = () => (p0 === "dropped" ? "position 0 dropped" : "position 0 included");
+  const p0Text = () => (p0 === "dropped" ? t("position 0 dropped") : t("position 0 included"));
   const main = layerPanels({
     grid: document.getElementById("layer-panels"),
     readoutBox: document.getElementById("layer-readout"),
     range: document.getElementById("layer-range"),
     rows: layers.rows,
     readout: (r) => [
-      ["Layer", String(r.layer)],
+      [t("Layer"), String(r.layer)],
       [col.state_mid, r[p0].state_mid],
       [col.state_post, r[p0].state_post],
       [col.mlp, r[p0].mlp],
       [col.mlp_train, r.mlp_train],
       [col.on_per_token, r.on_per_token],
-      [col.alive, r.alive_text],
+      [col.alive, dataLabel(r.alive_text)],
       [col.penalty, r.penalty],
     ],
     panels: [
       {
-        title: "State FVU",
-        sub: () => `Re-measured with the published reader, ${p0Text()}.`,
+        title: t("State FVU"),
+        sub: () => t("Re-measured with the published reader, {0}.", p0Text()),
         series: [
           { label: "resid_mid", cls: "s-n", shape: "circle", value: (r) => Number(r[p0].state_mid) },
           { label: "resid_post", cls: "s-r", shape: "diamond", value: (r) => Number(r[p0].state_post) },
@@ -143,20 +149,20 @@ export function initLayers(layers, splice) {
       },
       {
         title: "MLP FVU",
-        sub: () => `Two measurements on different tokens; the solid series has ${p0Text()}.`,
+        sub: () => t("Two measurements on different tokens; the solid series has {0}.", p0Text()),
         series: [
-          { label: "re-measured with the published reader", cls: "s-n", shape: "circle", value: (r) => Number(r[p0].mlp) },
-          { label: "recorded at training", cls: "s-n", shape: "circle", recorded: true, value: (r) => Number(r.mlp_train) },
+          { label: t("re-measured with the published reader"), cls: "s-n", shape: "circle", value: (r) => Number(r[p0].mlp) },
+          { label: t("recorded at training"), cls: "s-n", shape: "circle", recorded: true, value: (r) => Number(r.mlp_train) },
         ],
       },
       {
         title: col.on_per_token,
-        sub: () => "Recorded at training by us, position 0 included.",
+        sub: () => t("Recorded at training by us, position 0 included."),
         series: [{ label: col.on_per_token, cls: "s-n", shape: "circle", recorded: true, value: (r) => Number(r.on_per_token) }],
       },
       {
         title: col.alive,
-        sub: () => "Recorded at training by us. The dashed line is the number of transforms.",
+        sub: () => t("Recorded at training by us. The dashed line is the number of transforms."),
         bars: { value: (r) => r.alive, total: layers.rows[0].transforms },
       },
     ],
@@ -174,27 +180,27 @@ export function initLayers(layers, splice) {
     range: null,
     rows: splice.rows,
     readout: (r) => [
-      ["Layer", String(r.layer)],
-      [splice.columns.state, r.state],
-      [splice.columns.mlp, r.mlp],
+      [t("Layer"), String(r.layer)],
+      [spliceCol.state, r.state],
+      [spliceCol.mlp, r.mlp],
     ],
     panels: [
       {
-        title: splice.columns.state,
-        sub: () => "Recorded at training, in nats.",
-        series: [{ label: splice.columns.state, cls: "s-n", shape: "circle", recorded: true, value: (r) => Number(r.state) }],
+        title: spliceCol.state,
+        sub: () => t("Recorded at training, in nats."),
+        series: [{ label: spliceCol.state, cls: "s-n", shape: "circle", recorded: true, value: (r) => Number(r.state) }],
       },
       {
-        title: splice.columns.mlp,
-        sub: () => "Increase in nats. The final layer comes from a separate measurement.",
-        series: [{ label: splice.columns.mlp, cls: "s-n", shape: "circle", recorded: true, value: (r) => Number(r.mlp) }],
+        title: spliceCol.mlp,
+        sub: () => t("Increase in nats. The final layer comes from a separate measurement."),
+        series: [{ label: spliceCol.mlp, cls: "s-n", shape: "circle", recorded: true, value: (r) => Number(r.mlp) }],
       },
     ],
   });
 }
 
 export function initFourB(four) {
-  const col = four.columns;
+  const col = columnLabels(four.columns);
   layerPanels({
     grid: document.getElementById("b4-panels"),
     readoutBox: document.getElementById("b4-readout"),
@@ -202,19 +208,19 @@ export function initFourB(four) {
     rows: four.rows,
     start: 16,
     readout: (r) => [
-      ["Layer", String(r.layer)],
+      [t("Layer"), String(r.layer)],
       [col.state_mid, r.dropped.state_mid],
       [col.state_post, r.dropped.state_post],
       [col.mlp, r.dropped.mlp],
       [col.mlp_train, r.mlp_train],
-      [col.alive, r.alive_text],
-      ["On at 90% of tokens or more, web text / training mix", r.always_text],
-      ["Their fraction of the write energy, web text", r.always_energy],
+      [col.alive, dataLabel(r.alive_text)],
+      [t("On at 90% of tokens or more, web text / training mix"), r.always_text],
+      [t("Their fraction of the write energy, web text"), r.always_energy],
     ],
     panels: [
       {
-        title: "State FVU",
-        sub: () => "Re-measured with the published reader, position 0 dropped.",
+        title: t("State FVU"),
+        sub: () => t("Re-measured with the published reader, position 0 dropped."),
         series: [
           { label: "resid_mid", cls: "s-n", shape: "circle", value: (r) => Number(r.dropped.state_mid) },
           { label: "resid_post", cls: "s-r", shape: "diamond", value: (r) => Number(r.dropped.state_post) },
@@ -222,20 +228,20 @@ export function initFourB(four) {
       },
       {
         title: "MLP FVU",
-        sub: () => "Two measurements on different tokens.",
+        sub: () => t("Two measurements on different tokens."),
         series: [
-          { label: "re-measured with the published reader", cls: "s-n", shape: "circle", value: (r) => Number(r.dropped.mlp) },
-          { label: "recorded at training", cls: "s-n", shape: "circle", recorded: true, value: (r) => Number(r.mlp_train) },
+          { label: t("re-measured with the published reader"), cls: "s-n", shape: "circle", value: (r) => Number(r.dropped.mlp) },
+          { label: t("recorded at training"), cls: "s-n", shape: "circle", recorded: true, value: (r) => Number(r.mlp_train) },
         ],
       },
       {
         title: col.alive,
-        sub: () => "Recorded at training by us. The dashed line is the number of transforms.",
+        sub: () => t("Recorded at training by us. The dashed line is the number of transforms."),
         bars: { value: (r) => r.alive, total: four.rows[0].transforms },
       },
       {
-        title: "Write energy of frequently firing transforms",
-        sub: () => "Fraction of summed write energy from transforms active on at least 90% of tokens, measured after training on FineWeb-Edu.",
+        title: t("Write energy of frequently firing transforms"),
+        sub: () => t("Fraction of summed write energy from transforms active on at least 90% of tokens, measured after training on FineWeb-Edu."),
         series: [{ label: "fraction", cls: "s-n", shape: "circle", recorded: true, value: (r) => Number(r.always_energy) }],
       },
     ],

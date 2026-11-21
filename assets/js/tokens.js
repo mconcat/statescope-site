@@ -2,6 +2,7 @@
 // The markup is the one tools/build_page.py writes for the first figure:
 //   .ttext[style=--w:<wrapping width>] > .ruler, .tline* ; .tline > .tok[.a][.b][.c][.nl][.u][.last]* , .count
 // a, b, c: the gate of L8 transform 189, L9 transform 410, L9 transform 1749 is open at that token (from the item files).
+import { t } from "./language.js";
 import { h, clear, showTip, hideTip } from "./svg.js";
 
 // token indices of each line; a line-break token closes its line
@@ -73,18 +74,18 @@ export function tokenHints(root, names) {
     const tok = event.target.closest?.(".tok");
     if (!tok || !root.contains(tok)) return hideTip();
     showTip(event, (tip) => {
-      const piece = tok.classList.contains("nl") ? "line break" : JSON.stringify(tok.textContent);
+      const piece = tok.classList.contains("nl") ? t("line break") : JSON.stringify(tok.textContent);
       tip.append(h("div", { class: "t", text: piece }));
       if (tok.classList.contains("u")) {
-        tip.append(h("div", { text: "Before the first line break of the text: the number of characters in this line is not known." }));
+        tip.append(h("div", { text: t("Before the first line break of the text: the number of characters in this line is not known.") }));
       } else if (!tok.classList.contains("nl")) {
-        tip.append(h("div", {}, "The line holds ", h("b", { text: tok.dataset.c }), " characters up to this token."));
+        tip.append(h("div", {}, t("The line holds "), h("b", { text: tok.dataset.c }), t(" characters up to this token.")));
       }
       if (!tok.classList.contains("plain")) {
         const on = names.filter((_, k) => tok.classList.contains("abc"[k]));
-        tip.append(h("div", { text: on.length ? `On: ${on.join(", ")}.` : "None of the three transforms is on." }));
+        tip.append(h("div", { text: on.length ? t("On: {0}.", on.join(", ")) : t("None of the three transforms is on.") }));
       }
-      if (tok.classList.contains("last")) tip.append(h("div", { text: "Last token: the margin is read here." }));
+      if (tok.classList.contains("last")) tip.append(h("div", { text: t("Last token: the margin is read here.") }));
     });
   });
   root.addEventListener("pointerleave", hideTip);

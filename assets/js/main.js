@@ -1,11 +1,12 @@
 // Entry point. Loads the generated data files (relative URLs) and starts each interactive figure.
 // Every value shown comes from data/*.json, which tools/build_data.py writes from the repository's files.
+import { t, figureError } from "./language.js";
 import { initLayers, initFourB } from "./layers.js";
 import { initDemo } from "./demo.js";
 import { measureCharacter } from "./tokens.js";
 
 async function load(name) {
-  const response = await fetch(`data/${name}`);
+  const response = await fetch(new URL(`../../data/${name}`, import.meta.url));
   if (!response.ok) throw new Error(`data/${name}: ${response.status}`);
   return response.json();
 }
@@ -14,7 +15,7 @@ function fail(id, error) {
   const box = document.getElementById(id);
   if (box) {
     box.hidden = false;
-    box.textContent = `The data for this figure could not be loaded (${error.message}). The tables on this page still hold the numbers.`;
+    box.textContent = t("The data for this figure could not be loaded ({0}). The tables on this page still hold the numbers.", figureError(error));
   }
   console.error(error);
 }
@@ -23,17 +24,17 @@ function fail(id, error) {
 measureCharacter();
 document.fonts?.ready.then(measureCharacter);
 
-// a "Copy" button on each code block
+// a copy button on each code block
 for (const block of document.querySelectorAll(".codeblock")) {
   if (!navigator.clipboard) break;
   const button = document.createElement("button");
   button.type = "button";
   button.className = "copy";
-  button.textContent = "Copy";
+  button.textContent = t("Copy");
   button.addEventListener("click", async () => {
     await navigator.clipboard.writeText(block.querySelector("code").textContent);
-    button.textContent = "Copied";
-    setTimeout(() => (button.textContent = "Copy"), 1600);
+    button.textContent = t("Copied");
+    setTimeout(() => (button.textContent = t("Copy")), 1600);
   });
   block.querySelector(".lang").append(button);
 }
