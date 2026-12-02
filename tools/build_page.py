@@ -218,6 +218,20 @@ def tables(facts: dict, lang: str = "en") -> dict[str, str]:
         out["behaviour-changes"] = render("Change in percentage points with 95% paired bootstrap intervals over tasks. Each prompt is compared with its own unedited run. The last two rows compare the main edit with pooled control directions at its dose.",
                                          ["Condition", "Wrong types rejected", "Wrong values rejected", "Passes every valid case"],
                                          [[r[k] for k in ("label", "type_rej", "value_rej", "valid_all")] for r in scores["changes"].values()], True)
+    if exists("s5-circuits.json"):
+        s5 = data("s5-circuits.json")
+        out["s5_linecount"] = render(
+            "Out-of-fold R² for character count c, wrapping width W and signed remaining distance c − W on 32 held-out documents across four wrapping widths, with gradient cosine inside each six-direction frame.",
+            ["Stage and subspace", "R²(c)", "R²(W)", "R²(c − W)", "Gradient cosine"],
+            s5["linecount"]["rows"],
+            True,
+        )
+        out["polymorphic"] = render(
+            "Transitions driven by the shared layer-19 attention operators 414 (+1) and 1368 (-1) across calendar cycles, unseen ordered sets and synthetic circular frames in Qwen3.5-0.8B.",
+            ["Domain and intervention", "Elements", "Step (°)", "Baseline +1", "Steered +1", "Phase shift (°)", "Logit shift"],
+            s5["polymorphic"]["rows"],
+            True,
+        )
     return out
 
 
@@ -477,6 +491,7 @@ def render_page(lang: str, template: str) -> str:
     page = conditional(page, "curve", exists("count-curve.json"))
     page = conditional(page, "trace", exists("trace.json"))
     page = conditional(page, "geom", exists("geom-4b.json"))
+    page = conditional(page, "s5", exists("s5-circuits.json"))
     prompt_study = data("geom-4b.json")["state"] if exists("geom-4b.json") else {}
     page = conditional(page, "python-tasks", bool(prompt_study.get("tasks")), inside="geom-4b.json")
     page = conditional(page, "python-answers", bool(prompt_study.get("acronym_answers")), inside="geom-4b.json")
@@ -490,7 +505,7 @@ def render_page(lang: str, template: str) -> str:
     built, used = tables(facts, lang), set()
 
     records = {key: data(file) for key, file in (("width", "width-edit.json"), ("gen", "generated-lines.json"),
-               ("comparison", "state-subspaces.json"), ("code", "code-behaviour.json")) if exists(file)}
+               ("comparison", "state-subspaces.json"), ("code", "code-behaviour.json"), ("s5", "s5-circuits.json")) if exists(file)}
 
     def fill(match: re.Match) -> str:
         key = match.group(1)

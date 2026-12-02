@@ -33,7 +33,7 @@ SOURCES = ["README.md", f"{REL}/MODEL_CARD.md", "demo/line_count.py", "demo/widt
 SOURCES_4B = ["release/qwen35-4b/layers_table.md", "release/qwen35-4b/MODEL_CARD.md"]                            # read when the page has the Qwen3.5-4B section
 PAGE_DATA = ["facts.json", "layers.json", "splice.json", "demo.json"]          # the item texts are data, not claims of the page
 OPTIONAL_DATA = ["layers-4b.json", "steer.json", "count-curve.json", "count-readout.json", "trace.json", "geom-4b.json",
-                 "width-edit.json", "generated-lines.json", "state-subspaces.json", "code-behaviour.json"]
+                 "width-edit.json", "generated-lines.json", "state-subspaces.json", "code-behaviour.json", "s5-circuits.json"]
 REFERENCES = os.path.join("tools", "references.json")                          # bibliographic data of the works the page refers to
 ALLOWED_LINKS = ("https://github.com/mconcat/statescope", "https://huggingface.co/mconcat/statescope-qwen3.5-0.8b",
                  "https://huggingface.co/mconcat/statescope-qwen3.5-4b", "https://arxiv.org/abs/2412.06464", "https://arxiv.org/abs/2601.04480", "https://arxiv.org/abs/2502.20332",

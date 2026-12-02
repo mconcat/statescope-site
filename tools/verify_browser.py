@@ -123,7 +123,8 @@ async def open_page(browser, url: str, width: int, height: int, scheme: str, log
     await page.goto(url, wait_until="networkidle")
     if url.endswith("/ko/"):
         await page.evaluate(OBSERVE_FIGURE_TEXT)
-    for sel, name in (("#causal-plot svg", "trace.json"), ("#cmp-plot svg", "geom-4b.json")):
+    for sel, name in (("#causal-plot svg", "trace.json"), ("#cmp-plot svg", "geom-4b.json"),
+                      ("#s5lc-gates-plot svg", "s5-circuits.json"), ("#poly-circle-plot svg", "s5-circuits.json")):
         if os.path.exists(os.path.join(HERE, "data", name)):
             await page.wait_for_selector(sel)
     return ctx, page
@@ -765,6 +766,34 @@ async def new_figures(page, demo: dict, lang: str) -> list[str]:
             counts["plane marks"] += len(dots)
         counts["plane marks"] += len(marks) + len(words) + len(cells)
         seen.append(await page.evaluate(VISIBLE_TEXT))
+    if os.path.exists(os.path.join(HERE, "data", "s5-circuits.json")):
+        s5 = data("s5-circuits.json")
+        for w in s5["linecount"]["widths"]:
+            await page.click(f'#s5lc-width button[data-value="{w}"]')
+            for stg in ("l21", "l12"):
+                await page.click(f'#s5lc-stage button[data-value="{stg}"]')
+                got = await page.eval_on_selector_all("#s5lc-readout b", "n => n.map(x => x.textContent)")
+                bw = s5["linecount"]["by_width"][w]
+                trig = bw["l21_trig"] if stg == "l21" else bw["l12_trig"]
+                supp = bw["l21_supp"] if stg == "l21" else bw["l12_supp"]
+                expect(got == [w, bw["crossing"], trig[-2], supp[-2], s5["linecount"]["c44_delta_2x"]], f"s5 linecount {w} {stg}: {got}")
+                counts["count readouts"] += 1
+        await page.click('#s5lc-width button[data-value="80"]')
+        await page.click('#s5lc-stage button[data-value="l21"]')
+        for dom_key in ("months", "weekdays"):
+            await page.click(f'#poly-domain button[data-value="{dom_key}"]')
+            dom = s5["polymorphic"]["domains"][dom_key]
+            for op_key in ("both", "414", "1368"):
+                await page.click(f'#poly-op button[data-value="{op_key}"]')
+                got = await page.eval_on_selector_all("#poly-readout b", "n => n.map(x => x.textContent)")
+                expect(got == [dom["g0"], dom["plane_share"], dom["cos_414_m0"], f"{dom['swap_deg']}°", dom["swap_acc"]], f"polymorphic {dom_key} {op_key}: {got}")
+                n_arrows = await page.locator("#poly-circle-plot .s5-tan-arrow").count()
+                want_arrows = len(dom["points"]) * (2 if op_key == "both" else 1)
+                expect(n_arrows == want_arrows, f"polymorphic {dom_key} {op_key}: {n_arrows} arrows != {want_arrows}")
+                counts["plane marks"] += len(dom["points"])
+        await page.click('#poly-domain button[data-value="months"]')
+        await page.click('#poly-op button[data-value="both"]')
+        seen.append(await page.evaluate(VISIBLE_TEXT))
     return seen
 
 
@@ -923,7 +952,7 @@ async def run_locale(browser, args, lang, root, corpus, demo, layers, splice):
     tables = await page.locator("table:visible").count()
     # shares, rates, link, layers, spliced-in loss, details; 4B: layers, details; the trace table
     want = 6 + 2 * os.path.exists(os.path.join(HERE, "data", "layers-4b.json")) + os.path.exists(os.path.join(HERE, "data", "trace.json"))
-    want += sum(n for file, n in (("state-subspaces.json", 1), ("width-edit.json", 1), ("generated-lines.json", 1), ("code-behaviour.json", 2)) if lint_page.has(file))
+    want += sum(n for file, n in (("state-subspaces.json", 1), ("width-edit.json", 1), ("generated-lines.json", 1), ("code-behaviour.json", 2), ("s5-circuits.json", 2)) if lint_page.has(file))
     if os.path.exists(os.path.join(HERE, "data", "trace.json")):
         expect(await page.locator(".path-strip svg:visible").count() == 5, "without JavaScript: the strip of stops is not there")
         expect(await page.locator("#story .story-step:visible").count() == 5, "without JavaScript: the paragraphs of the story are not there")

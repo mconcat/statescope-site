@@ -141,7 +141,7 @@
             </article>
             <article class="story-step" data-stage="a" tabindex="0">
               <h3 id="cut"><a href="#cut">Straight cuts select ranges of count</a></h3>
-              <p>Each transform reads the count curve along one direction and switches on when that reading crosses its threshold (Figure 6). For the following switching points we group tokens by count and compare the mean gate input with its threshold. The short-line transform (410) switches on at about 0.20 times the line width and off at 54 to 58 characters. The long-line transform (1749) switches on at 96 to 103 characters. Neither fires a fixed distance before the line end.</p>
+              <p>Each transform reads the count curve along one direction and switches on when that reading crosses its threshold (Figure 7). For the following switching points we group tokens by count and compare the mean gate input with its threshold. The short-line transform (410) switches on at about 0.20 times the line width and off at 54 to 58 characters. The long-line transform (1749) switches on at 96 to 103 characters. Neither fires a fixed distance before the line end.</p>
             </article>
             <article class="story-step" data-stage="b" tabindex="0">
               <h3 id="width"><a href="#width">Width supplies the missing distance</a></h3>
@@ -382,6 +382,61 @@ high bubble</span></span></pre></div></div><label class="line-toggle"><input typ
 <tr><th scope="row">Four scalar SAE decoder directions</th><td>87.1 [83.7, 90.2]</td><td>91.0 [89.0, 92.8]</td><td>95.3 [92.8, 97.7]</td></tr>
 <tr><th scope="row">Four principal components (PCA)</th><td>99.5 [97.9, 101.1]</td><td>99.3 [98.5, 100.1]</td><td>96.3 [94.0, 98.4]</td></tr>
 </tbody></table></div>
+
+    <h3 id="dynamic-crossing"><a href="#dynamic-crossing">Decomposing sequence mixers reveals the dynamic gate crossing across line widths</a></h3>
+    <p>Along the trace above, the layer-12 and layer-13 MLP line-end readers carry small causal shares, while the actual line-break decision runs through the GatedDeltaNet sequence mixers in layers 9, 12 and 21. Because both GatedDeltaNet and Qwen3.5 full attention apply a multiplicative output gate right before their output projection, the same sparse mixture of linear transforms (MOLT, 1,536 rank-6 operators, top 8 active per token) decomposes sequence mixers directly alongside a two-band subspace-aware sparse autoencoder (SASA, 4,096 fast groups of 6 directions and 512 slow groups smoothed over 32 tokens).</p>
+    <p>Across 32 held-out documents wrapped at 40, 60, 80 and 100 characters, layer-8 MLP operator 652 fires at 1.000 on line-first tokens against 0.189 mid-line. At <code>resid_mid.9</code>, SASA group 930 (6 directions) tracks pure character count c with out-of-fold R² 0.730, matching the full ceiling of 0.730 across all 1,024 dimensions while holding almost no wrapping-width variance (R² 0.029). Decomposing the layer-9 GatedDeltaNet mixer with MOLT reproduces 0.996 of the mixer’s causal share (0.649 from the top 4 sparse operators, combined rank 24).</p>
+    <p>After layer-12 head 13 combines width with count, SASA group 3731 at <code>resid_mid.12</code> aligns the gradients of count c and width W antiparallel inside its frame of 6 directions (cosine -0.983), predicting signed remaining distance c − W with out-of-fold R² 0.450, 23.7 times the runner-up group 1754 (0.019). Inside the layer-12 and layer-21 GatedDeltaNet mixers, continuation suppressors (layer-12 operator 412 and layer-21 operator 418) cross downward against rising line-break triggers (layer-12 operator 375 and layer-21 operators 994 and 1499). As wrapping width increases from 40 to 60, 80 and 100 characters, this gate crossing shifts rightward in step with the model’s crossing at -2 logits (30.0, 54.0, 74.0 and 94.0 characters): layer-21 operator 994 reaches 0.883 at count 34 for width 40, 0.810 at count 50 for width 60, 0.903 at count 74 for width 80 and 0.782 at count 90 for width 100. Editing only the 6 coordinates of layer-12 group 3731 toward width 40 on fixed width-100 text (edit norm 0.113) shifts the line-break margin at 44 characters by <strong>+3.95 logits</strong> (-6.31 to -2.36, against -6.91 for an equal-norm random edit across 6 directions).</p>
+    <figure class="needs-js" id="fig-s5-linecount" data-aria-gates="Gate activations of sequence-mixer operators across character counts, showing how the crossing between continuation suppressors and line-break triggers shifts rightward with wrapping width." data-aria-steer="Mean line-break margin on width-100 text when editing only the six coordinates of layer-12 SASA group 3731 toward width 40." data-axis-x="Characters in the line" data-axis-y-gates="Mean operator gate" data-axis-y-steer="Mean line-break margin (logits)" data-readout-width="Wrapping width" data-readout-cross="Model crossing" data-readout-trig="Trigger gate near end" data-readout-supp="Suppressor gate near end" data-readout-steer="Group 3731 shift at count 44" data-tip-width="Width" data-tip-count="Characters" data-tip-gate="Mean gate" data-tip-margin="Margin" data-label-clean="Clean run (width 100)" data-label-1x="Group 3731 edit (1×)" data-label-2x="Group 3731 edit (2×)" data-label-rand="Random control in 6 directions (2×)">
+      <div class="figure-head">
+        <div class="controls">
+          <div class="control"><span class="label" id="s5lc-width-label">Wrapping width</span><div class="seg code" role="group" aria-labelledby="s5lc-width-label" id="s5lc-width"><button type="button" data-value="40" aria-pressed="false">40</button><button type="button" data-value="60" aria-pressed="false">60</button><button type="button" data-value="80" aria-pressed="true">80</button><button type="button" data-value="100" aria-pressed="false">100</button></div></div>
+          <div class="control"><span class="label" id="s5lc-stage-label">Mixer dictionary</span><div class="seg" role="group" aria-labelledby="s5lc-stage-label" id="s5lc-stage"><button type="button" data-value="l21" aria-pressed="true">Layer 21 GatedDeltaNet</button><button type="button" data-value="l12" aria-pressed="false">Layer 12 GatedDeltaNet</button></div></div>
+        </div>
+      </div>
+      <div class="layer-readout" id="s5lc-readout" aria-live="polite"></div>
+      <div class="split even">
+        <div class="panel">
+          <h4>Width-shifted mixer gate crossing</h4>
+          <ul class="keys" aria-hidden="true">
+            <li class="c-c"><svg width="26" height="12"><path d="M1 6H25" class="series s-unit"/></svg>Line-break trigger (994 or 375)</li>
+            <li class="c-b"><svg width="26" height="12"><path d="M1 6H25" class="series s-unit"/></svg>Continuation suppressor (418 or 412)</li>
+            <li><svg width="26" height="12"><path d="M1 6H25" class="series s-r recorded"/></svg>Secondary trigger (1499)</li>
+          </ul>
+          <div class="plot" id="s5lc-gates-plot"></div>
+        </div>
+        <div class="panel">
+          <h4>Single-group width edit (group 3731, 6 directions)</h4>
+          <ul class="keys" aria-hidden="true">
+            <li><svg width="26" height="12"><path d="M1 6H25" class="series s-n"/></svg>Clean run (width 100)</li>
+            <li class="c-b"><svg width="26" height="12"><path d="M1 6H25" class="series s-unit"/></svg>Group 3731 edit (1×)</li>
+            <li class="c-c"><svg width="26" height="12"><path d="M1 6H25" class="series s-unit"/></svg>Group 3731 edit (2×)</li>
+            <li><svg width="26" height="12"><path d="M1 6H25" class="series s-r recorded"/></svg>Random control in 6 directions (2×)</li>
+          </ul>
+          <div class="plot" id="s5lc-steer-plot"></div>
+        </div>
+      </div>
+      <figcaption><b>Figure 6.</b> Left: mean gate activations of GatedDeltaNet MOLT operators across character counts; faint curves show the trigger profile at the other three widths, the dashed vertical line marks the model’s crossing at -2 logits and the dotted line marks the wrapping width. Right: editing only the 6 coordinates of layer-12 SASA group 3731 toward width 40 on width-100 text (-4.12 at 1× and -2.36 at 2× at count 44). <a href="data/s5-circuits.json">Circuit trace measurements</a></figcaption>
+    </figure>
+    <details class="more"><summary>Table: out-of-fold R² and gradient cosines in layers 9 and 12</summary>
+<div class="table-wrap"><table>
+<caption>Out-of-fold R² for character count c, wrapping width W and signed remaining distance c − W on 32 held-out documents across four wrapping widths, with gradient cosine inside each six-direction frame.</caption>
+<thead><tr>
+<th scope="col">Stage and subspace</th>
+<th scope="col">R²(c)</th>
+<th scope="col">R²(W)</th>
+<th scope="col">R²(c − W)</th>
+<th scope="col">Gradient cosine</th>
+</tr></thead><tbody>
+<tr><th scope="row">L9 full residual (1,024 directions)</th><td>0.730</td><td>0.412</td><td>0.568</td><td>—</td></tr>
+<tr><th scope="row">L9 SASA group 930 (6 directions)</th><td>0.730</td><td>0.029</td><td>0.309</td><td>-0.943</td></tr>
+<tr><th scope="row">L9 runner-up group 2555 (6 directions)</th><td>0.571</td><td>0.047</td><td>0.239</td><td>-0.955</td></tr>
+<tr><th scope="row">L12 full residual (1,024 directions)</th><td>0.614</td><td>0.391</td><td>0.519</td><td>—</td></tr>
+<tr><th scope="row">L12 SASA group 3731 (6 directions)</th><td>0.466</td><td>0.295</td><td>0.450</td><td>-0.983</td></tr>
+<tr><th scope="row">L12 runner-up group 1754 (6 directions)</th><td>0.024</td><td>0.001</td><td>0.019</td><td>-0.771</td></tr>
+</tbody></table></div>
+    </details>
+
     <h3 id="reproduce"><a href="#reproduce">Reproduce the counting study</a></h3>
     <p>After <a href="#use">installing the reader</a>, download the 0.8B release and check its files. The first demonstration remeasures the pathway through layers 8 and 9 in under two minutes on one RTX 5090, including model loading.</p>
     <div class="codeblock"><span class="lang">sh</span><pre><code>hf download mconcat/statescope-qwen3.5-0.8b --local-dir &lt;folder&gt;
@@ -394,7 +449,7 @@ python demo/line_count.py --release &lt;folder&gt; --device cuda:0 --out &lt;fol
       <div class="fold-body">
         <p class="guide">Inspect the gate thresholds, compare the shares along the trace and check the margins of individual text pairs.</p>
 
-    <p class="lead read-intro">Figure 6 shows how the layer-9 transforms 410 and 1749 read the count curve along different directions and compare each reading with a threshold. The frame part is the contribution to that gate input from group 4885’s code alone.</p>
+    <p class="lead read-intro">Figure 7 shows how the layer-9 transforms 410 and 1749 read the count curve along different directions and compare each reading with a threshold. The frame part is the contribution to that gate input from group 4885’s code alone.</p>
     <figure class="needs-js" id="fig-read" data-arrow="Read direction" data-aria-plane="The count curve lies in a plane, with an arrow showing the chosen transform’s read direction, shading showing its firing rate and a marker showing the chosen count." data-aria-lines="The chart shows the mean gate input and mean frame part by character count, with a horizontal threshold line and a marker at the chosen count." data-aria-rate="The chart shows the chosen transform’s firing rate by character count, with a marker at the chosen count." data-line-threshold="Threshold" data-axis-x="Characters in the line" data-count="Characters in the line" data-readout-gate="Mean gate input" data-readout-frame="Mean frame part" data-readout-threshold="Threshold" data-readout-rate="Firing rate">
       <div class="figure-head">
         <div class="controls">
@@ -429,7 +484,7 @@ python demo/line_count.py --release &lt;folder&gt; --device cuda:0 --out &lt;fol
           </div>
         </div>
       </div>
-      <figcaption><b>Figure 6.</b> The arrow shows the chosen transform’s read direction, and the shading shows its firing rate at each count.
+      <figcaption><b>Figure 7.</b> The arrow shows the chosen transform’s read direction, and the shading shows its firing rate at each count.
 The three lines show the mean gate input, the mean frame part and the threshold for the chosen transform and wrapping width.
 The chart below shows the firing rate at each count.
 The R² values for how the mean frame part follows the mean gate input at wrapping widths of 60 and 100 are 0.973 and 0.982 for transform 410, and 0.958 and 0.981 for transform 1749.
@@ -463,7 +518,7 @@ The frame part accounts for most of the change in gate input. Other parts of the
     </div>
 
     <div class="cols">
-      <p>Figure 7 ties each step to its swaps. In every step, the swap of one named unit stands next to the swap of the whole tensor it belongs to, measured by the same route.</p>
+      <p>Figure 8 ties each step to its swaps. In every step, the swap of one named unit stands next to the swap of the whole tensor it belongs to, measured by the same route.</p>
       <p>In the count conditions, transform 189 or group 11586 carries about as much as the whole L8 MLP output through the L9 mixer. Head 10's read alone gives a larger share than the whole mixer output. Transform 410 carries the L9 MLP's effect in <code>count:60</code>, and transform 1749 carries it in <code>width:100</code>. In <code>count:100</code> their shares are 0.013 (-0.039 to 0.064) and 0.108 (0.070 to 0.146), against 0.458 (0.404 to 0.510) for the whole MLP. The same computation is also visible in individual MLP neurons.</p>
     </div>
 
@@ -475,7 +530,7 @@ The frame part accounts for most of the change in gate input. Other parts of the
       </div>
     </div>
     <div class="chain" id="chain" role="group" aria-label="The traced chain from the L8 MLP to the L9 MLP, with the share of each swap"></div>
-      <figcaption><b>Figure 7.</b> Each row shows a separate swap, which replaces one unit's clean-run value with its value on the corrupt text. The dot shows the share of the mean clean-to-corrupt margin change carried by that swap, and the bar shows its bootstrap interval from 2.5% to 97.5%. Filled dots mark named units, while open dots mark whole tensors or whole dictionaries measured through the same route. The rows do not add up, and GatedDeltaNet head 10 is read directly as the model head that carries the count inside the layer-9 mixer. Selecting a row shows its items in Figure 9.</figcaption>
+      <figcaption><b>Figure 8.</b> Each row shows a separate swap, which replaces one unit's clean-run value with its value on the corrupt text. The dot shows the share of the mean clean-to-corrupt margin change carried by that swap, and the bar shows its bootstrap interval from 2.5% to 97.5%. Filled dots mark named units, while open dots mark whole tensors or whole dictionaries measured through the same route. The rows do not add up, and GatedDeltaNet head 10 is read directly as the model head that carries the count inside the layer-9 mixer. Selecting a row shows its items in Figure 10.</figcaption>
     </figure>
     <div class="toggles">
       <details class="more"><summary>Table: the eleven main swaps in the three conditions</summary>
@@ -559,11 +614,11 @@ The frame part accounts for most of the change in gate input. Other parts of the
         <div class="tscroll" id="corrupt-box" tabindex="0" role="region" aria-label="Corrupt text of the selected item"></div>
       </div>
     </div>
-      <figcaption><b>Figure 8.</b> The two texts of one item. Both end on the same words; the outlined token is the last one, where the margin is read. On the clean text, the marks are those of Figure 2: the script recorded the three gates on the clean texts only. The number after each line is the number of characters it holds, and a token before the first line break of a text has no known count. Texts: re-wrapped excerpts from <code>HuggingFaceFW/fineweb-edu</code>, licensed under ODC-By 1.0.</figcaption>
+      <figcaption><b>Figure 9.</b> The two texts of one item. Both end on the same words; the outlined token is the last one, where the margin is read. On the clean text, the marks are those of Figure 2: the script recorded the three gates on the clean texts only. The number after each line is the number of characters it holds, and a token before the first line break of a text has no known count. Texts: re-wrapped excerpts from <code>HuggingFaceFW/fineweb-edu</code>, licensed under ODC-By 1.0.</figcaption>
     </figure>
 
     <h3 id="by-item"><a href="#by-item">One swap, item by item</a></h3>
-    <p class="lead">A share is a ratio of two means over items. Figure 9 shows what is behind one share: for each of the 64 items of a condition, the margin of the clean run, of the corrupt run, and of the clean run with one swap.</p>
+    <p class="lead">A share is a ratio of two means over items. Figure 10 shows what is behind one share: for each of the 64 items of a condition, the margin of the clean run, of the corrupt run, and of the clean run with one swap.</p>
 
     <figure class="needs-js" id="fig-items">
       <div class="figure-head">
@@ -591,7 +646,7 @@ The frame part accounts for most of the change in gate input. Other parts of the
       </ul>
       <div class="plot" id="items-plot" data-zero="above: the model prefers a line break" data-mean="Mean swap" data-target="Corrupt mean" data-start="Clean mean" data-y="Preference for a line break over a space" data-x="Items ordered by clean margin" data-aria="Thin arrows show each item's margin before and after the swap, faint marks show corrupt margins, and a bold arrow shows the mean change."></div>
       <p class="look">Look at how swapping one unit moves the model from preferring a line break toward preferring a space, and how far the bold arrow moves on average.</p>
-      <figcaption><b>Figure 9.</b> Each thin arrow shows one item, from its clean-run margin to its margin after the swap. A faint mark shows its corrupt-run margin, and items are ordered by their clean margin. The bold arrow at the right runs from the mean clean margin to the mean margin after the swap, with the mean corrupt margin as its target. The share is the signed change from the clean mean to the patched mean divided by the change from the clean mean to the corrupt mean. Selecting an item shows its two texts in Figure 8.</figcaption>
+      <figcaption><b>Figure 10.</b> Each thin arrow shows one item, from its clean-run margin to its margin after the swap. A faint mark shows its corrupt-run margin, and items are ordered by their clean margin. The bold arrow at the right runs from the mean clean margin to the mean margin after the swap, with the mean corrupt margin as its target. The share is the signed change from the clean mean to the patched mean divided by the change from the clean mean to the corrupt mean. Selecting an item shows its two texts in Figure 9.</figcaption>
       <details class="more" id="items-details"><summary>Table: the margins of the items for the selected swap</summary>
         <div id="items-table"></div>
       </details>
@@ -601,7 +656,7 @@ The frame part accounts for most of the change in gate input. Other parts of the
     <h3 id="count-curve"><a href="#count-curve">The character count as a curve inside one state group's frame</a></h3>
     <div class="split curve">
       <div>
-        <p>The chain reached state group 4885 at <code>resid_mid.9</code>. It showed that the part of the layer-9 mixer's write inside this group's frame moves the layer-9 MLP transforms about as much as the whole write. Figure 10 shows that the count is a position along a curve in a plane inside the group's 4-dimensional frame.</p>
+        <p>The chain reached state group 4885 at <code>resid_mid.9</code>. It showed that the part of the layer-9 mixer's write inside this group's frame moves the layer-9 MLP transforms about as much as the whole write. Figure 11 shows that the count is a position along a curve in a plane inside the group's 4-dimensional frame.</p>
         <p>The dictionary selects group 4885 on most tokens. Its 4 coordinates can change even while it stays selected.</p>
       </div>
       <figure class="needs-js" id="fig-curve" data-first="Start of a new line" data-x="First component" data-y="Second component" data-aria="Mean codes trace a curve as the character count grows, with the start of a new line apart and texts with a wider wrapping width continuing along the same path." data-count="Character count" data-tokens="Contributing tokens">
@@ -615,13 +670,13 @@ The frame part accounts for most of the change in gate input. Other parts of the
           <li><span class="ramp"></span>Characters in the line</li>
         </ul>
         <div class="plot" id="curve-plot"></div>
-        <figcaption><b>Figure 10.</b> Each point is the mean code of tokens with one character count and one wrapping width for which the group is active, shown only when at least 20 tokens contribute. We measured 48,960 tokens after dropping the first position from each text. The plane spans the two largest components of the mean curves and holds 0.984 of their variance. The point for count 0 sits apart, and the curve moves smoothly from about ten characters onward. Texts wrapped at 100 characters continue along the same path beyond 60 characters. Curves computed separately from even-numbered and odd-numbered items correlate 0.9945 for texts wrapped at 60 characters and 0.9963 for texts wrapped at 100 characters.</figcaption>
+        <figcaption><b>Figure 11.</b> Each point is the mean code of tokens with one character count and one wrapping width for which the group is active, shown only when at least 20 tokens contribute. We measured 48,960 tokens after dropping the first position from each text. The plane spans the two largest components of the mean curves and holds 0.984 of their variance. The point for count 0 sits apart, and the curve moves smoothly from about ten characters onward. Texts wrapped at 100 characters continue along the same path beyond 60 characters. Curves computed separately from even-numbered and odd-numbered items correlate 0.9945 for texts wrapped at 60 characters and 0.9963 for texts wrapped at 100 characters.</figcaption>
       </figure>
     </div>
 
 
     <h3 id="steer"><a href="#steer">Steering one unit by scaling a patch</a></h3>
-    <p class="lead">A dose α scales the change from a unit’s clean value toward its corrupt value, aligned to the clean text’s token positions, and we varied the dose across 10 values from -1 to 2 for 5 units. The patch shares in Figure 11 are over all 64 items of a condition, while the early-chain comparison uses the 32 even-numbered items, so the numbers differ. For L8 transform 189 in <code>count:60</code>, over all 64 items, we observed a share of 0.348 at the full swap and 0.349 at α = 2, so going past the full swap adds nothing there, while the share of 0.073 at α = -1 shows that a negative dose is not the mirror image of a positive one.</p>
+    <p class="lead">A dose α scales the change from a unit’s clean value toward its corrupt value, aligned to the clean text’s token positions, and we varied the dose across 10 values from -1 to 2 for 5 units. The patch shares in Figure 12 are over all 64 items of a condition, while the early-chain comparison uses the 32 even-numbered items, so the numbers differ. For L8 transform 189 in <code>count:60</code>, over all 64 items, we observed a share of 0.348 at the full swap and 0.349 at α = 2, so going past the full swap adds nothing there, while the share of 0.073 at α = -1 shows that a negative dose is not the mirror image of a positive one.</p>
     <figure class="needs-js" id="fig-steer" data-zone="Extrapolated values" data-aria-share="The curve shows how the share changes with dose, with a bootstrap interval band and the chosen dose marked." data-aria-mean="The curve shows how the mean margin changes with dose against horizontal clean and corrupt means, with the chosen dose marked." data-aria-items="The plot compares each item's clean, corrupt and dosed margins at the chosen dose." data-key-clean="Clean margin" data-key-corrupt="Corrupt margin" data-key-dosed="Dosed margin" data-readout-interval="Bootstrap interval">
       <div class="figure-head">
         <div class="controls">
@@ -661,7 +716,7 @@ The frame part accounts for most of the change in gate input. Other parts of the
           <div class="plot" id="steer-items-plot"></div>
         </div>
       </div>
-      <figcaption><b>Figure 11.</b> A dose α replaces a unit's clean value with that value plus α times the difference from its corrupt value, aligned to the clean text's token positions. At α = 0 and α = 1, the margins exactly equal the demonstration's tested clean-run and full-swap values. Values outside [0, 1] extrapolate beyond the corrupt text. The first part shows the share over α, its bootstrap interval from 2.5% to 97.5% and the chosen dose; for layer-8 units and layer-9 transforms, a dashed line shows the whole component measured through the same route. The second part shows the mean margin over α against the clean and corrupt means, and the third shows each item's clean, corrupt and dosed margins at the chosen dose. Shares here use all 64 items of the chosen condition. We measured this for this page with the published reader and weights, and it is not part of our repository's tests.</figcaption>
+      <figcaption><b>Figure 12.</b> A dose α replaces a unit's clean value with that value plus α times the difference from its corrupt value, aligned to the clean text's token positions. At α = 0 and α = 1, the margins exactly equal the demonstration's tested clean-run and full-swap values. Values outside [0, 1] extrapolate beyond the corrupt text. The first part shows the share over α, its bootstrap interval from 2.5% to 97.5% and the chosen dose; for layer-8 units and layer-9 transforms, a dashed line shows the whole component measured through the same route. The second part shows the mean margin over α against the clean and corrupt means, and the third shows each item's clean, corrupt and dosed margins at the chosen dose. Shares here use all 64 items of the chosen condition. We measured this for this page with the published reader and weights, and it is not part of our repository's tests.</figcaption>
     </figure>
 
     <h3 id="mixer-to-mlp"><a href="#mixer-to-mlp">A four-dimensional frame preserves the effect on six downstream transforms</a></h3>
@@ -677,7 +732,7 @@ The frame part accounts for most of the change in gate input. Other parts of the
       </div>
     </div>
     <div class="link-panels" id="link-panels"></div>
-      <figcaption><b>Figure 12.</b> The share carried by three parts of one change at the L9 mixer output, read by three routes. The part inside group 4885's frame moves the transforms about as much as the whole change, and the rest moves them little. With everything downstream, the rest still carries a share, so the frame is not the only route to the answer. The last bar of the first two panels is a control: the largest absolute share among 5 random 4-dimensional frames, measured for the whole mixer swap and through the transforms only. Bars are drawn from 0 to 1.</figcaption>
+      <figcaption><b>Figure 13.</b> The share carried by three parts of one change at the L9 mixer output, read by three routes. The part inside group 4885's frame moves the transforms about as much as the whole change, and the rest moves them little. With everything downstream, the rest still carries a share, so the frame is not the only route to the answer. The last bar of the first two panels is a control: the largest absolute share among 5 random 4-dimensional frames, measured for the whole mixer swap and through the transforms only. Bars are drawn from 0 to 1.</figcaption>
     </figure>
     <div class="toggles">
       <details class="more"><summary>Routes, pass criteria and shares for all three conditions</summary>
@@ -711,6 +766,66 @@ The frame part accounts for most of the change in gate input. Other parts of the
 </section>
 
 
+<section class="band" aria-labelledby="polymorphic-operators">
+  <div class="wrap study">
+    <h2 id="polymorphic-operators"><a href="#polymorphic-operators">One pair of attention operators steps forward and backward across cyclic manifolds</a></h2>
+    <p class="lead">Does a language model learn separate successor circuits for months, weekdays, seasons and numbers, or does it share a generic transition operator across ordered manifolds? Decomposing the output-gated full-attention sublayer in layer 19 of Qwen3.5-0.8B (1,536 rank-6 operators, top 8 active) uncovers 2 antagonistic operators, operator 414 for successor (+1) and operator 1368 for predecessor (-1), that act across cyclic and ordered domains of different group orders.</p>
+    <p>At the source token, SASA embeds the 12 months as a circle inside group 3933 of 6 directions (its leading plane holds 0.886 of the group’s variance across months) and the 7 weekdays as a circle inside group 1911 (0.944 in its leading plane). At the prediction token, sparse operator writes land in delta groups 3885 and 1749 for months, and 1319 and 1749 for weekdays. Despite the different step angles (30.0° on the cycle of 12 months versus 51.4° on the cycle of 7 days), the same two operators govern both: operator 414 opens on successor prompts (gate 0.957 on months and 0.842 on weekdays) and carries 0.836 and 0.884 of the held-out forward-to-backward causal shift, while operator 1368 opens on predecessor prompts (gate 1.000 and 0.999) and carries 1.066 and 1.048 of the reverse shift. Swapping only operators 414 and 1368 out of 1,536 flips predecessor prompts into successor predictions, rotating logit phase by +37.7° on months (100.0% top-1 +1 accuracy) and +63.1° on weekdays (71.4%).</p>
+    <p>How can one linear operator step by 30.0° on one ring and 51.4° on another? Relative to the attention sublayer’s radial identity carrier, operator 414 writes almost orthogonally along the circle’s tangent (cosine 0.087 on months and 0.057 on weekdays). Adding a tangent vector scaled by dose α to the radial state rotates phase by the arctangent of their norm ratio (45.0° at unit dose on months and 34.1° on weekdays), advancing every vertex into the readout basin of its +1 neighbour regardless of cycle length, while saturating below 90° at large doses (-44.7° to +61.3° across -4× to +6× on months, and -62.6° to +83.2° on weekdays).</p>
+    <figure class="needs-js" id="fig-polymorphic" data-aria-circle="Circular state plane in layer 19 with tangent displacement arrows from operator 414 (+1) and operator 1368 (-1) at each cycle element." data-aria-dose="Measured logit phase rotation across tangent operator doses from -4× to +6×, bounded by ±90° tangent asymptotes." data-axis-circle-x="First in-group component" data-axis-circle-y="Second in-group component" data-axis-dose-x="Tangent operator dose" data-axis-dose-y="Logit phase shift (°)" data-readout-group="Input group" data-readout-plane="Leading-plane share" data-readout-cos="Radial-tangent cosine" data-readout-swap="Swap shift of 2 operators" data-readout-acc="Steered +1 top-1" data-tip-dose="Dose" data-tip-phase="Phase shift" data-tip-plus1="+1 accuracy" data-tip-minus1="-1 accuracy" data-tip-write414="Op 414 write norm" data-tip-write1368="Op 1368 write norm">
+      <div class="figure-head">
+        <div class="controls">
+          <div class="control"><span class="label" id="poly-domain-label">Cycle</span><div class="seg" role="group" aria-labelledby="poly-domain-label" id="poly-domain"><button type="button" data-value="months" aria-pressed="true">Months (12)</button><button type="button" data-value="weekdays" aria-pressed="false">Weekdays (7)</button></div></div>
+          <div class="control"><span class="label" id="poly-op-label">Tangent vectors</span><div class="seg" role="group" aria-labelledby="poly-op-label" id="poly-op"><button type="button" data-value="both" aria-pressed="true">Both</button><button type="button" data-value="414" aria-pressed="false">Op 414 (+1)</button><button type="button" data-value="1368" aria-pressed="false">Op 1368 (-1)</button></div></div>
+        </div>
+      </div>
+      <div class="layer-readout" id="poly-readout" aria-live="polite"></div>
+      <div class="split even">
+        <div class="panel">
+          <h4>Circular state frame and tangent writes</h4>
+          <ul class="keys" aria-hidden="true">
+            <li class="c-c"><svg width="26" height="12"><path d="M1 6H25" class="series s-unit"/></svg>Operator 414 (+1 tangent)</li>
+            <li class="c-b"><svg width="26" height="12"><path d="M1 6H25" class="series s-unit"/></svg>Operator 1368 (-1 tangent)</li>
+          </ul>
+          <div class="plot" id="poly-circle-plot"></div>
+        </div>
+        <div class="panel">
+          <h4>Tangent dose curve and ±90° saturation</h4>
+          <ul class="keys" aria-hidden="true">
+            <li class="c-c"><svg width="26" height="12"><path d="M1 6H25" class="series s-unit"/></svg>Measured logit phase</li>
+            <li><svg width="26" height="12"><path d="M1 6H25" class="level-instructed"/></svg>±90° tangent limit</li>
+          </ul>
+          <div class="plot" id="poly-dose-plot"></div>
+        </div>
+      </div>
+      <figcaption><b>Figure 14.</b> Left: mean source-token states inside the leading plane of layer-19 group 3933 (months) or group 1911 (weekdays), with forward (+1, operator 414) and backward (-1, operator 1368) tangent vectors. Right: logit phase rotation when scaling the tangent operator across doses -4× to +6×; dotted horizontal lines mark ±1 lattice step and dashed lines mark ±90°. <a href="data/s5-circuits.json">Polymorphic operator measurements</a></figcaption>
+    </figure>
+    <p>Without retraining or re-selecting units, clamping operator 414 (3×) drives zero-shot +1 transitions on unseen ordered domains: on the 4 seasons (<code>Spring</code> → <code>Summer</code>, <code>Summer</code> → <code>Autumn</code>, <code>Autumn</code> → <code>Winter</code>) +1 accuracy rises from 25.0% to 100.0% (+2.72 logits); on ordinal words (<code>second</code> → <code>third</code> through <code>sixth</code> → <code>seventh</code>) from 40.0% to 100.0% (+2.21 logits); and on number words under predecessor prompts from 0.0% to 85.7% (+6.81 logits, where swapping just operators 414 and 1368 reproduces 103.0% of the full shift across 1,536 operators). Injecting synthetic circular rings of 5, 8, 10 and 16 vertices produces an invariant 49.2° to 51.9° angular swing between operators 414 and 1368 at 2.5×. Across all 32 layers of Qwen3.5-4B, the homologous circuit appears at matching relative depth: layer-9 GatedDeltaNet builds the input circle (leave-one-out R² 0.837), layer-23 full attention executes the sparse operator rotation (top-4 causal share 0.699, single source-to-delta group pair share 0.715) and layer-26 GatedDeltaNet amplifies the rotated delta circle (R² 0.589).</p>
+    <details class="more"><summary>Table: shared operators 414 and 1368 across calendar, unseen ordered and synthetic rings</summary>
+<div class="table-wrap"><table>
+<caption>Transitions driven by the shared layer-19 attention operators 414 (+1) and 1368 (-1) across calendar cycles, unseen ordered sets and synthetic circular frames in Qwen3.5-0.8B.</caption>
+<thead><tr>
+<th scope="col">Domain and intervention</th>
+<th scope="col">Elements</th>
+<th scope="col">Step (°)</th>
+<th scope="col">Baseline +1</th>
+<th scope="col">Steered +1</th>
+<th scope="col">Phase shift (°)</th>
+<th scope="col">Logit shift</th>
+</tr></thead><tbody>
+<tr><th scope="row">Months, 2-operator swap (414 and 1368)</th><td>12</td><td>30.0</td><td>8.3%</td><td>100.0%</td><td>+37.7</td><td>+1.45</td></tr>
+<tr><th scope="row">Weekdays, 2-operator swap (414 and 1368)</th><td>7</td><td>51.4</td><td>42.9%</td><td>71.4%</td><td>+63.1</td><td>+0.35</td></tr>
+<tr><th scope="row">Seasons, operator 414 clamped (3×)</th><td>4</td><td>90.0</td><td>25.0%</td><td>100.0%</td><td>—</td><td>+2.72</td></tr>
+<tr><th scope="row">Ordinal words, operator 414 clamped (3×)</th><td>5</td><td>—</td><td>40.0%</td><td>100.0%</td><td>—</td><td>+2.21</td></tr>
+<tr><th scope="row">Number words, operator 414 clamped (3×)</th><td>7</td><td>—</td><td>0.0%</td><td>85.7%</td><td>—</td><td>+6.81</td></tr>
+<tr><th scope="row">Synthetic rings, 414 vs 1368 (2.5×)</th><td>5 to 16</td><td>22.5 to 72.0</td><td>—</td><td>—</td><td>49.2 to 51.9</td><td>—</td></tr>
+</tbody></table></div>
+    </details>
+  </div>
+</section>
+
+
+
 <section class="band tint" aria-labelledby="other-examples">
   <div class="wrap">
     <h2 id="other-examples"><a href="#other-examples">Other examples</a></h2>
@@ -727,7 +842,7 @@ The frame part accounts for most of the change in gate input. Other parts of the
           </ul>
           <div class="plot" id="su-plot"></div>
           <div class="layer-readout" id="su-readout" aria-live="polite"></div>
-          <figcaption><b>Figure 13.</b> The chart shows the fraction of outputs containing a <code>raise</code> statement or an <code>isinstance()</code> call. Grey marks show control directions at the indicated dose multiples, bars on the main series show 95% bootstrap intervals over tasks, and the horizontal line shows the real instruction on a separate greedy run of 104 tasks.</figcaption>
+          <figcaption><b>Figure 15.</b> The chart shows the fraction of outputs containing a <code>raise</code> statement or an <code>isinstance()</code> call. Grey marks show control directions at the indicated dose multiples, bars on the main series show 95% bootstrap intervals over tasks, and the horizontal line shows the real instruction on a separate greedy run of 104 tasks.</figcaption>
         </figure>
       <details class="fold"><summary>Executed functions, scoring and the paired acronym example</summary>
         <p>On sixteen separate tasks we measured the average state difference between “Validate the arguments at the start of the function and raise an error for invalid ones” and “Describe the arguments at the start of the function and keep the code easy to read.” Group 2879 had the largest projection, 0.45 of the full difference in norm. A mean dose adds just that projected vector to each of the 17 neutral-sentence tokens. Twelve unedited prompt tokens follow, through the opening Python code fence.</p>
@@ -829,7 +944,7 @@ The frame part accounts for most of the change in gate input. Other parts of the
             <li><svg width="26" height="12"><path d="M2 6H17" class="arrow-mean read-arrow c-b"/><path d="M24 6L15 1.5V10.5z" class="arrow-mean-head read-arrow c-b"/></svg>Reads which item</li>
           </ul>
           <div class="plot" id="aba-plot"></div>
-          <figcaption><b>Figure 14.</b> Each mark represents a repetition condition in a list or sentence. The arrows show the directions that head 14 reads inside the frame.</figcaption>
+          <figcaption><b>Figure 16.</b> Each mark represents a repetition condition in a list or sentence. The arrows show the directions that head 14 reads inside the frame.</figcaption>
         </figure>
       <details class="fold"><summary>Destination frames and histories of several lines</summary>
         <p>We changed only the state that the mixer reads. An equally sized move in one randomly drawn frame gave 0.03 to 0.12 in the destination frames. Of the which-item direction’s write, 0.19 lies in group 680’s frame, 0.15 in 14020’s and 0.14 in 858’s.</p>
@@ -849,7 +964,7 @@ The frame part accounts for most of the change in gate input. Other parts of the
             <div class="hbar-axis" aria-hidden="true"><span>0</span><span>Fraction of the head’s attention</span><span>0.25</span></div>
           </div>
           </div>
-          <figcaption><b>Figure 15.</b> The state panel shows 729 histories coloured by the number of ABA lines minus the number of ABB lines. The attention panel shows head 14's weight on each line's third item; the first line receives 0.03 and contributes least.</figcaption>
+          <figcaption><b>Figure 17.</b> The state panel shows 729 histories coloured by the number of ABA lines minus the number of ABB lines. The attention panel shows head 14's weight on each line's third item; the first line receives 0.03 and contributes least.</figcaption>
         </figure>
       </details>
     </article>
@@ -865,7 +980,7 @@ The frame part accounts for most of the change in gate input. Other parts of the
             <li><svg width="26" height="12"><path d="M2 6H17" class="arrow-mean read-arrow c-c"/><path d="M24 6L15 1.5V10.5z" class="arrow-mean-head read-arrow c-c"/></svg>Reads greater</li>
           </ul>
           <div class="plot" id="cmp-plot"></div>
-          <figcaption><b>Figure 16.</b> The plane shows 100 pairs of current and earlier digits, marked as less, equal or greater. The arrows show the parts of the two read directions inside the frame.</figcaption>
+          <figcaption><b>Figure 18.</b> The plane shows 100 pairs of current and earlier digits, marked as less, equal or greater. The arrows show the parts of the two read directions inside the frame.</figcaption>
         </figure>
       <details class="fold"><summary>How much of each read lies in the frame?</summary>
         <p>The frame holds 0.15 of transform 357’s squared read length and 0.25 of transform 472’s. It supplies 0.23 of 357’s gate-input variance on lists and 0.21 in JavaScript, compared with 0.67 and 0.51 for 472. The larger source for 357 is group 5915 (0.51 on lists and 0.49 in JavaScript).</p>
@@ -877,7 +992,7 @@ The frame part accounts for most of the change in gate input. Other parts of the
 <figure class="needs-js" id="fig-leth" data-rest="{n} more words appear as small points; point to read them" data-aria="Labelled words show how the lethality coordinate separates death words from words such as alive and vital." data-x="Fourth frame coordinate" data-y="Second frame coordinate">
           <div class="plot" id="leth-plot"></div>
           <p class="sample-note" id="leth-rest" hidden></p>
-          <figcaption><b>Figure 17.</b> Each point places an adjective by its fourth and second coordinates, in the learned basis for “It was a W”. Changing the basis would change these coordinate labels.</figcaption>
+          <figcaption><b>Figure 19.</b> Each point places an adjective by its fourth and second coordinates, in the learned basis for “It was a W”. Changing the basis would change these coordinate labels.</figcaption>
         </figure>
       <details class="fold"><summary>Coordinates in the learned basis and control moves</summary>
         <p>In “It was a W”, 41 adjectives all have negative values on the second coordinate, with “vital”, “fatal” and “pivotal” the most negative. The plot shows two coordinates in this particular learned basis. The intervention tests a direction within the subspace. Equally sized random moves changed the logit preference between noun sets by -0.28 to +0.07 nats.</p>
@@ -891,7 +1006,7 @@ The frame part accounts for most of the change in gate input. Other parts of the
 <section class="band tint" aria-labelledby="dictionaries">
   <div class="wrap">
     <h2 id="dictionaries"><a href="#dictionaries">How the dictionaries connect a state to the operations that read it</a></h2>
-    <p class="lead">We use a state dictionary to describe the residual-stream activations and an MLP dictionary to describe the transforms that read them. Figure 18 shows the input to each dictionary. <span class="nw">Qwen3.5-4B</span> has 32 layers of width 2,560, and <span class="nw">Qwen3.5-0.8B</span> has 24 layers of width 1,024. The examples in this section come from <span class="nw">Qwen3.5-0.8B</span>.</p>
+    <p class="lead">We use a state dictionary to describe the residual-stream activations and an MLP dictionary to describe the transforms that read them. Figure 20 shows the input to each dictionary. <span class="nw">Qwen3.5-4B</span> has 32 layers of width 2,560, and <span class="nw">Qwen3.5-0.8B</span> has 24 layers of width 1,024. The examples in this section come from <span class="nw">Qwen3.5-0.8B</span>.</p>
 
     <div class="split diagram">
       <figure id="fig-layer">
@@ -950,7 +1065,7 @@ The frame part accounts for most of the change in gate input. Other parts of the
           <rect class="s-tag-state" x="150" y="424" width="230" height="28" rx="3"/>
           <text x="160" y="442"><tspan class="s-mono">resid_post.L</tspan><tspan dx="8">state dictionary reads</tspan></text>
         </svg>
-        <figcaption><b>Figure 18.</b> The diagram follows the residual stream through one layer, where the mixer and then the MLP add their outputs. At <code>resid_mid.L</code> and <code>resid_post.L</code>, the state dictionary reads the residual stream before any norm module, divides it by its token RMS and applies standardisation with one mean vector and one scale per site. The MLP dictionary reads the model's post-norm MLP input and reconstructs the raw MLP output; before the state dictionary's standardisation, the two input readings differ exactly by the norm's learned weight. We read mixers directly through the model's own heads and channels. The norm before the mixer is not drawn.</figcaption>
+        <figcaption><b>Figure 20.</b> The diagram follows the residual stream through one layer, where the mixer and then the MLP add their outputs. At <code>resid_mid.L</code> and <code>resid_post.L</code>, the state dictionary reads the residual stream before any norm module, divides it by its token RMS and applies standardisation with one mean vector and one scale per site. The MLP dictionary reads the model's post-norm MLP input and reconstructs the raw MLP output; before the state dictionary's standardisation, the two input readings differ exactly by the norm's learned weight. We read mixers directly through the model's own heads and channels. The norm before the mixer is not drawn.</figcaption>
       </figure>
 
       <div class="units">
@@ -972,7 +1087,7 @@ The frame part accounts for most of the change in gate input. Other parts of the
 
 
     <p class="aside-note">A related approach, the subspace-aware sparse autoencoder (SASA) of <a href="https://arxiv.org/abs/2606.06333">Dalili and Mahdavi</a>, keeps the s highest-scoring groups and uses a nuclear-norm penalty to regularize their effective rank. In our state dictionary, four directions per group is a design choice. The same layer dictionary serves both sides of the MLP, with separate normalization at each site.</p>
-    <p class="aside-note">We read mixers at the level of the model’s own heads so that we can test its recurrent memory directly. A transcoder with recurrent memory was trained on 18 GatedDeltaNet layers. This stateful transcoder reproduced 33 to 47 percent of the counting head’s response to a layer-8 MLP-output swap and 68 to 74 percent for a whole-residual swap.</p>
+    <p class="aside-note">We read mixers at the level of the model’s own heads so that we can test its recurrent memory directly. A transcoder with recurrent memory was trained on 18 GatedDeltaNet layers. This stateful transcoder reproduced 33 to 47 percent of the counting head’s response to a layer-8 MLP-output swap and 68 to 74 percent for a whole-residual swap. Because both GatedDeltaNet and Qwen3.5 full attention apply a multiplicative output gate immediately before their output projection, output-gated MOLT also decomposes sequence mixers directly without approximating recurrent state transitions, pairing sparse mixer and MLP operators with two-band SASA state frames.</p>
   </div>
 </section>
 
@@ -1181,7 +1296,7 @@ gate, y_hat = M.forward(acts[&quot;resid_mid&quot;])               # gate (token
     </div>
     <div class="layer-readout" id="b4-readout" aria-live="polite"></div>
     <div class="panel-grid" id="b4-panels"></div>
-          <figcaption><b>Figure 19.</b> The panels show state FVU, MLP FVU, transforms alive, and transforms that fire on at least 90% of tokens across the 32 layers of <span class="nw">Qwen3.5-4B</span>. The last panel also shows the fraction of summed write energy those transforms carry on web text. We measured the high-firing counts and energy after training. The first count and energy use FineWeb-Edu, and the second count uses held-out training-mix text.</figcaption>
+          <figcaption><b>Figure 21.</b> The panels show state FVU, MLP FVU, transforms alive, and transforms that fire on at least 90% of tokens across the 32 layers of <span class="nw">Qwen3.5-4B</span>. The last panel also shows the fraction of summed write energy those transforms carry on web text. We measured the high-firing counts and energy after training. The first count and energy use FineWeb-Edu, and the second count uses held-out training-mix text.</figcaption>
         </figure>
         <details class="more"><summary>Table: all 32 layers of the <span class="nw">Qwen3.5-4B</span> set</summary>
 <div class="table-wrap"><table>
@@ -1249,7 +1364,7 @@ gate, y_hat = M.forward(acts[&quot;resid_mid&quot;])               # gate (token
     <div class="layer-readout" id="layer-readout" aria-live="polite"></div>
     <div class="panel-grid" id="layer-panels"></div>
     <div id="load-error-layers" class="load-error" hidden></div>
-          <figcaption><b>Figure 20.</b> The panels show state FVU at both sites, MLP FVU, transforms on per token, and transforms alive across the 24 layers of <span class="nw">Qwen3.5-0.8B</span>. Solid MLP FVU lines show re-measured values, and dashed lines show values recorded at training. The switch includes or drops position 0 in the re-measured series. Use the slider or pointer to read one layer.</figcaption>
+          <figcaption><b>Figure 22.</b> The panels show state FVU at both sites, MLP FVU, transforms on per token, and transforms alive across the 24 layers of <span class="nw">Qwen3.5-0.8B</span>. Solid MLP FVU lines show re-measured values, and dashed lines show values recorded at training. The switch includes or drops position 0 in the re-measured series. Use the slider or pointer to read one layer.</figcaption>
         </figure>
         <details class="more"><summary>Table: all 24 layers</summary>
 <div class="table-wrap"><table>
@@ -1294,7 +1409,7 @@ gate, y_hat = M.forward(acts[&quot;resid_mid&quot;])               # gate (token
         <figure class="needs-js" id="fig-splice">
     <div class="layer-readout" id="splice-readout" aria-live="polite"></div>
     <div class="panel-grid" id="splice-panels"></div>
-          <figcaption><b>Figure 21.</b> The panels show spliced-in loss for the <span class="nw">Qwen3.5-0.8B</span> state dictionary at <code>resid_post</code> and the MLP dictionary. The panels use different vertical scales.</figcaption>
+          <figcaption><b>Figure 23.</b> The panels show spliced-in loss for the <span class="nw">Qwen3.5-0.8B</span> state dictionary at <code>resid_post</code> and the MLP dictionary. The panels use different vertical scales.</figcaption>
         </figure>
         <details class="more"><summary>Table: spliced-in loss at all 24 layers</summary>
 <div class="table-wrap"><table>

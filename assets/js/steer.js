@@ -62,8 +62,8 @@ export function initSteer(steer) {
     const g = svg("g", { "data-axis": "dose", "aria-hidden": "true" });
     const left = x(alphas[0]);
     const right = x(alphas[alphas.length - 1]);
-    g.append(svg("rect", { x: left, y: M.t, width: x(0) - left, height: height - M.t - M.b, class: "zone" }));
-    g.append(svg("rect", { x: x(1), y: M.t, width: right - x(1), height: height - M.t - M.b, class: "zone" }));
+    g.append(svg("rect", { x: left, y: M.t, width: Math.max(0, x(0) - left), height: height - M.t - M.b, class: "zone" }));
+    g.append(svg("rect", { x: x(1), y: M.t, width: Math.max(0, right - x(1)), height: height - M.t - M.b, class: "zone" }));
     const every = width < 380 ? 0.5 : 0.25;
     steer.alphas.forEach((a, i) => {
       if (Math.abs(alphas[i] / every - Math.round(alphas[i] / every)) < 1e-9) {
@@ -94,7 +94,7 @@ export function initSteer(steer) {
 
   function curve(kind) {
     const width = widths[kind];
-    if (!width) return;
+    if (width <= M.l + M.r) return;
     const height = kind === "share" ? 220 : 200;
     const cell = steer.cells[state.cell];
     const a = arm();
@@ -141,7 +141,7 @@ export function initSteer(steer) {
 
   function items() {
     const width = widths.items;
-    if (!width) return;
+    if (width <= M.l + M.r) return;
     const height = 452;
     const cell = steer.cells[state.cell];
     const dosed = arm().items[state.dose];

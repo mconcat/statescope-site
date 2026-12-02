@@ -139,7 +139,7 @@
             </article>
             <article class="story-step" data-stage="a" tabindex="0">
               <h3 id="cut"><a href="#cut">곧은 cut이 글자 수 구간을 가른다</a></h3>
-              <p>각 transform은 한 방향으로 글자 수 곡선을 읽는다. 읽은 값이 threshold를 넘으면 켜진다(그림 6). 다음 전환점은 토큰을 글자 수별로 묶고 평균 gate 입력을 threshold와 비교해 구했다. 짧은 줄에 반응하는 transform(410)은 글자 수가 줄 폭의 약 0.20배일 때 켜지고 54~58글자에서 꺼진다. 긴 줄에 반응하는 transform(1749)은 96~103글자에서 켜진다. 두 transform 모두 줄 끝을 기준으로 보면 발화 위치가 폭마다 달라진다.</p>
+              <p>각 transform은 한 방향으로 글자 수 곡선을 읽는다. 읽은 값이 threshold를 넘으면 켜진다(그림 7). 다음 전환점은 토큰을 글자 수별로 묶고 평균 gate 입력을 threshold와 비교해 구했다. 짧은 줄에 반응하는 transform(410)은 글자 수가 줄 폭의 약 0.20배일 때 켜지고 54~58글자에서 꺼진다. 긴 줄에 반응하는 transform(1749)은 96~103글자에서 켜진다. 두 transform 모두 줄 끝을 기준으로 보면 발화 위치가 폭마다 달라진다.</p>
             </article>
             <article class="story-step" data-stage="b" tabindex="0">
               <h3 id="width"><a href="#width">폭을 알면 남은 거리를 구할 수 있다</a></h3>
@@ -380,6 +380,61 @@ high bubble</span></span></pre></div></div><label class="line-toggle"><input typ
 <tr><th scope="row">스칼라 SAE의 디코더 방향 네 개</th><td>87.1 [83.7~90.2]</td><td>91.0 [89.0~92.8]</td><td>95.3 [92.8~97.7]</td></tr>
 <tr><th scope="row">주성분 네 개(PCA)</th><td>99.5 [97.9~101.1]</td><td>99.3 [98.5~100.1]</td><td>96.3 [94.0~98.4]</td></tr>
 </tbody></table></div>
+
+    <h3 id="dynamic-crossing"><a href="#dynamic-crossing">시퀀스 mixer를 연산자로 분해하면 줄 폭에 따라 이동하는 gate 교차점이 드러난다</a></h3>
+    <p>앞서 본 경로에서 12층과 13층 MLP의 줄 끝 판독기는 재현 비율이 작은 반면, 실제 줄바꿈 결정은 9층, 12층, 21층의 GatedDeltaNet 시퀀스 mixer를 따라 이뤄진다. GatedDeltaNet과 Qwen3.5의 전체 attention은 모두 출력 투영 직전에 곱셈 형태의 출력 gate를 거치므로, 선형 변환의 희소 혼합(MOLT, 랭크 6 연산자 1,536개 중 토큰마다 상위 8개 활성)을 시퀀스 mixer에도 그대로 적용해 두 대역 부분공간 인식 sparse autoencoder(SASA, 6개 방향을 묶은 빠른 group 4,096개와 32토큰 창으로 평활화한 느린 group 512개)와 직접 결합할 수 있다.</p>
+    <p>폭 40, 60, 80, 100글자로 줄바꿈한 별도 평가 문서 32개에서 8층 MLP 연산자 652는 줄의 첫 토큰에서 1.000의 비율로 켜지고 줄 중간에서는 0.189로 낮아진다. <code>resid_mid.9</code>에서는 SASA group 930 (6개 방향)이 순수한 글자 수 c를 교차 검증 R² 0.730로 추적해 1,024차원 전체 상한 (0.730)에 도달하면서도 줄바꿈 폭에 따른 분산은 거의 담지 않는다 (R² 0.029). 9층 GatedDeltaNet mixer를 MOLT로 분해하면 mixer 전체 재현 비율의 0.996를 복원한다 (상위 희소 연산자 4개, 합산 랭크 24만으로 0.649).</p>
+    <p>12층 헤드 13이 폭과 글자 수를 결합한 직후인 <code>resid_mid.12</code>에서는 SASA group 3731이 6차원 frame 안에서 글자 수 c의 기울기와 줄 폭 W의 기울기를 정반대로 정렬해 (코사인 -0.983), 부호 있는 남은 거리 c − W를 교차 검증 R² 0.450로 예측한다. 차순위인 group 1754 (0.019)의 23.7배다. 12층과 21층의 GatedDeltaNet mixer 안에서는 줄 유지를 맡는 억제 연산자 (12층 연산자 412, 21층 연산자 418)가 내려가고 줄바꿈 촉발 연산자 (12층 연산자 375, 21층 연산자 994와 1499)가 올라오며 교차한다. 줄 폭이 40에서 60, 80, 100글자로 넓어지면 이 gate 교차점도 모델의 -2 logit 교차점 (30.0, 54.0, 74.0, 94.0글자)과 나란히 오른쪽으로 이동한다. 21층 연산자 994의 gate는 폭 40의 34글자에서 0.883, 폭 60의 50글자에서 0.810, 폭 80의 74글자에서 0.903, 폭 100의 90글자에서 0.782에 이른다. 폭 100으로 고정한 텍스트에서 12층 group 3731의 6개 좌표만 폭 40 방향으로 옮기면 (편집 노름 0.113) 44글자에서의 줄바꿈 마진이 <strong>+3.95 logit</strong>만큼 올라간다 (-6.31에서 -2.36로 이동, 같은 노름의 무작위 6방향 대조에서는 -6.91).</p>
+    <figure class="needs-js" id="fig-s5-linecount" data-aria-gates="글자 수에 따른 시퀀스 mixer 연산자의 gate 활성값. 줄 유지 억제 연산자와 줄바꿈 촉발 연산자의 교차점이 줄바꿈 폭에 맞춰 오른쪽으로 이동한다." data-aria-steer="폭 100 텍스트에서 12층 SASA group 3731의 여섯 좌표만 폭 40 방향으로 편집했을 때의 평균 줄바꿈 마진." data-axis-x="줄에 들어간 글자 수" data-axis-y-gates="연산자 평균 gate" data-axis-y-steer="평균 줄바꿈 마진(logit)" data-readout-width="줄바꿈 폭" data-readout-cross="모델 교차점" data-readout-trig="줄 끝 촉발 gate" data-readout-supp="줄 끝 억제 gate" data-readout-steer="group 3731 편집 변화 (글자 수 44)" data-tip-width="폭" data-tip-count="글자 수" data-tip-gate="평균 gate" data-tip-margin="마진" data-label-clean="원본 실행 (폭 100)" data-label-1x="group 3731 편집 (1×)" data-label-2x="group 3731 편집 (2×)" data-label-rand="무작위 6방향 대조 (2×)">
+      <div class="figure-head">
+        <div class="controls">
+          <div class="control"><span class="label" id="s5lc-width-label">줄바꿈 폭</span><div class="seg code" role="group" aria-labelledby="s5lc-width-label" id="s5lc-width"><button type="button" data-value="40" aria-pressed="false">40</button><button type="button" data-value="60" aria-pressed="false">60</button><button type="button" data-value="80" aria-pressed="true">80</button><button type="button" data-value="100" aria-pressed="false">100</button></div></div>
+          <div class="control"><span class="label" id="s5lc-stage-label">mixer 사전</span><div class="seg" role="group" aria-labelledby="s5lc-stage-label" id="s5lc-stage"><button type="button" data-value="l21" aria-pressed="true">21층 GatedDeltaNet</button><button type="button" data-value="l12" aria-pressed="false">12층 GatedDeltaNet</button></div></div>
+        </div>
+      </div>
+      <div class="layer-readout" id="s5lc-readout" aria-live="polite"></div>
+      <div class="split even">
+        <div class="panel">
+          <h4>줄 폭에 따라 이동하는 mixer gate 교차점</h4>
+          <ul class="keys" aria-hidden="true">
+            <li class="c-c"><svg width="26" height="12"><path d="M1 6H25" class="series s-unit"/></svg>줄바꿈 촉발 (994 또는 375)</li>
+            <li class="c-b"><svg width="26" height="12"><path d="M1 6H25" class="series s-unit"/></svg>줄 유지 억제 (418 또는 412)</li>
+            <li><svg width="26" height="12"><path d="M1 6H25" class="series s-r recorded"/></svg>보조 촉발 (1499)</li>
+          </ul>
+          <div class="plot" id="s5lc-gates-plot"></div>
+        </div>
+        <div class="panel">
+          <h4>단일 group 폭 편집 (group 3731, 6개 방향)</h4>
+          <ul class="keys" aria-hidden="true">
+            <li><svg width="26" height="12"><path d="M1 6H25" class="series s-n"/></svg>원본 실행 (폭 100)</li>
+            <li class="c-b"><svg width="26" height="12"><path d="M1 6H25" class="series s-unit"/></svg>group 3731 편집 (1×)</li>
+            <li class="c-c"><svg width="26" height="12"><path d="M1 6H25" class="series s-unit"/></svg>group 3731 편집 (2×)</li>
+            <li><svg width="26" height="12"><path d="M1 6H25" class="series s-r recorded"/></svg>무작위 6방향 대조 (2×)</li>
+          </ul>
+          <div class="plot" id="s5lc-steer-plot"></div>
+        </div>
+      </div>
+      <figcaption><b>그림 6.</b> 왼쪽: 글자 수에 따른 GatedDeltaNet MOLT 연산자의 평균 gate 활성값이다. 옅은 곡선은 나머지 세 폭에서의 촉발 곡선이고, 세로 파선은 모델의 -2 logit 교차점, 세로 점선은 줄바꿈 폭이다. 오른쪽: 폭 100 텍스트에서 12층 SASA group 3731의 6개 좌표만 폭 40 방향으로 편집한 결과다 (글자 수 44에서 1×는 -4.12, 2×는 -2.36). <a href="../data/s5-circuits.json">회로 추적 측정값</a></figcaption>
+    </figure>
+    <details class="more"><summary>9층과 12층의 교차 검증 R² 및 기울기 코사인 표</summary>
+<div class="table-wrap"><table>
+<caption>네 가지 줄바꿈 폭으로 구성한 별도 평가 문서 32개에서 글자 수 c, 줄 폭 W, 부호 있는 남은 거리 c − W를 예측한 교차 검증 R²와 여섯 방향 frame 안에서의 기울기 코사인이다.</caption>
+<thead><tr>
+<th scope="col">단계와 부분공간</th>
+<th scope="col">R²(c)</th>
+<th scope="col">R²(W)</th>
+<th scope="col">R²(c − W)</th>
+<th scope="col">기울기 코사인</th>
+</tr></thead><tbody>
+<tr><th scope="row">9층 residual stream 전체 (1,024개 방향)</th><td>0.730</td><td>0.412</td><td>0.568</td><td>—</td></tr>
+<tr><th scope="row">9층 SASA group 930 (6개 방향)</th><td>0.730</td><td>0.029</td><td>0.309</td><td>-0.943</td></tr>
+<tr><th scope="row">9층 차순위 group 2555 (6개 방향)</th><td>0.571</td><td>0.047</td><td>0.239</td><td>-0.955</td></tr>
+<tr><th scope="row">12층 residual stream 전체 (1,024개 방향)</th><td>0.614</td><td>0.391</td><td>0.519</td><td>—</td></tr>
+<tr><th scope="row">12층 SASA group 3731 (6개 방향)</th><td>0.466</td><td>0.295</td><td>0.450</td><td>-0.983</td></tr>
+<tr><th scope="row">12층 차순위 group 1754 (6개 방향)</th><td>0.024</td><td>0.001</td><td>0.019</td><td>-0.771</td></tr>
+</tbody></table></div>
+    </details>
+
     <h3 id="reproduce"><a href="#reproduce">글자 수 실험 재현하기</a></h3>
     <p><a href="#use">판독 도구를 설치한 뒤</a> 0.8B 배포본을 내려받고 파일을 확인한다. 첫 번째 실험은 8층과 9층을 지나는 경로를 다시 측정한다. RTX 5090 한 장에서 모델을 불러오는 시간까지 합쳐도 2분이 채 걸리지 않는다.</p>
     <div class="codeblock"><span class="lang">sh</span><pre><code>hf download mconcat/statescope-qwen3.5-0.8b --local-dir &lt;folder&gt;
@@ -392,7 +447,7 @@ python demo/line_count.py --release &lt;folder&gt; --device cuda:0 --out &lt;fol
       <div class="fold-body">
         <p class="guide">gate의 threshold를 살피고 경로 위의 재현 비율을 비교할 수 있다. 각 텍스트 쌍의 마진도 확인할 수 있다.</p>
 
-    <p class="lead read-intro">그림 6에서 9층 transform 410과 1749가 서로 다른 방향으로 글자 수 곡선을 읽고 각 값을 threshold와 비교한다. frame 성분은 이 gate 입력 중 group 4885의 code가 기여한 몫이다.</p>
+    <p class="lead read-intro">그림 7에서 9층 transform 410과 1749가 서로 다른 방향으로 글자 수 곡선을 읽고 각 값을 threshold와 비교한다. frame 성분은 이 gate 입력 중 group 4885의 code가 기여한 몫이다.</p>
     <figure class="needs-js" id="fig-read" data-arrow="읽기 방향" data-aria-plane="글자 수 곡선이 한 평면에 놓인다. 화살표는 선택한 transform의 읽기 방향, 명암은 발화율, 표식은 선택한 글자 수다." data-aria-lines="글자 수별 평균 gate 입력과 평균 frame 성분이다. 수평선은 threshold, 표식은 선택한 글자 수다." data-aria-rate="선택한 transform의 글자 수별 발화율이다. 표식은 선택한 글자 수다." data-line-threshold="threshold" data-axis-x="줄에 들어간 글자 수" data-count="줄에 들어간 글자 수" data-readout-gate="평균 gate 입력" data-readout-frame="평균 frame 성분" data-readout-threshold="threshold" data-readout-rate="발화율">
       <div class="figure-head">
         <div class="controls">
@@ -427,7 +482,7 @@ python demo/line_count.py --release &lt;folder&gt; --device cuda:0 --out &lt;fol
           </div>
         </div>
       </div>
-      <figcaption><b>그림 6.</b> 화살표는 선택한 transform의 읽기 방향이고, 명암은 글자 수별 발화율이다. 세 선은 선택한 transform과 줄바꿈 폭에서 평균 gate 입력, 평균 frame 성분, threshold를 보여 준다. 아래 그래프는 글자 수별 발화율이다. 평균 frame 성분이 평균 gate 입력을 얼마나 잘 따르는지 R²로 쟀다. 폭 60과 100에서 transform 410의 R²는 각각 0.973, 0.982이고, transform 1749에서는 각각 0.958, 0.981이다. 여기서는 글자 수별 평균을 비교했다. 개별 토큰의 값은 평균 주위에 흩어져 있다. gate 입력 변화의 대부분은 frame 성분이 설명한다. residual stream의 다른 성분도 기여한다.</figcaption>
+      <figcaption><b>그림 7.</b> 화살표는 선택한 transform의 읽기 방향이고, 명암은 글자 수별 발화율이다. 세 선은 선택한 transform과 줄바꿈 폭에서 평균 gate 입력, 평균 frame 성분, threshold를 보여 준다. 아래 그래프는 글자 수별 발화율이다. 평균 frame 성분이 평균 gate 입력을 얼마나 잘 따르는지 R²로 쟀다. 폭 60과 100에서 transform 410의 R²는 각각 0.973, 0.982이고, transform 1749에서는 각각 0.958, 0.981이다. 여기서는 글자 수별 평균을 비교했다. 개별 토큰의 값은 평균 주위에 흩어져 있다. gate 입력 변화의 대부분은 frame 성분이 설명한다. residual stream의 다른 성분도 기여한다.</figcaption>
     </figure>
 
 
@@ -456,7 +511,7 @@ python demo/line_count.py --release &lt;folder&gt; --device cuda:0 --out &lt;fol
     </div>
 
     <div class="cols">
-      <p>그림 7에서 단계별로 교체 결과를 볼 수 있다. 각 단계에서는 이름을 표시한 유닛 하나를 교체한 경우와 그 유닛이 속한 텐서 전체를 교체한 경우를 같은 경로로 측정해 나란히 놓았다.</p>
+      <p>그림 8에서 단계별로 교체 결과를 볼 수 있다. 각 단계에서는 이름을 표시한 유닛 하나를 교체한 경우와 그 유닛이 속한 텐서 전체를 교체한 경우를 같은 경로로 측정해 나란히 놓았다.</p>
       <p>글자 수를 바꾸는 조건에서는 transform 189나 group 11586 하나가 9층 mixer를 통해 전달하는 효과가 8층 MLP 출력 전체의 효과와 비슷하다. 헤드 10이 메모리에서 읽은 값만 교체해도 mixer 출력 전체보다 재현 비율이 크다. <code>count:60</code>에서는 transform 410이, <code>width:100</code>에서는 transform 1749가 9층 MLP의 효과를 전달한다. <code>count:100</code>에서 두 transform의 재현 비율은 각각 0.013 (-0.039~0.064)과 0.108 (0.070~0.146)이고 MLP 전체는 0.458 (0.404~0.510)이다. 개별 MLP 뉴런에서도 같은 연산을 볼 수 있다.</p>
     </div>
 
@@ -468,7 +523,7 @@ python demo/line_count.py --release &lt;folder&gt; --device cuda:0 --out &lt;fol
       </div>
     </div>
     <div class="chain" id="chain" role="group" aria-label="L8 MLP에서 L9 MLP까지 추적한 경로와 각 교체의 재현 비율"></div>
-      <figcaption><b>그림 7.</b> 행마다 별도로 유닛 하나의 원본 값을 변형 텍스트에서 얻은 값으로 교체했다. 점은 원본과 변형 사이의 평균 마진 변화 중 이 교체가 재현한 비율이고, 막대는 부트스트랩 분포의 2.5%~97.5% 구간이다. 채운 점은 이름을 표시한 유닛, 빈 점은 같은 경로에서 측정한 텐서 전체 또는 사전 전체다. 행별 값을 합산할 수는 없다. 9층 mixer 안에서 글자 수를 전달하는 GatedDeltaNet 헤드 10의 값은 모델의 헤드에서 직접 읽었다. 행을 선택하면 그림 9에서 해당 항목을 볼 수 있다.</figcaption>
+      <figcaption><b>그림 8.</b> 행마다 별도로 유닛 하나의 원본 값을 변형 텍스트에서 얻은 값으로 교체했다. 점은 원본과 변형 사이의 평균 마진 변화 중 이 교체가 재현한 비율이고, 막대는 부트스트랩 분포의 2.5%~97.5% 구간이다. 채운 점은 이름을 표시한 유닛, 빈 점은 같은 경로에서 측정한 텐서 전체 또는 사전 전체다. 행별 값을 합산할 수는 없다. 9층 mixer 안에서 글자 수를 전달하는 GatedDeltaNet 헤드 10의 값은 모델의 헤드에서 직접 읽었다. 행을 선택하면 그림 10에서 해당 항목을 볼 수 있다.</figcaption>
     </figure>
     <div class="toggles">
       <details class="more"><summary>표 · 세 조건의 주요 교체 열한 가지</summary>
@@ -551,11 +606,11 @@ python demo/line_count.py --release &lt;folder&gt; --device cuda:0 --out &lt;fol
         <div class="tscroll" id="corrupt-box" tabindex="0" role="region" aria-label="선택한 항목의 변형 텍스트"></div>
       </div>
     </div>
-      <figcaption><b>그림 8.</b> 한 항목을 이루는 두 텍스트다. 둘은 같은 단어들로 끝난다. 테두리를 두른 마지막 토큰에서 마진을 읽는다. 스크립트가 세 gate를 원본에서만 기록했으므로 그림 2에서 쓴 표시는 원본에만 있다. 각 줄 뒤의 숫자는 그 줄의 글자 수다. 텍스트에서 처음 줄을 바꾸기 전까지는 해당 토큰까지 줄에 몇 글자가 있는지 알 수 없다. 텍스트는 ODC-By 1.0으로 배포된 <code>HuggingFaceFW/fineweb-edu</code>에서 발췌해 줄을 다시 나눴다.</figcaption>
+      <figcaption><b>그림 9.</b> 한 항목을 이루는 두 텍스트다. 둘은 같은 단어들로 끝난다. 테두리를 두른 마지막 토큰에서 마진을 읽는다. 스크립트가 세 gate를 원본에서만 기록했으므로 그림 2에서 쓴 표시는 원본에만 있다. 각 줄 뒤의 숫자는 그 줄의 글자 수다. 텍스트에서 처음 줄을 바꾸기 전까지는 해당 토큰까지 줄에 몇 글자가 있는지 알 수 없다. 텍스트는 ODC-By 1.0으로 배포된 <code>HuggingFaceFW/fineweb-edu</code>에서 발췌해 줄을 다시 나눴다.</figcaption>
     </figure>
 
     <h3 id="by-item"><a href="#by-item">한 번의 교체를 항목별로 살펴보기</a></h3>
-    <p class="lead">재현 비율은 여러 항목에서 구한 두 평균의 비다. 그림 9에서 이 비율이 어떻게 나왔는지 볼 수 있다. 한 조건의 64개 항목 각각에 대해 원본 마진, 변형 마진, 원본에서 한 번 교체한 뒤의 마진을 표시했다.</p>
+    <p class="lead">재현 비율은 여러 항목에서 구한 두 평균의 비다. 그림 10에서 이 비율이 어떻게 나왔는지 볼 수 있다. 한 조건의 64개 항목 각각에 대해 원본 마진, 변형 마진, 원본에서 한 번 교체한 뒤의 마진을 표시했다.</p>
 
     <figure class="needs-js" id="fig-items">
       <div class="figure-head">
@@ -581,7 +636,7 @@ python demo/line_count.py --release &lt;folder&gt; --device cuda:0 --out &lt;fol
       </ul>
       <div class="plot" id="items-plot" data-zero="선 위에서는 줄바꿈을 더 선호한다" data-mean="평균 교체 효과" data-target="변형 평균" data-start="원본 평균" data-y="공백 대비 줄바꿈 선호도" data-x="원본 마진순으로 정렬한 항목" data-aria="가는 화살표는 항목별 교체 전후 마진, 흐린 표시는 변형 마진, 굵은 화살표는 평균 변화량이다."></div>
       <p class="look">한 유닛을 교체했을 때 모델의 선호가 줄바꿈에서 공백 쪽으로 어떻게 움직이는지, 굵은 화살표로 표시한 평균 이동량이 얼마인지 살펴볼 수 있다.</p>
-      <figcaption><b>그림 9.</b> 가는 화살표 하나가 한 항목의 원본 마진에서 교체 후 마진까지 이어진다. 흐린 표시는 변형 마진이다. 항목은 원본 마진순으로 놓았다. 오른쪽 굵은 화살표는 원본 평균 마진에서 교체 후 평균 마진까지 이어지며 목표점은 변형 평균 마진이다. 재현 비율은 원본 평균에서 교체 후 평균까지의 변화량을 원본 평균에서 변형 평균까지의 변화량으로 나눈 값이다. 변화의 부호도 반영한다. 항목을 고르면 그림 8에서 해당 텍스트 쌍을 볼 수 있다.</figcaption>
+      <figcaption><b>그림 10.</b> 가는 화살표 하나가 한 항목의 원본 마진에서 교체 후 마진까지 이어진다. 흐린 표시는 변형 마진이다. 항목은 원본 마진순으로 놓았다. 오른쪽 굵은 화살표는 원본 평균 마진에서 교체 후 평균 마진까지 이어지며 목표점은 변형 평균 마진이다. 재현 비율은 원본 평균에서 교체 후 평균까지의 변화량을 원본 평균에서 변형 평균까지의 변화량으로 나눈 값이다. 변화의 부호도 반영한다. 항목을 고르면 그림 9에서 해당 텍스트 쌍을 볼 수 있다.</figcaption>
       <details class="more" id="items-details"><summary>표 · 선택한 교체의 항목별 마진</summary>
         <div id="items-table"></div>
       </details>
@@ -591,7 +646,7 @@ python demo/line_count.py --release &lt;folder&gt; --device cuda:0 --out &lt;fol
     <h3 id="count-curve"><a href="#count-curve">state dictionary를 이루는 한 group의 frame 안에서 글자 수가 그리는 곡선</a></h3>
     <div class="split curve">
       <div>
-        <p>앞에서 추적한 경로는 <code>resid_mid.9</code>의 group 4885에 이르렀다. 9층 mixer 출력 중 이 group의 frame 안 성분만으로도 전체 출력과 비슷한 정도로 9층 MLP transform이 변했다. 그림 10에서 글자 수는 이 group의 4차원 frame 안에 놓인 평면 곡선 위의 한 위치로 나타난다.</p>
+        <p>앞에서 추적한 경로는 <code>resid_mid.9</code>의 group 4885에 이르렀다. 9층 mixer 출력 중 이 group의 frame 안 성분만으로도 전체 출력과 비슷한 정도로 9층 MLP transform이 변했다. 그림 11에서 글자 수는 이 group의 4차원 frame 안에 놓인 평면 곡선 위의 한 위치로 나타난다.</p>
         <p>사전은 대부분의 토큰에서 group 4885를 선택한다. 같은 group을 선택해도 4개 좌표의 값은 달라질 수 있다.</p>
       </div>
       <figure class="needs-js" id="fig-curve" data-first="새 줄의 시작" data-x="첫째 성분" data-y="둘째 성분" data-aria="글자 수가 늘면서 평균 code가 곡선을 그린다. 새 줄의 시작점은 따로 떨어져 있고 폭이 더 넓은 텍스트는 같은 경로를 따라 이어진다." data-count="글자 수" data-tokens="평균에 포함된 토큰 수">
@@ -605,13 +660,13 @@ python demo/line_count.py --release &lt;folder&gt; --device cuda:0 --out &lt;fol
           <li><span class="ramp"></span>줄에 들어간 글자 수</li>
         </ul>
         <div class="plot" id="curve-plot"></div>
-        <figcaption><b>그림 10.</b> 각 점은 글자 수와 줄바꿈 폭이 같은 토큰 중 해당 group이 활성화된 토큰의 평균 code다. 토큰이 20개 이상일 때만 표시했다. 텍스트마다 첫 위치를 빼고 토큰 48,960개를 측정했다. 평균 곡선의 가장 큰 두 성분이 이루는 평면은 곡선 분산의 0.984를 담는다. 글자 수 0인 점은 따로 떨어져 있다. 열 글자쯤부터 곡선이 매끄럽게 이어진다. 폭 100으로 줄바꿈한 텍스트는 60글자 이후에도 같은 경로를 따른다. 짝수 항목과 홀수 항목으로 곡선을 따로 구하면 둘 사이의 상관은 폭 60에서 0.9945, 폭 100에서 0.9963이다.</figcaption>
+        <figcaption><b>그림 11.</b> 각 점은 글자 수와 줄바꿈 폭이 같은 토큰 중 해당 group이 활성화된 토큰의 평균 code다. 토큰이 20개 이상일 때만 표시했다. 텍스트마다 첫 위치를 빼고 토큰 48,960개를 측정했다. 평균 곡선의 가장 큰 두 성분이 이루는 평면은 곡선 분산의 0.984를 담는다. 글자 수 0인 점은 따로 떨어져 있다. 열 글자쯤부터 곡선이 매끄럽게 이어진다. 폭 100으로 줄바꿈한 텍스트는 60글자 이후에도 같은 경로를 따른다. 짝수 항목과 홀수 항목으로 곡선을 따로 구하면 둘 사이의 상관은 폭 60에서 0.9945, 폭 100에서 0.9963이다.</figcaption>
       </figure>
     </div>
 
 
     <h3 id="steer"><a href="#steer">교체 강도를 바꿔 유닛 하나에 steering 적용하기</a></h3>
-    <p class="lead">강도 α는 원본과 변형의 토큰 위치를 맞춘 뒤 유닛의 원본 값을 변형 값 쪽으로 얼마나 옮길지 정한다. 유닛 5개에 대해 강도를 -1~2 범위에서 10가지로 바꿨다. 그림 11의 재현 비율은 한 조건의 64개 항목 전체로 구했다. 앞부분의 경로를 비교할 때는 짝수 항목 32개만 썼으므로 값이 다르다. <code>count:60</code>의 전체 64개 항목에서 8층 transform 189를 완전히 교체했을 때 재현 비율은 0.348, α = 2일 때는 0.349였다. 여기서는 완전 교체를 넘어도 효과가 늘지 않는다. α = -1일 때 재현 비율은 0.073이었다. 음의 강도는 양의 강도와 대칭을 이루지 않는다.</p>
+    <p class="lead">강도 α는 원본과 변형의 토큰 위치를 맞춘 뒤 유닛의 원본 값을 변형 값 쪽으로 얼마나 옮길지 정한다. 유닛 5개에 대해 강도를 -1~2 범위에서 10가지로 바꿨다. 그림 12의 재현 비율은 한 조건의 64개 항목 전체로 구했다. 앞부분의 경로를 비교할 때는 짝수 항목 32개만 썼으므로 값이 다르다. <code>count:60</code>의 전체 64개 항목에서 8층 transform 189를 완전히 교체했을 때 재현 비율은 0.348, α = 2일 때는 0.349였다. 여기서는 완전 교체를 넘어도 효과가 늘지 않는다. α = -1일 때 재현 비율은 0.073이었다. 음의 강도는 양의 강도와 대칭을 이루지 않는다.</p>
     <figure class="needs-js" id="fig-steer" data-zone="외삽한 값" data-aria-share="강도에 따른 재현 비율 곡선이다. 띠는 부트스트랩 신뢰구간이며 선택한 강도를 따로 표시했다." data-aria-mean="강도에 따른 평균 마진 곡선이다. 수평선은 원본과 변형의 평균이며 선택한 강도를 따로 표시했다." data-aria-items="항목마다 원본 마진, 변형 마진, 선택한 강도에서의 마진을 비교한다." data-key-clean="원본 마진" data-key-corrupt="변형 마진" data-key-dosed="선택한 강도에서의 마진" data-readout-interval="부트스트랩 신뢰구간">
       <div class="figure-head">
         <div class="controls">
@@ -649,7 +704,7 @@ python demo/line_count.py --release &lt;folder&gt; --device cuda:0 --out &lt;fol
           <div class="plot" id="steer-items-plot"></div>
         </div>
       </div>
-      <figcaption><b>그림 11.</b> 유닛의 원본 값을 변형 텍스트의 값 쪽으로 옮긴다. 토큰 위치는 원본에 맞추고, 두 값의 차이에 강도 α를 곱해 원본 값에 더한다. α = 0과 α = 1에서 마진은 각각 실험에서 검증한 원본 값 및 완전 교체 값과 정확히 같다. 0~1 범위를 벗어나면 변형 텍스트에서 정한 범위 밖으로 외삽한다. 첫 그래프는 α에 따른 재현 비율, 부트스트랩 분포의 2.5%~97.5% 구간, 선택한 강도를 보여 준다. 8층 유닛과 9층 transform의 그래프에서 점선은 같은 경로로 측정한 구성 요소 전체의 값이다. 둘째 그래프는 α에 따른 평균 마진을 원본 및 변형 평균과 비교한다. 셋째 그래프는 각 항목의 원본 마진, 변형 마진, 선택한 강도에서의 마진을 보여 준다. 여기서는 선택한 조건의 64개 항목 전체로 재현 비율을 구했다. 이 글을 위해 공개한 판독 도구와 가중치로 측정한 결과이며 저장소의 테스트에는 들어 있지 않다.</figcaption>
+      <figcaption><b>그림 12.</b> 유닛의 원본 값을 변형 텍스트의 값 쪽으로 옮긴다. 토큰 위치는 원본에 맞추고, 두 값의 차이에 강도 α를 곱해 원본 값에 더한다. α = 0과 α = 1에서 마진은 각각 실험에서 검증한 원본 값 및 완전 교체 값과 정확히 같다. 0~1 범위를 벗어나면 변형 텍스트에서 정한 범위 밖으로 외삽한다. 첫 그래프는 α에 따른 재현 비율, 부트스트랩 분포의 2.5%~97.5% 구간, 선택한 강도를 보여 준다. 8층 유닛과 9층 transform의 그래프에서 점선은 같은 경로로 측정한 구성 요소 전체의 값이다. 둘째 그래프는 α에 따른 평균 마진을 원본 및 변형 평균과 비교한다. 셋째 그래프는 각 항목의 원본 마진, 변형 마진, 선택한 강도에서의 마진을 보여 준다. 여기서는 선택한 조건의 64개 항목 전체로 재현 비율을 구했다. 이 글을 위해 공개한 판독 도구와 가중치로 측정한 결과이며 저장소의 테스트에는 들어 있지 않다.</figcaption>
     </figure>
 
     <h3 id="mixer-to-mlp"><a href="#mixer-to-mlp">네 차원의 frame이 뒤쪽 transform 여섯 개에 미치는 효과를 보존한다</a></h3>
@@ -665,7 +720,7 @@ python demo/line_count.py --release &lt;folder&gt; --device cuda:0 --out &lt;fol
       </div>
     </div>
     <div class="link-panels" id="link-panels"></div>
-      <figcaption><b>그림 12.</b> 9층 mixer 출력의 한 가지 변화에서 세 가지 성분을 취해 각각 세 경로로 재현 비율을 쟀다. group 4885의 frame 안 성분만으로도 전체 변화와 비슷한 정도로 transform이 변하고 나머지 성분의 효과는 작다. 뒤쪽 경로 전체를 포함하면 나머지 성분도 효과를 전달한다. 답에 이르는 경로가 이 frame 하나뿐인 것은 아니다. 처음 두 패널의 마지막 막대는 대조 조건이다. mixer 출력 전체를 교체하고 transform을 지나는 경로만 측정했을 때, 무작위 4차원 frame 5개 중 재현 비율의 절댓값이 가장 큰 경우를 표시했다. 막대의 눈금 범위는 0~1이다.</figcaption>
+      <figcaption><b>그림 13.</b> 9층 mixer 출력의 한 가지 변화에서 세 가지 성분을 취해 각각 세 경로로 재현 비율을 쟀다. group 4885의 frame 안 성분만으로도 전체 변화와 비슷한 정도로 transform이 변하고 나머지 성분의 효과는 작다. 뒤쪽 경로 전체를 포함하면 나머지 성분도 효과를 전달한다. 답에 이르는 경로가 이 frame 하나뿐인 것은 아니다. 처음 두 패널의 마지막 막대는 대조 조건이다. mixer 출력 전체를 교체하고 transform을 지나는 경로만 측정했을 때, 무작위 4차원 frame 5개 중 재현 비율의 절댓값이 가장 큰 경우를 표시했다. 막대의 눈금 범위는 0~1이다.</figcaption>
     </figure>
     <div class="toggles">
       <details class="more"><summary>세 조건의 경로, 통과 기준, 재현 비율</summary>
@@ -699,6 +754,66 @@ python demo/line_count.py --release &lt;folder&gt; --device cuda:0 --out &lt;fol
 </section>
 
 
+<section class="band" aria-labelledby="polymorphic-operators">
+  <div class="wrap study">
+    <h2 id="polymorphic-operators"><a href="#polymorphic-operators">하나의 attention 연산자 쌍이 여러 원형 다양체에서 다음 원소와 이전 원소를 계산한다</a></h2>
+    <p class="lead">언어 모델은 달의 이름, 요일, 계절, 숫자마다 다음 원소를 구하는 회로를 따로 학습할까, 아니면 순서가 있는 다양체 전반에 걸친 범용 전이 연산자를 공유할까? Qwen3.5-0.8B의 19층에서 출력 gate가 결합된 전체 attention 하위 층을 분해해 보면 (랭크 6 연산자 1,536개 중 상위 8개 활성), 순환군 크기가 서로 다른 여러 영역에서 다음 원소 (+1)를 맡는 연산자 414와 이전 원소 (-1)를 맡는 연산자 1368로 이루어진 길항 연산자 2개가 공통으로 작동한다.</p>
+    <p>원소 토큰에서 SASA는 12개의 달 이름을 6차원 group 3933 안의 원으로 나타내고 (주 평면이 달 이름 간 분산의 0.886를 포착), 7개의 요일은 group 1911 안의 원으로 나타낸다 (주 평면 비율 0.944). 예측 위치에서는 희소 연산자가 쓴 변화량이 달 이름의 경우 변화량 group 3885와 1749, 요일의 경우 1319와 1749에 놓인다. 한 단계의 각도가 30.0°인 12개월 순환과 51.4°인 7일 순환은 간격이 서로 다르지만 똑같은 두 연산자가 전이를 맡는다. 연산자 414는 다음 원소를 묻는 프롬프트에서 열려 (달 이름에서 gate 0.957, 요일에서 0.842) 평가용 템플릿에서 측정한 순방향 대 역방향 인과 변화의 0.836와 0.884를 전달한다. 반대로 연산자 1368는 이전 원소를 묻는 프롬프트에서 열려 (gate 1.000와 0.999) 역방향 변화의 1.066와 1.048를 전달한다. 1,536개 가운데 연산자 414와 1368만 맞바꿔도 이전 원소 프롬프트가 다음 원소 예측으로 뒤집혀, logit 위상이 달 이름에서 +37.7° (1순위 +1 정확도 100.0%), 요일에서 +63.1° (71.4%)만큼 회전한다.</p>
+    <p>선형 연산자 하나가 어떻게 한 고리에서는 30.0°, 다른 고리에서는 51.4°만큼 원소를 옮길 수 있을까? attention 하위 층이 원래 위치를 전달하는 반지름 방향 성분과 비교하면, 연산자 414가 쓰는 벡터는 원의 접선 방향에 거의 직교한다 (달 이름에서 코사인 0.087, 요일에서 0.057). 반지름 상태에 배수 α를 곱한 접선 벡터를 더하면 두 노름 비율의 아크탄젠트만큼 위상이 회전하므로 (단위 배수에서 달 이름 45.0°, 요일 34.1°), 고리의 원소 수와 관계없이 모든 꼭짓점을 바로 다음 (+1) 원소의 판독 영역으로 밀어 넣으면서 배수가 커져도 90° 아래에서 포화된다 (-4×~+6× 구간에서 달 이름은 -44.7°~+61.3°, 요일은 -62.6°~+83.2°).</p>
+    <figure class="needs-js" id="fig-polymorphic" data-aria-circle="19층의 원형 상태 평면과 각 순환 원소에서 연산자 414 (+1) 및 연산자 1368 (-1)이 만드는 접선 변위 화살표." data-aria-dose="-4×에서 +6×까지 접선 연산자 배수에 따른 실측 logit 위상 회전 곡선과 ±90° 접선 점근선." data-axis-circle-x="group 내 첫째 주성분" data-axis-circle-y="group 내 둘째 주성분" data-axis-dose-x="접선 연산자 배수" data-axis-dose-y="logit 위상 이동 (°)" data-readout-group="입력 group" data-readout-plane="주 평면 분산 비율" data-readout-cos="반지름·접선 코사인" data-readout-swap="연산자 2개 교체 이동" data-readout-acc="개입 후 1순위 (+1)" data-tip-dose="배수" data-tip-phase="위상 이동" data-tip-plus1="+1 정확도" data-tip-minus1="-1 정확도" data-tip-write414="연산자 414 쓰기 노름" data-tip-write1368="연산자 1368 쓰기 노름">
+      <div class="figure-head">
+        <div class="controls">
+          <div class="control"><span class="label" id="poly-domain-label">순환군</span><div class="seg" role="group" aria-labelledby="poly-domain-label" id="poly-domain"><button type="button" data-value="months" aria-pressed="true">월 (12)</button><button type="button" data-value="weekdays" aria-pressed="false">요일 (7)</button></div></div>
+          <div class="control"><span class="label" id="poly-op-label">접선 벡터</span><div class="seg" role="group" aria-labelledby="poly-op-label" id="poly-op"><button type="button" data-value="both" aria-pressed="true">모두 보기</button><button type="button" data-value="414" aria-pressed="false">연산자 414 (+1)</button><button type="button" data-value="1368" aria-pressed="false">연산자 1368 (-1)</button></div></div>
+        </div>
+      </div>
+      <div class="layer-readout" id="poly-readout" aria-live="polite"></div>
+      <div class="split even">
+        <div class="panel">
+          <h4>원형 상태 frame과 접선 방향 쓰기</h4>
+          <ul class="keys" aria-hidden="true">
+            <li class="c-c"><svg width="26" height="12"><path d="M1 6H25" class="series s-unit"/></svg>연산자 414 (+1 접선)</li>
+            <li class="c-b"><svg width="26" height="12"><path d="M1 6H25" class="series s-unit"/></svg>연산자 1368 (-1 접선)</li>
+          </ul>
+          <div class="plot" id="poly-circle-plot"></div>
+        </div>
+        <div class="panel">
+          <h4>접선 배수 곡선과 ±90° 포화</h4>
+          <ul class="keys" aria-hidden="true">
+            <li class="c-c"><svg width="26" height="12"><path d="M1 6H25" class="series s-unit"/></svg>실측 logit 위상</li>
+            <li><svg width="26" height="12"><path d="M1 6H25" class="level-instructed"/></svg>±90° 접선 한계</li>
+          </ul>
+          <div class="plot" id="poly-dose-plot"></div>
+        </div>
+      </div>
+      <figcaption><b>그림 14.</b> 왼쪽: 19층 group 3933 (월) 또는 group 1911 (요일)의 주 평면에 나타난 원소 토큰 평균 상태와 순방향 (+1, 연산자 414) 및 역방향 (-1, 연산자 1368) 접선 벡터다. 오른쪽: 접선 연산자에 -4×~+6× 배수를 적용할 때의 logit 위상 회전이다. 가로 점선은 ±1 격자 단계이고 가로 파선은 ±90°다. <a href="../data/s5-circuits.json">다형성 연산자 측정값</a></figcaption>
+    </figure>
+    <p>사전을 다시 학습하거나 유닛을 새로 고르지 않고 연산자 414를 고정 (3×)하기만 해도 다른 순서 집합에서 곧바로 +1 전이가 일어난다. 계절 4개 (<code>Spring</code> → <code>Summer</code>, <code>Summer</code> → <code>Autumn</code>, <code>Autumn</code> → <code>Winter</code>)에서는 +1 정확도가 25.0%에서 100.0%로 오르고 (+2.72 logit), 서수 단어 (<code>second</code> → <code>third</code>부터 <code>sixth</code> → <code>seventh</code>까지)에서는 40.0%에서 100.0%로 오르며 (+2.21 logit), 이전 원소를 묻는 기수 단어 프롬프트에서도 0.0%에서 85.7%로 오른다 (+6.81 logit, 연산자 414와 1368만 교체해도 1,536개 전체 변화의 103.0%를 재현). 꼭짓점이 5, 8, 10, 16개인 합성 원형 고리를 주입해도 2.5×에서 연산자 414와 1368 사이에 49.2°~51.9°의 일정한 각도 진폭이 나타난다. Qwen3.5-4B의 전체 32개 층에서도 같은 상대 깊이에 상동 회로가 보존된다. 9층 GatedDeltaNet이 입력 원을 형성하고 (하나씩 뺀 교차 검증 R² 0.837), 23층 전체 attention이 희소 연산자 회전을 수행하며 (상위 4개 인과 비율 0.699, 단일 입력·변화량 group 쌍 경유 비율 0.715), 26층 GatedDeltaNet이 회전된 변화량 원을 증폭한다 (R² 0.589).</p>
+    <details class="more"><summary>달력 순환군, 미학습 순서 집합, 합성 원형 고리에서 공통 연산자 414와 1368의 전이 표</summary>
+<div class="table-wrap"><table>
+<caption>Qwen3.5-0.8B에서 19층의 공통 attention 연산자 414 (+1)와 1368 (-1)이 달력 순환군, 사전에 다루지 않은 순서 집합, 합성 원형 frame에서 일으키는 전이 결과다.</caption>
+<thead><tr>
+<th scope="col">영역과 개입 조건</th>
+<th scope="col">원소 수</th>
+<th scope="col">한 단계 각도 (°)</th>
+<th scope="col">편집 전 +1 정확도</th>
+<th scope="col">개입 후 +1 정확도</th>
+<th scope="col">위상 이동 (°)</th>
+<th scope="col">logit 마진 변화</th>
+</tr></thead><tbody>
+<tr><th scope="row">월 이름, 연산자 2개 교체 (414와 1368)</th><td>12</td><td>30.0</td><td>8.3%</td><td>100.0%</td><td>+37.7</td><td>+1.45</td></tr>
+<tr><th scope="row">요일 이름, 연산자 2개 교체 (414와 1368)</th><td>7</td><td>51.4</td><td>42.9%</td><td>71.4%</td><td>+63.1</td><td>+0.35</td></tr>
+<tr><th scope="row">계절 이름, 연산자 414 고정 (3×)</th><td>4</td><td>90.0</td><td>25.0%</td><td>100.0%</td><td>—</td><td>+2.72</td></tr>
+<tr><th scope="row">서수 단어, 연산자 414 고정 (3×)</th><td>5</td><td>—</td><td>40.0%</td><td>100.0%</td><td>—</td><td>+2.21</td></tr>
+<tr><th scope="row">기수 단어, 연산자 414 고정 (3×)</th><td>7</td><td>—</td><td>0.0%</td><td>85.7%</td><td>—</td><td>+6.81</td></tr>
+<tr><th scope="row">합성 원형 고리, 414 대 1368 (2.5×)</th><td>5~16</td><td>22.5~72.0</td><td>—</td><td>—</td><td>49.2~51.9</td><td>—</td></tr>
+</tbody></table></div>
+    </details>
+  </div>
+</section>
+
+
+
 <section class="band tint" aria-labelledby="other-examples">
   <div class="wrap">
     <h2 id="other-examples"><a href="#other-examples">다른 예</a></h2>
@@ -715,7 +830,7 @@ python demo/line_count.py --release &lt;folder&gt; --device cuda:0 --out &lt;fol
           </ul>
           <div class="plot" id="su-plot"></div>
           <div class="layer-readout" id="su-readout" aria-live="polite"></div>
-          <figcaption><b>그림 13.</b> 출력에 <code>raise</code> 문이나 <code>isinstance()</code> 호출이 들어간 비율이다. 회색 표시는 각 배수에서 대조 방향으로 편집한 결과다. 주 실험 곡선의 막대는 과제 단위 95% 부트스트랩 신뢰구간이다. 가로선은 104개 과제에서 실제 지시문을 주고 탐욕적 디코딩으로 따로 얻은 결과다.</figcaption>
+          <figcaption><b>그림 15.</b> 출력에 <code>raise</code> 문이나 <code>isinstance()</code> 호출이 들어간 비율이다. 회색 표시는 각 배수에서 대조 방향으로 편집한 결과다. 주 실험 곡선의 막대는 과제 단위 95% 부트스트랩 신뢰구간이다. 가로선은 104개 과제에서 실제 지시문을 주고 탐욕적 디코딩으로 따로 얻은 결과다.</figcaption>
         </figure>
       <details class="fold"><summary>생성한 함수의 실행과 채점, 약어 과제의 편집 전후 예시</summary>
         <p>별도의 과제 열여섯 개에서 “Validate the arguments at the start of the function and raise an error for invalid ones”와 “Describe the arguments at the start of the function and keep the code easy to read.” 사이의 상태 차이를 평균했다. group 2879에 투영했을 때 벡터의 크기가 가장 컸다. 전체 차이의 0.45에 해당했다. 평균 편집량에서는 중립 문장을 이루는 17개 토큰에 각각 이 투영 벡터만 더한다. 중립 문장 다음부터 Python 코드 블록의 시작 기호까지 이어지는 프롬프트 토큰 열두 개는 그대로 둔다.</p>
@@ -817,7 +932,7 @@ python demo/line_count.py --release &lt;folder&gt; --device cuda:0 --out &lt;fol
             <li><svg width="26" height="12"><path d="M2 6H17" class="arrow-mean read-arrow c-b"/><path d="M24 6L15 1.5V10.5z" class="arrow-mean-head read-arrow c-b"/></svg>어느 단어가 반복되는지 읽는 방향</li>
           </ul>
           <div class="plot" id="aba-plot"></div>
-          <figcaption><b>그림 14.</b> 표시는 각각 목록이나 문장의 반복 조건 하나에 해당한다. 화살표는 헤드 14가 frame 안에서 읽는 방향을 가리킨다.</figcaption>
+          <figcaption><b>그림 16.</b> 표시는 각각 목록이나 문장의 반복 조건 하나에 해당한다. 화살표는 헤드 14가 frame 안에서 읽는 방향을 가리킨다.</figcaption>
         </figure>
       <details class="fold"><summary>도착 frame과 여러 줄의 이력</summary>
         <p>mixer가 읽는 상태만 바꿨다. 무작위로 뽑은 frame 하나에서 같은 크기만큼 옮기면 도착 frame에서 재현한 비율은 0.03~0.12이었다. 어느 단어가 반복되는지 나타내는 방향으로 쓴 값 중 group 680, 14020, 858의 frame 안에 놓이는 비율은 각각 0.19, 0.15, 0.14다.</p>
@@ -837,7 +952,7 @@ python demo/line_count.py --release &lt;folder&gt; --device cuda:0 --out &lt;fol
             <div class="hbar-axis" aria-hidden="true"><span>0</span><span>헤드의 전체 attention 중 해당 줄의 비율</span><span>0.25</span></div>
           </div>
           </div>
-          <figcaption><b>그림 15.</b> 상태 그림은 이력 729개를 보여 준다. 색은 ABA 줄 수에서 ABB 줄 수를 뺀 값이다. attention 그림은 헤드 14가 각 줄의 세 번째 단어에 준 가중치를 보여 준다. 첫 줄의 가중치는 0.03에 그쳐 기여가 가장 작다.</figcaption>
+          <figcaption><b>그림 17.</b> 상태 그림은 이력 729개를 보여 준다. 색은 ABA 줄 수에서 ABB 줄 수를 뺀 값이다. attention 그림은 헤드 14가 각 줄의 세 번째 단어에 준 가중치를 보여 준다. 첫 줄의 가중치는 0.03에 그쳐 기여가 가장 작다.</figcaption>
         </figure>
       </details>
     </article>
@@ -853,7 +968,7 @@ python demo/line_count.py --release &lt;folder&gt; --device cuda:0 --out &lt;fol
             <li><svg width="26" height="12"><path d="M2 6H17" class="arrow-mean read-arrow c-c"/><path d="M24 6L15 1.5V10.5z" class="arrow-mean-head read-arrow c-c"/></svg>커졌는지 읽는 방향</li>
           </ul>
           <div class="plot" id="cmp-plot"></div>
-          <figcaption><b>그림 16.</b> 현재 숫자와 이전 숫자 100쌍을 평면에 놓고, 현재 숫자가 더 작은지 같은지 더 큰지 표시했다. 화살표는 두 읽기 방향에서 frame 안에 놓인 성분을 가리킨다.</figcaption>
+          <figcaption><b>그림 18.</b> 현재 숫자와 이전 숫자 100쌍을 평면에 놓고, 현재 숫자가 더 작은지 같은지 더 큰지 표시했다. 화살표는 두 읽기 방향에서 frame 안에 놓인 성분을 가리킨다.</figcaption>
         </figure>
       <details class="fold"><summary>각 읽기 방향에서 frame 안의 성분은 얼마나 되는가?</summary>
         <p>읽기 방향의 길이를 제곱했을 때 frame 안 성분이 차지하는 비율은 transform 357에서 0.15, transform 472에서 0.25이다. 357의 gate 입력 분산 가운데 이 frame에서 오는 비율은 목록에서 0.23, JavaScript에서 0.21이다. 472에서는 각각 0.67, 0.51다. 357에서는 group 5915의 기여가 더 크다(목록에서 0.51, JavaScript에서 0.49).</p>
@@ -865,7 +980,7 @@ python demo/line_count.py --release &lt;folder&gt; --device cuda:0 --out &lt;fol
 <figure class="needs-js" id="fig-leth" data-rest="나머지 단어 {n}개는 작은 점으로 표시했다. 점에 포인터를 올리면 단어가 보인다." data-aria="단어를 표시해 치명성을 나타내는 좌표가 죽음과 관련된 단어를 alive, vital 같은 단어와 어떻게 구분하는지 보여 준다." data-x="frame의 넷째 좌표" data-y="frame의 둘째 좌표">
           <div class="plot" id="leth-plot"></div>
           <p class="sample-note" id="leth-rest" hidden></p>
-          <figcaption><b>그림 17.</b> “It was a W”에서 학습한 기저의 네 번째 좌표와 두 번째 좌표에 따라 형용사를 점으로 표시했다. 기저를 바꾸면 이 좌표에 붙는 이름도 달라진다.</figcaption>
+          <figcaption><b>그림 19.</b> “It was a W”에서 학습한 기저의 네 번째 좌표와 두 번째 좌표에 따라 형용사를 점으로 표시했다. 기저를 바꾸면 이 좌표에 붙는 이름도 달라진다.</figcaption>
         </figure>
       <details class="fold"><summary>학습한 기저의 좌표와 대조 이동</summary>
         <p>“It was a W”에서 형용사 41개의 두 번째 좌표는 모두 음수였고 “vital”, “fatal”, “pivotal”에서 가장 낮았다. 그림에는 이 기저에서의 좌표 두 개를 표시했다. 개입 실험에서는 부분공간 안의 한 방향을 시험한다. 같은 크기만큼 무작위 방향으로 옮겼을 때 두 명사 집합 사이의 logit 선호도 변화는 -0.28~+0.07 nats였다.</p>
@@ -879,7 +994,7 @@ python demo/line_count.py --release &lt;folder&gt; --device cuda:0 --out &lt;fol
 <section class="band tint" aria-labelledby="dictionaries">
   <div class="wrap">
     <h2 id="dictionaries"><a href="#dictionaries">두 사전은 상태와 그 상태를 읽는 연산을 어떻게 연결할까?</a></h2>
-    <p class="lead">state dictionary로 residual stream의 활성값을 나타내고, MLP dictionary로 그 값을 읽는 transform을 나타낸다. 각 사전이 읽는 값은 그림 18에서 볼 수 있다. <span class="nw">Qwen3.5-4B</span>는 폭 2,560인 층이 32개, <span class="nw">Qwen3.5-0.8B</span>는 폭 1,024인 층이 24개다. 이 절에서는 <span class="nw">Qwen3.5-0.8B</span>의 예를 살펴본다.</p>
+    <p class="lead">state dictionary로 residual stream의 활성값을 나타내고, MLP dictionary로 그 값을 읽는 transform을 나타낸다. 각 사전이 읽는 값은 그림 20에서 볼 수 있다. <span class="nw">Qwen3.5-4B</span>는 폭 2,560인 층이 32개, <span class="nw">Qwen3.5-0.8B</span>는 폭 1,024인 층이 24개다. 이 절에서는 <span class="nw">Qwen3.5-0.8B</span>의 예를 살펴본다.</p>
 
     <div class="split diagram">
       <figure id="fig-layer">
@@ -938,7 +1053,7 @@ python demo/line_count.py --release &lt;folder&gt; --device cuda:0 --out &lt;fol
           <rect class="s-tag-state" x="150" y="424" width="230" height="28" rx="3"/>
           <text x="160" y="442"><tspan class="s-mono">resid_post.L</tspan><tspan dx="8">state dictionary가 읽음</tspan></text>
         </svg>
-        <figcaption><b>그림 18.</b> 한 층의 residual stream에는 먼저 mixer가 출력을 더하고 이어서 MLP가 출력을 더한다. <code>resid_mid.L</code>과 <code>resid_post.L</code>에서 state dictionary는 정규화 모듈을 거치기 전의 residual stream을 읽는다. 토큰별 RMS로 나눈 뒤 각 지점에서 평균 벡터 하나와 척도 하나로 표준화한다. MLP dictionary는 모델이 정규화한 MLP 입력을 읽어 MLP의 원래 출력을 복원한다. state dictionary가 표준화하기 전의 값에 정규화 모듈이 학습한 가중치를 곱하면 MLP dictionary의 입력과 정확히 일치한다. mixer의 값은 모델 자체의 헤드와 채널에서 직접 읽는다. mixer 앞의 정규화 모듈은 그림에서 생략했다.</figcaption>
+        <figcaption><b>그림 20.</b> 한 층의 residual stream에는 먼저 mixer가 출력을 더하고 이어서 MLP가 출력을 더한다. <code>resid_mid.L</code>과 <code>resid_post.L</code>에서 state dictionary는 정규화 모듈을 거치기 전의 residual stream을 읽는다. 토큰별 RMS로 나눈 뒤 각 지점에서 평균 벡터 하나와 척도 하나로 표준화한다. MLP dictionary는 모델이 정규화한 MLP 입력을 읽어 MLP의 원래 출력을 복원한다. state dictionary가 표준화하기 전의 값에 정규화 모듈이 학습한 가중치를 곱하면 MLP dictionary의 입력과 정확히 일치한다. mixer의 값은 모델 자체의 헤드와 채널에서 직접 읽는다. mixer 앞의 정규화 모듈은 그림에서 생략했다.</figcaption>
       </figure>
 
       <div class="units">
@@ -960,7 +1075,7 @@ python demo/line_count.py --release &lt;folder&gt; --device cuda:0 --out &lt;fol
 
 
     <p class="aside-note">Dalili와 Mahdavi는 <a href="https://arxiv.org/abs/2606.06333">「Subspace-Aware Sparse Autoencoders for Effective Mechanistic Interpretability」</a>에서 부분공간을 고려한 sparse autoencoder(SASA)를 제안했다. 점수가 가장 높은 group s개를 남기고 핵 노름에 벌점을 줘 유효 랭크를 조절한다. 이 글에서 쓰는 state dictionary는 처음부터 group마다 방향을 네 개씩 두도록 설계했다. 한 층의 MLP 앞뒤에서 같은 사전을 쓰되 정규화는 지점마다 따로 한다.</p>
-    <p class="aside-note">순환 메모리를 직접 시험할 수 있도록 모델 자체의 헤드에서 mixer를 읽었다. 순환 메모리를 갖춘 transcoder를 GatedDeltaNet 18개 층에서 학습했다. 이 transcoder는 8층 MLP 출력을 교체했을 때 글자 수를 세는 헤드가 보인 반응의 33~47퍼센트, residual stream 전체를 교체했을 때는 68~74퍼센트를 재현했다.</p>
+    <p class="aside-note">순환 메모리를 직접 시험할 수 있도록 모델 자체의 헤드에서 mixer를 읽었다. 순환 메모리를 갖춘 transcoder를 GatedDeltaNet 18개 층에서 학습했다. 이 transcoder는 8층 MLP 출력을 교체했을 때 글자 수를 세는 헤드가 보인 반응의 33~47퍼센트, residual stream 전체를 교체했을 때는 68~74퍼센트를 재현했다. GatedDeltaNet과 Qwen3.5의 전체 attention은 모두 출력 투영 직전에 곱셈 형태의 출력 gate를 거치므로, 출력 gate를 결합한 MOLT를 쓰면 순환 상태 전이를 따로 근사하지 않고도 mixer 자체를 희소 연산자로 직접 분해하여 두 대역 SASA 상태 frame과 연결할 수 있다.</p>
   </div>
 </section>
 
@@ -1169,7 +1284,7 @@ gate, y_hat = M.forward(acts[&quot;resid_mid&quot;])               # gate (token
     </div>
     <div class="layer-readout" id="b4-readout" aria-live="polite"></div>
     <div class="panel-grid" id="b4-panels"></div>
-          <figcaption><b>그림 19.</b> <span class="nw">Qwen3.5-4B</span>의 32개 층에서 상태 FVU, MLP FVU, 한 번이라도 켜진 transform 수, 토큰의 90% 이상에서 발화한 transform 수를 보여 준다. 마지막 그림에는 웹 텍스트에서 쓰기 에너지 총합 중 이 transform들이 차지한 비율도 표시했다. 발화율이 높은 transform의 개수와 에너지는 학습 후에 측정했다. 첫 번째 개수와 에너지는 FineWeb-Edu에서 구했고, 두 번째 개수는 학습에 쓰는 혼합 텍스트에서 따로 떼어 둔 부분으로 구했다.</figcaption>
+          <figcaption><b>그림 21.</b> <span class="nw">Qwen3.5-4B</span>의 32개 층에서 상태 FVU, MLP FVU, 한 번이라도 켜진 transform 수, 토큰의 90% 이상에서 발화한 transform 수를 보여 준다. 마지막 그림에는 웹 텍스트에서 쓰기 에너지 총합 중 이 transform들이 차지한 비율도 표시했다. 발화율이 높은 transform의 개수와 에너지는 학습 후에 측정했다. 첫 번째 개수와 에너지는 FineWeb-Edu에서 구했고, 두 번째 개수는 학습에 쓰는 혼합 텍스트에서 따로 떼어 둔 부분으로 구했다.</figcaption>
         </figure>
         <details class="more"><summary><span class="nw">Qwen3.5-4B</span> 전체 32개 층 측정표</summary>
 <div class="table-wrap"><table>
@@ -1237,7 +1352,7 @@ gate, y_hat = M.forward(acts[&quot;resid_mid&quot;])               # gate (token
     <div class="layer-readout" id="layer-readout" aria-live="polite"></div>
     <div class="panel-grid" id="layer-panels"></div>
     <div id="load-error-layers" class="load-error" hidden></div>
-          <figcaption><b>그림 20.</b> <span class="nw">Qwen3.5-0.8B</span>의 24개 층에서 두 지점의 상태 FVU, MLP FVU, 토큰당 켜진 transform 수, 한 번이라도 켜진 transform 수를 보여 준다. MLP FVU에서 실선은 다시 측정한 값이고 점선은 학습할 때 기록한 값이다. 다시 측정한 값에서 위치 0을 포함하거나 제외할 수 있다. 슬라이더나 포인터로 한 층의 값을 읽을 수 있다.</figcaption>
+          <figcaption><b>그림 22.</b> <span class="nw">Qwen3.5-0.8B</span>의 24개 층에서 두 지점의 상태 FVU, MLP FVU, 토큰당 켜진 transform 수, 한 번이라도 켜진 transform 수를 보여 준다. MLP FVU에서 실선은 다시 측정한 값이고 점선은 학습할 때 기록한 값이다. 다시 측정한 값에서 위치 0을 포함하거나 제외할 수 있다. 슬라이더나 포인터로 한 층의 값을 읽을 수 있다.</figcaption>
         </figure>
         <details class="more"><summary>전체 24개 층 측정표</summary>
 <div class="table-wrap"><table>
@@ -1282,7 +1397,7 @@ gate, y_hat = M.forward(acts[&quot;resid_mid&quot;])               # gate (token
         <figure class="needs-js" id="fig-splice">
     <div class="layer-readout" id="splice-readout" aria-live="polite"></div>
     <div class="panel-grid" id="splice-panels"></div>
-          <figcaption><b>그림 21.</b> <span class="nw">Qwen3.5-0.8B</span>에서 <code>resid_post</code>의 state dictionary와 MLP dictionary의 교체 손실을 보여 준다. 두 그림의 세로축 눈금은 서로 다르다.</figcaption>
+          <figcaption><b>그림 23.</b> <span class="nw">Qwen3.5-0.8B</span>에서 <code>resid_post</code>의 state dictionary와 MLP dictionary의 교체 손실을 보여 준다. 두 그림의 세로축 눈금은 서로 다르다.</figcaption>
         </figure>
         <details class="more"><summary>전체 24개 층의 교체 손실 표</summary>
 <div class="table-wrap"><table>

@@ -3073,3 +3073,38 @@ details.more > summary:hover {
     grid-template-columns: minmax(0, 6fr) minmax(0, 5fr);
   }
 }
+
+/* unified SASA + sequence-mixer MOLT and polymorphic cyclic operator figures */
+.s5-bg-curve {
+  stroke: var(--muted);
+  stroke-width: 1.15;
+  opacity: 0.28;
+}
+.s5-loop {
+  fill: none;
+  stroke: var(--line);
+  stroke-width: 1.3;
+}
+.s5-spoke {
+  fill: none;
+  stroke: var(--line-soft);
+  stroke-width: 0.9;
+  stroke-dasharray: 2 3;
+}
+.s5-tan-arrow {
+  fill: none;
+  stroke: var(--c, var(--ink));
+  stroke-width: 1.85;
+  stroke-linecap: round;
+}
+.s5-tan-head {
+  fill: var(--c, var(--ink));
+  stroke: none;
+}
+.s5-step-guide {
+  fill: none;
+  stroke: var(--c, var(--muted));
+  stroke-width: 1.1;
+  stroke-dasharray: 3 3;
+  opacity: 0.75;
+}

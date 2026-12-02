@@ -275,6 +275,46 @@
     <p>한번 고른 부분공간을 그대로 두고 새 문서 {{m|comparison|pairs}}쌍으로 시험했다. 조건마다 {{m|comparison|per_condition}}쌍이다. 같은 9층 mixer 출력 변화를 각 부분공간에 투영한 뒤 똑같은 MLP transform 여섯 개를 거치게 했다. 분모는 mixer 출력 변화 전체가 그 경로를 지날 때의 평균 줄바꿈 마진 변화다.</p>
     <p>순위를 매길 때 쓴 텍스트 쌍에서 이 과제의 mixer 변화량을 중심화하지 않고 주성분을 구했다. 여기서 스칼라 sparse autoencoder(SAE)의 방향은 활성값 하나를 갖는 단일 특성의 디코더 벡터다. 변화량의 제곱을 얼마나 포착하는지에 따라 방향을 하나씩 골라 모두 네 개를 얻었다. 이 과제 없이 학습한 state dictionary에서는 네 방향이 한 group에 함께 들어 있다. <a href="https://github.com/mconcat/statescope/blob/main/docs/l9-state-subspaces.csv">측정값과 신뢰구간</a></p>
     {{table|subspaces}}
+<!--if s5-->
+    <h3 id="dynamic-crossing">시퀀스 mixer를 연산자로 분해하면 줄 폭에 따라 이동하는 gate 교차점이 드러난다</h3>
+    <p>앞서 본 경로에서 12층과 13층 MLP의 줄 끝 판독기는 재현 비율이 작은 반면, 실제 줄바꿈 결정은 9층, 12층, 21층의 GatedDeltaNet 시퀀스 mixer를 따라 이뤄진다. GatedDeltaNet과 Qwen3.5의 전체 attention은 모두 출력 투영 직전에 곱셈 형태의 출력 gate를 거치므로, 선형 변환의 희소 혼합(MOLT, 랭크 {{m|s5|linecount|molt_rank}} 연산자 {{m|s5|linecount|molt_ops}}개 중 토큰마다 상위 {{m|s5|linecount|molt_active}}개 활성)을 시퀀스 mixer에도 그대로 적용해 두 대역 부분공간 인식 sparse autoencoder(SASA, {{m|s5|linecount|chart_dim}}개 방향을 묶은 빠른 group {{m|s5|linecount|fast_groups}}개와 {{m|s5|linecount|slow_window}}토큰 창으로 평활화한 느린 group {{m|s5|linecount|slow_groups}}개)와 직접 결합할 수 있다.</p>
+    <p>폭 40, 60, 80, 100글자로 줄바꿈한 별도 평가 문서 {{m|s5|linecount|docs_eval}}개에서 8층 MLP 연산자 {{m|s5|linecount|l8_op}}는 줄의 첫 토큰에서 {{m|s5|linecount|l8_first}}의 비율로 켜지고 줄 중간에서는 {{m|s5|linecount|l8_mid}}로 낮아진다. <code>resid_mid.9</code>에서는 SASA group {{m|s5|linecount|l9_chart}} ({{m|s5|linecount|chart_dim}}개 방향)이 순수한 글자 수 c를 교차 검증 R² {{m|s5|linecount|l9_r2_c}}로 추적해 {{m|s5|linecount|model_dim}}차원 전체 상한 ({{m|s5|linecount|l9_ceil_c}})에 도달하면서도 줄바꿈 폭에 따른 분산은 거의 담지 않는다 (R² {{m|s5|linecount|l9_r2_w}}). 9층 GatedDeltaNet mixer를 MOLT로 분해하면 mixer 전체 재현 비율의 {{m|s5|linecount|l9_molt_share}}를 복원한다 (상위 희소 연산자 {{m|s5|linecount|l9_top4_count}}개, 합산 랭크 {{m|s5|linecount|l9_top4_rank}}만으로 {{m|s5|linecount|l9_top4_share}}).</p>
+    <p>12층 헤드 13이 폭과 글자 수를 결합한 직후인 <code>resid_mid.12</code>에서는 SASA group {{m|s5|linecount|l12_chart}}이 {{m|s5|linecount|chart_dim}}차원 frame 안에서 글자 수 c의 기울기와 줄 폭 W의 기울기를 정반대로 정렬해 (코사인 {{m|s5|linecount|l12_cos_cw}}), 부호 있는 남은 거리 c − W를 교차 검증 R² {{m|s5|linecount|l12_r2_cmw}}로 예측한다. 차순위인 group {{m|s5|linecount|l12_runner_chart}} ({{m|s5|linecount|l12_runner_r2}})의 {{m|s5|linecount|l12_ratio}}배다. 12층과 21층의 GatedDeltaNet mixer 안에서는 줄 유지를 맡는 억제 연산자 (12층 연산자 {{m|s5|linecount|l12_op_supp}}, 21층 연산자 {{m|s5|linecount|l21_op_supp}})가 내려가고 줄바꿈 촉발 연산자 (12층 연산자 {{m|s5|linecount|l12_op_trig}}, 21층 연산자 {{m|s5|linecount|l21_op_trig}}와 {{m|s5|linecount|l21_op_aux}})가 올라오며 교차한다. 줄 폭이 40에서 60, 80, 100글자로 넓어지면 이 gate 교차점도 모델의 {{m|s5|linecount|level}} logit 교차점 ({{m|s5|linecount|cross_40}}, {{m|s5|linecount|cross_60}}, {{m|s5|linecount|cross_80}}, {{m|s5|linecount|cross_100}}글자)과 나란히 오른쪽으로 이동한다. 21층 연산자 {{m|s5|linecount|l21_op_trig}}의 gate는 폭 40의 {{m|s5|linecount|c34}}글자에서 {{m|s5|linecount|l21_w40_c34}}, 폭 60의 {{m|s5|linecount|c50}}글자에서 {{m|s5|linecount|l21_w60_c50}}, 폭 80의 {{m|s5|linecount|c74}}글자에서 {{m|s5|linecount|l21_w80_c74}}, 폭 100의 {{m|s5|linecount|c90}}글자에서 {{m|s5|linecount|l21_w100_c90}}에 이른다. 폭 100으로 고정한 텍스트에서 12층 group {{m|s5|linecount|l12_chart}}의 {{m|s5|linecount|chart_dim}}개 좌표만 폭 40 방향으로 옮기면 (편집 노름 {{m|s5|linecount|edit_norm}}) {{m|s5|linecount|c44}}글자에서의 줄바꿈 마진이 <strong>{{m|s5|linecount|c44_delta_2x}} logit</strong>만큼 올라간다 ({{m|s5|linecount|c44_clean}}에서 {{m|s5|linecount|c44_2x}}로 이동, 같은 노름의 무작위 {{m|s5|linecount|chart_dim}}방향 대조에서는 {{m|s5|linecount|c44_rand_2x}}).</p>
+    <figure class="needs-js" id="fig-s5-linecount" data-aria-gates="글자 수에 따른 시퀀스 mixer 연산자의 gate 활성값. 줄 유지 억제 연산자와 줄바꿈 촉발 연산자의 교차점이 줄바꿈 폭에 맞춰 오른쪽으로 이동한다." data-aria-steer="폭 100 텍스트에서 12층 SASA group 3731의 여섯 좌표만 폭 40 방향으로 편집했을 때의 평균 줄바꿈 마진." data-axis-x="줄에 들어간 글자 수" data-axis-y-gates="연산자 평균 gate" data-axis-y-steer="평균 줄바꿈 마진(logit)" data-readout-width="줄바꿈 폭" data-readout-cross="모델 교차점" data-readout-trig="줄 끝 촉발 gate" data-readout-supp="줄 끝 억제 gate" data-readout-steer="group 3731 편집 변화 (글자 수 44)" data-tip-width="폭" data-tip-count="글자 수" data-tip-gate="평균 gate" data-tip-margin="마진" data-label-clean="원본 실행 (폭 100)" data-label-1x="group 3731 편집 ({{m|s5|polymorphic|dose_1x}})" data-label-2x="group 3731 편집 ({{m|s5|polymorphic|dose_2x}})" data-label-rand="무작위 6방향 대조 ({{m|s5|polymorphic|dose_2x}})">
+      <div class="figure-head">
+        <div class="controls">
+          <div class="control"><span class="label" id="s5lc-width-label">줄바꿈 폭</span><div class="seg code" role="group" aria-labelledby="s5lc-width-label" id="s5lc-width"><button type="button" data-value="40" aria-pressed="false">40</button><button type="button" data-value="60" aria-pressed="false">60</button><button type="button" data-value="80" aria-pressed="true">80</button><button type="button" data-value="100" aria-pressed="false">100</button></div></div>
+          <div class="control"><span class="label" id="s5lc-stage-label">mixer 사전</span><div class="seg" role="group" aria-labelledby="s5lc-stage-label" id="s5lc-stage"><button type="button" data-value="l21" aria-pressed="true">21층 GatedDeltaNet</button><button type="button" data-value="l12" aria-pressed="false">12층 GatedDeltaNet</button></div></div>
+        </div>
+      </div>
+      <div class="layer-readout" id="s5lc-readout" aria-live="polite"></div>
+      <div class="split even">
+        <div class="panel">
+          <h4>줄 폭에 따라 이동하는 mixer gate 교차점</h4>
+          <ul class="keys" aria-hidden="true">
+            <li class="c-c"><svg width="26" height="12"><path d="M1 6H25" class="series s-unit"/></svg>줄바꿈 촉발 (994 또는 375)</li>
+            <li class="c-b"><svg width="26" height="12"><path d="M1 6H25" class="series s-unit"/></svg>줄 유지 억제 (418 또는 412)</li>
+            <li><svg width="26" height="12"><path d="M1 6H25" class="series s-r recorded"/></svg>보조 촉발 (1499)</li>
+          </ul>
+          <div class="plot" id="s5lc-gates-plot"></div>
+        </div>
+        <div class="panel">
+          <h4>단일 group 폭 편집 (group 3731, 6개 방향)</h4>
+          <ul class="keys" aria-hidden="true">
+            <li><svg width="26" height="12"><path d="M1 6H25" class="series s-n"/></svg>원본 실행 (폭 100)</li>
+            <li class="c-b"><svg width="26" height="12"><path d="M1 6H25" class="series s-unit"/></svg>group 3731 편집 ({{m|s5|polymorphic|dose_1x}})</li>
+            <li class="c-c"><svg width="26" height="12"><path d="M1 6H25" class="series s-unit"/></svg>group 3731 편집 ({{m|s5|polymorphic|dose_2x}})</li>
+            <li><svg width="26" height="12"><path d="M1 6H25" class="series s-r recorded"/></svg>무작위 6방향 대조 ({{m|s5|polymorphic|dose_2x}})</li>
+          </ul>
+          <div class="plot" id="s5lc-steer-plot"></div>
+        </div>
+      </div>
+      <figcaption><b>그림 {{fig|s5-linecount}}.</b> 왼쪽: 글자 수에 따른 GatedDeltaNet MOLT 연산자의 평균 gate 활성값이다. 옅은 곡선은 나머지 세 폭에서의 촉발 곡선이고, 세로 파선은 모델의 {{m|s5|linecount|level}} logit 교차점, 세로 점선은 줄바꿈 폭이다. 오른쪽: 폭 100 텍스트에서 12층 SASA group {{m|s5|linecount|l12_chart}}의 {{m|s5|linecount|chart_dim}}개 좌표만 폭 40 방향으로 편집한 결과다 (글자 수 {{m|s5|linecount|c44}}에서 {{m|s5|polymorphic|dose_1x}}는 {{m|s5|linecount|c44_1x}}, {{m|s5|polymorphic|dose_2x}}는 {{m|s5|linecount|c44_2x}}). <a href="../data/s5-circuits.json">회로 추적 측정값</a></figcaption>
+    </figure>
+    <details class="more"><summary>9층과 12층의 교차 검증 R² 및 기울기 코사인 표</summary>
+{{table|s5_linecount}}
+    </details>
+<!--endif s5-->
     <h3 id="reproduce">글자 수 실험 재현하기</h3>
     <p><a href="#use">판독 도구를 설치한 뒤</a> 0.8B 배포본을 내려받고 파일을 확인한다. 첫 번째 실험은 8층과 9층을 지나는 경로를 다시 측정한다. RTX 5090 한 장에서 모델을 불러오는 시간까지 합쳐도 2분이 채 걸리지 않는다.</p>
     <div class="codeblock"><span class="lang">sh</span><pre><code>hf download mconcat/statescope-qwen3.5-0.8b --local-dir &lt;folder&gt;
@@ -538,6 +578,49 @@ python demo/line_count.py --release &lt;folder&gt; --device cuda:0 --out &lt;fol
   </div>
 </section>
 
+<!--if s5-->
+<section class="band" aria-labelledby="polymorphic-operators">
+  <div class="wrap study">
+    <h2 id="polymorphic-operators">하나의 attention 연산자 쌍이 여러 원형 다양체에서 다음 원소와 이전 원소를 계산한다</h2>
+    <p class="lead">언어 모델은 달의 이름, 요일, 계절, 숫자마다 다음 원소를 구하는 회로를 따로 학습할까, 아니면 순서가 있는 다양체 전반에 걸친 범용 전이 연산자를 공유할까? Qwen3.5-0.8B의 {{m|s5|polymorphic|layer_08b}}층에서 출력 gate가 결합된 전체 attention 하위 층을 분해해 보면 (랭크 {{m|s5|linecount|molt_rank}} 연산자 {{m|s5|linecount|molt_ops}}개 중 상위 {{m|s5|linecount|molt_active}}개 활성), 순환군 크기가 서로 다른 여러 영역에서 다음 원소 ({{m|s5|polymorphic|dir_plus}})를 맡는 연산자 {{m|s5|polymorphic|op_next}}와 이전 원소 ({{m|s5|polymorphic|dir_minus}})를 맡는 연산자 {{m|s5|polymorphic|op_prev}}로 이루어진 길항 연산자 {{m|s5|polymorphic|n_pair_ops}}개가 공통으로 작동한다.</p>
+    <p>원소 토큰에서 SASA는 {{m|s5|polymorphic|months_n}}개의 달 이름을 {{m|s5|linecount|chart_dim}}차원 group {{m|s5|polymorphic|months_g0}} 안의 원으로 나타내고 (주 평면이 달 이름 간 분산의 {{m|s5|polymorphic|months_plane}}를 포착), {{m|s5|polymorphic|weekdays_n}}개의 요일은 group {{m|s5|polymorphic|weekdays_g0}} 안의 원으로 나타낸다 (주 평면 비율 {{m|s5|polymorphic|weekdays_plane}}). 예측 위치에서는 희소 연산자가 쓴 변화량이 달 이름의 경우 변화량 group {{m|s5|polymorphic|months_h0}}와 {{m|s5|polymorphic|months_h1}}, 요일의 경우 {{m|s5|polymorphic|weekdays_h0}}와 {{m|s5|polymorphic|weekdays_h1}}에 놓인다. 한 단계의 각도가 {{m|s5|polymorphic|months_step}}인 {{m|s5|polymorphic|months_n}}개월 순환과 {{m|s5|polymorphic|weekdays_step}}인 {{m|s5|polymorphic|weekdays_n}}일 순환은 간격이 서로 다르지만 똑같은 두 연산자가 전이를 맡는다. 연산자 {{m|s5|polymorphic|op_next}}는 다음 원소를 묻는 프롬프트에서 열려 (달 이름에서 gate {{m|s5|polymorphic|months_pi414}}, 요일에서 {{m|s5|polymorphic|weekdays_pi414}}) 평가용 템플릿에서 측정한 순방향 대 역방향 인과 변화의 {{m|s5|polymorphic|months_share_414}}와 {{m|s5|polymorphic|weekdays_share_414}}를 전달한다. 반대로 연산자 {{m|s5|polymorphic|op_prev}}는 이전 원소를 묻는 프롬프트에서 열려 (gate {{m|s5|polymorphic|months_pi1368}}와 {{m|s5|polymorphic|weekdays_pi1368}}) 역방향 변화의 {{m|s5|polymorphic|months_share_1368}}와 {{m|s5|polymorphic|weekdays_share_1368}}를 전달한다. {{m|s5|linecount|molt_ops}}개 가운데 연산자 {{m|s5|polymorphic|op_next}}와 {{m|s5|polymorphic|op_prev}}만 맞바꿔도 이전 원소 프롬프트가 다음 원소 예측으로 뒤집혀, logit 위상이 달 이름에서 {{m|s5|polymorphic|months_swap_deg}} (1순위 {{m|s5|polymorphic|dir_plus}} 정확도 {{m|s5|polymorphic|months_swap_acc}}), 요일에서 {{m|s5|polymorphic|weekdays_swap_deg}} ({{m|s5|polymorphic|weekdays_swap_acc}})만큼 회전한다.</p>
+    <p>선형 연산자 하나가 어떻게 한 고리에서는 {{m|s5|polymorphic|months_step}}, 다른 고리에서는 {{m|s5|polymorphic|weekdays_step}}만큼 원소를 옮길 수 있을까? attention 하위 층이 원래 위치를 전달하는 반지름 방향 성분과 비교하면, 연산자 {{m|s5|polymorphic|op_next}}가 쓰는 벡터는 원의 접선 방향에 거의 직교한다 (달 이름에서 코사인 {{m|s5|polymorphic|months_cos_m0}}, 요일에서 {{m|s5|polymorphic|weekdays_cos_m0}}). 반지름 상태에 배수 α를 곱한 접선 벡터를 더하면 두 노름 비율의 아크탄젠트만큼 위상이 회전하므로 (단위 배수에서 달 이름 {{m|s5|polymorphic|months_atan}}, 요일 {{m|s5|polymorphic|weekdays_atan}}), 고리의 원소 수와 관계없이 모든 꼭짓점을 바로 다음 ({{m|s5|polymorphic|dir_plus}}) 원소의 판독 영역으로 밀어 넣으면서 배수가 커져도 {{m|s5|polymorphic|asymptote_deg}} 아래에서 포화된다 ({{m|s5|polymorphic|dose_min}}~{{m|s5|polymorphic|dose_max}} 구간에서 달 이름은 {{m|s5|polymorphic|months_deg_m4}}~{{m|s5|polymorphic|months_deg_p6}}, 요일은 {{m|s5|polymorphic|weekdays_deg_m4}}~{{m|s5|polymorphic|weekdays_deg_p6}}).</p>
+    <figure class="needs-js" id="fig-polymorphic" data-aria-circle="19층의 원형 상태 평면과 각 순환 원소에서 연산자 414 ({{m|s5|polymorphic|dir_plus}}) 및 연산자 1368 ({{m|s5|polymorphic|dir_minus}})이 만드는 접선 변위 화살표." data-aria-dose="{{m|s5|polymorphic|dose_min}}에서 {{m|s5|polymorphic|dose_max}}까지 접선 연산자 배수에 따른 실측 logit 위상 회전 곡선과 {{m|s5|polymorphic|asymptote_pm}} 접선 점근선." data-axis-circle-x="group 내 첫째 주성분" data-axis-circle-y="group 내 둘째 주성분" data-axis-dose-x="접선 연산자 배수" data-axis-dose-y="logit 위상 이동 (°)" data-readout-group="입력 group" data-readout-plane="주 평면 분산 비율" data-readout-cos="반지름·접선 코사인" data-readout-swap="연산자 2개 교체 이동" data-readout-acc="개입 후 1순위 ({{m|s5|polymorphic|dir_plus}})" data-tip-dose="배수" data-tip-phase="위상 이동" data-tip-plus1="{{m|s5|polymorphic|dir_plus}} 정확도" data-tip-minus1="{{m|s5|polymorphic|dir_minus}} 정확도" data-tip-write414="연산자 414 쓰기 노름" data-tip-write1368="연산자 1368 쓰기 노름">
+      <div class="figure-head">
+        <div class="controls">
+          <div class="control"><span class="label" id="poly-domain-label">순환군</span><div class="seg" role="group" aria-labelledby="poly-domain-label" id="poly-domain"><button type="button" data-value="months" aria-pressed="true">월 (12)</button><button type="button" data-value="weekdays" aria-pressed="false">요일 (7)</button></div></div>
+          <div class="control"><span class="label" id="poly-op-label">접선 벡터</span><div class="seg" role="group" aria-labelledby="poly-op-label" id="poly-op"><button type="button" data-value="both" aria-pressed="true">모두 보기</button><button type="button" data-value="414" aria-pressed="false">연산자 414 ({{m|s5|polymorphic|dir_plus}})</button><button type="button" data-value="1368" aria-pressed="false">연산자 1368 ({{m|s5|polymorphic|dir_minus}})</button></div></div>
+        </div>
+      </div>
+      <div class="layer-readout" id="poly-readout" aria-live="polite"></div>
+      <div class="split even">
+        <div class="panel">
+          <h4>원형 상태 frame과 접선 방향 쓰기</h4>
+          <ul class="keys" aria-hidden="true">
+            <li class="c-c"><svg width="26" height="12"><path d="M1 6H25" class="series s-unit"/></svg>연산자 414 ({{m|s5|polymorphic|dir_plus}} 접선)</li>
+            <li class="c-b"><svg width="26" height="12"><path d="M1 6H25" class="series s-unit"/></svg>연산자 1368 ({{m|s5|polymorphic|dir_minus}} 접선)</li>
+          </ul>
+          <div class="plot" id="poly-circle-plot"></div>
+        </div>
+        <div class="panel">
+          <h4>접선 배수 곡선과 {{m|s5|polymorphic|asymptote_pm}} 포화</h4>
+          <ul class="keys" aria-hidden="true">
+            <li class="c-c"><svg width="26" height="12"><path d="M1 6H25" class="series s-unit"/></svg>실측 logit 위상</li>
+            <li><svg width="26" height="12"><path d="M1 6H25" class="level-instructed"/></svg>{{m|s5|polymorphic|asymptote_pm}} 접선 한계</li>
+          </ul>
+          <div class="plot" id="poly-dose-plot"></div>
+        </div>
+      </div>
+      <figcaption><b>그림 {{fig|polymorphic}}.</b> 왼쪽: {{m|s5|polymorphic|layer_08b}}층 group {{m|s5|polymorphic|months_g0}} (월) 또는 group {{m|s5|polymorphic|weekdays_g0}} (요일)의 주 평면에 나타난 원소 토큰 평균 상태와 순방향 ({{m|s5|polymorphic|dir_plus}}, 연산자 {{m|s5|polymorphic|op_next}}) 및 역방향 ({{m|s5|polymorphic|dir_minus}}, 연산자 {{m|s5|polymorphic|op_prev}}) 접선 벡터다. 오른쪽: 접선 연산자에 {{m|s5|polymorphic|dose_min}}~{{m|s5|polymorphic|dose_max}} 배수를 적용할 때의 logit 위상 회전이다. 가로 점선은 {{m|s5|polymorphic|step_pm1}} 격자 단계이고 가로 파선은 {{m|s5|polymorphic|asymptote_pm}}다. <a href="../data/s5-circuits.json">다형성 연산자 측정값</a></figcaption>
+    </figure>
+    <p>사전을 다시 학습하거나 유닛을 새로 고르지 않고 연산자 {{m|s5|polymorphic|op_next}}를 고정 ({{m|s5|polymorphic|clamp_dose}})하기만 해도 다른 순서 집합에서 곧바로 {{m|s5|polymorphic|dir_plus}} 전이가 일어난다. 계절 {{m|s5|polymorphic|seasons_n}}개 (<code>Spring</code> → <code>Summer</code>, <code>Summer</code> → <code>Autumn</code>, <code>Autumn</code> → <code>Winter</code>)에서는 {{m|s5|polymorphic|dir_plus}} 정확도가 {{m|s5|polymorphic|seasons_base}}에서 {{m|s5|polymorphic|seasons_steered}}로 오르고 ({{m|s5|polymorphic|seasons_shift}} logit), 서수 단어 (<code>second</code> → <code>third</code>부터 <code>sixth</code> → <code>seventh</code>까지)에서는 {{m|s5|polymorphic|ord_base}}에서 {{m|s5|polymorphic|ord_steered}}로 오르며 ({{m|s5|polymorphic|ord_shift}} logit), 이전 원소를 묻는 기수 단어 프롬프트에서도 {{m|s5|polymorphic|num_base}}에서 {{m|s5|polymorphic|num_steered}}로 오른다 ({{m|s5|polymorphic|num_shift}} logit, 연산자 {{m|s5|polymorphic|op_next}}와 {{m|s5|polymorphic|op_prev}}만 교체해도 {{m|s5|linecount|molt_ops}}개 전체 변화의 {{m|s5|polymorphic|num_2op_share}}를 재현). 꼭짓점이 {{m|s5|polymorphic|ngon_5}}, {{m|s5|polymorphic|ngon_8}}, {{m|s5|polymorphic|ngon_10}}, {{m|s5|polymorphic|ngon_16}}개인 합성 원형 고리를 주입해도 {{m|s5|polymorphic|ngon_dose}}에서 연산자 {{m|s5|polymorphic|op_next}}와 {{m|s5|polymorphic|op_prev}} 사이에 {{m|s5|polymorphic|ngon_swing_low}}~{{m|s5|polymorphic|ngon_swing_high}}의 일정한 각도 진폭이 나타난다. Qwen3.5-4B의 전체 {{b4.layers}}개 층에서도 같은 상대 깊이에 상동 회로가 보존된다. {{m|s5|polymorphic|b4_l9}}층 GatedDeltaNet이 입력 원을 형성하고 (하나씩 뺀 교차 검증 R² {{m|s5|polymorphic|b4_l9_r2}}), {{m|s5|polymorphic|b4_l23}}층 전체 attention이 희소 연산자 회전을 수행하며 (상위 {{m|s5|linecount|l9_top4_count}}개 인과 비율 {{m|s5|polymorphic|b4_l23_top4}}, 단일 입력·변화량 group 쌍 경유 비율 {{m|s5|polymorphic|b4_l23_gh}}), {{m|s5|polymorphic|b4_l26}}층 GatedDeltaNet이 회전된 변화량 원을 증폭한다 (R² {{m|s5|polymorphic|b4_l26_r2}}).</p>
+    <details class="more"><summary>달력 순환군, 미학습 순서 집합, 합성 원형 고리에서 공통 연산자 414와 1368의 전이 표</summary>
+{{table|polymorphic}}
+    </details>
+  </div>
+</section>
+<!--endif s5-->
+
 <!--if geom-->
 <section class="band tint" aria-labelledby="other-examples">
   <div class="wrap">
@@ -674,7 +757,7 @@ python demo/line_count.py --release &lt;folder&gt; --device cuda:0 --out &lt;fol
 
 
     <p class="aside-note">Dalili와 Mahdavi는 <a href="https://arxiv.org/abs/2606.06333">「Subspace-Aware Sparse Autoencoders for Effective Mechanistic Interpretability」</a>에서 부분공간을 고려한 sparse autoencoder(SASA)를 제안했다. 점수가 가장 높은 group s개를 남기고 핵 노름에 벌점을 줘 유효 랭크를 조절한다. 이 글에서 쓰는 state dictionary는 처음부터 group마다 방향을 네 개씩 두도록 설계했다. 한 층의 MLP 앞뒤에서 같은 사전을 쓰되 정규화는 지점마다 따로 한다.</p>
-    <p class="aside-note">순환 메모리를 직접 시험할 수 있도록 모델 자체의 헤드에서 mixer를 읽었다. <!--if trace-->순환 메모리를 갖춘 transcoder를 GatedDeltaNet 18개 층에서 학습했다. 이 transcoder는 8층 MLP 출력을 교체했을 때 글자 수를 세는 헤드가 보인 반응의 {{transcoder.mlp}}퍼센트, residual stream 전체를 교체했을 때는 {{transcoder.residual}}퍼센트를 재현했다.<!--endif trace--></p>
+    <p class="aside-note">순환 메모리를 직접 시험할 수 있도록 모델 자체의 헤드에서 mixer를 읽었다. <!--if trace-->순환 메모리를 갖춘 transcoder를 GatedDeltaNet 18개 층에서 학습했다. 이 transcoder는 8층 MLP 출력을 교체했을 때 글자 수를 세는 헤드가 보인 반응의 {{transcoder.mlp}}퍼센트, residual stream 전체를 교체했을 때는 {{transcoder.residual}}퍼센트를 재현했다.<!--endif trace--><!--if s5--> GatedDeltaNet과 Qwen3.5의 전체 attention은 모두 출력 투영 직전에 곱셈 형태의 출력 gate를 거치므로, 출력 gate를 결합한 MOLT를 쓰면 순환 상태 전이를 따로 근사하지 않고도 mixer 자체를 희소 연산자로 직접 분해하여 두 대역 SASA 상태 frame과 연결할 수 있다.<!--endif s5--></p>
   </div>
 </section>
 

@@ -85,3 +85,11 @@ if (document.getElementById("fig-aba")) {
     .then(([module, geom]) => module.initGeom(geom))
     .catch((error) => console.error(error));
 }
+if (document.getElementById("fig-s5-linecount") || document.getElementById("fig-polymorphic")) {
+  Promise.all([import("./s5-circuits.js"), load("s5-circuits.json")])
+    .then(([module, s5]) => {
+      module.initS5Linecount(s5.linecount);
+      module.initPolymorphic(s5.polymorphic);
+    })
+    .catch((error) => console.error(error));
+}

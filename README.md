@@ -60,6 +60,7 @@ Optional parts, each left out of the page when its option is not given:
   compares dose 0 with the clean run and dose 1 with the demonstration's swap, string for string.
 - `--count-curve`: the two count figures (`data/count-curve.json`, `data/count-readout.json`), from runs of two scripts that use
   the published reader and weights.
+- `tools/s5_data.py` builds `data/s5-circuits.json` (rendered by `assets/js/s5-circuits.js`) for the dynamic sequence-mixer crossing and width-steering figures and the polymorphic cyclic attention operator section.
 
 To refresh the social preview after building the page, run `python -B tools/build_card.py` with Playwright Chromium installed. The card shows the single overview figure, using the same projection before and after the layer-12 write.
 
