@@ -1,0 +1,454 @@
+<!doctype html>
+<html lang="ko" class="no-js">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>StateScope: 하이브리드 언어 모델의 기하학적 서킷 트레이싱을 위한 결합 부분공간 차트와 희소 연산자</title>
+<meta name="description" content="StateScope는 GatedDeltaNet과 어텐션이 결합된 하이브리드 언어 모델의 다차원 잔차 다양체와 곱셈 게이트 시퀀스 믹서를 부분공간 상태 차트와 랭크-6 희소 연산자로 분해합니다.">
+<link rel="canonical" href="https://statescope.ai/ko/">
+<link rel="alternate" hreflang="en" href="https://statescope.ai/">
+<link rel="alternate" hreflang="ko" href="https://statescope.ai/ko/">
+<meta property="og:type" content="article">
+<meta property="og:title" content="StateScope: 하이브리드 언어 모델의 기하학적 서킷 트레이싱을 위한 결합 부분공간 차트와 희소 연산자">
+<meta property="og:description" content="Qwen3.5-0.8B 및 Qwen3.5-4B의 GatedDeltaNet, 전체 어텐션, SwiGLU 하위 층 전반에 걸친 기하학적 서킷 트레이싱.">
+<meta property="og:url" content="https://statescope.ai/ko/">
+<meta property="og:image" content="https://statescope.ai/assets/og-card.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../assets/css/site.css">
+<script>document.documentElement.classList.remove("no-js");</script>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="topbar-inner">
+    <a class="brand" href="#top">StateScope</a>
+    <nav class="nav-links" aria-label="본문 목차">
+      <a href="#architecture">01 · 결합 아키텍처</a>
+      <a href="#line-counting">02 · 동적 줄바꿈 회로</a>
+      <a href="#polymorphic">03 · 다형성 원형 연산자</a>
+      <a href="#contextual">04 · 문맥 대역과 스택</a>
+      <a href="#scale-4b">05 · 4B 32층 심도 지도</a>
+      <a href="#neuron-benchmark">06 · 뉴런 기저 비교</a>
+    </nav>
+    <div class="top-actions">
+      <a class="pill-btn" href="../" hreflang="en">English</a>
+      <a class="pill-btn" href="../data/statescope.json">측정 데이터</a>
+      <a class="pill-btn" href="https://github.com/mconcat/statescope">GitHub</a>
+      <button type="button" class="pill-btn js-only" id="theme-toggle">다크 모드</button>
+    </div>
+  </div>
+</header>
+
+<main id="top">
+  <section class="hero">
+    <p class="eyebrow">하이브리드 언어 모델의 기하학적 메커니즘 해석</p>
+    <h1>결합 부분공간 상태 차트와 전 서브레이어 희소 연산자를 통한 하이브리드 언어 모델 서킷 트레이싱</h1>
+    <p class="hero-abstract">
+      최신 하이브리드 언어 모델은 선형 순환 시퀀스 믹서(<code>GatedDeltaNet</code>), 소프트맥스 전체 어텐션(<code>Full-Attention</code>), 그리고 게이트형 피드포워드 블록(<code>SwiGLU</code>)을 번갈아 쌓아 문맥을 처리합니다. 이러한 모델 내부에서 핵심 상태는 단일 좌표축이 아니라 원, 반평행 차이 평면, 중첩 스택처럼 회전된 다차원 잔차 다양체 위에 놓이며, 결정적인 상태 갱신 또한 MLP만이 아니라 시퀀스 믹서 내부에서 일어납니다. <strong>StateScope</strong>는 잔차 스트림을 분해하는 <strong>2-대역 부분공간 인식 희소 오토인코더(SASA)</strong>와 모든 믹서·MLP 하위 층을 분해하는 <strong>앵커 결합형 랭크-{{m|molt_rank}} 선형 변환 희소 혼합(MOLT)</strong>을 맞물려 학습함으로써, <code>Qwen3.5-0.8B</code>({{m|layers_08b}}개 층)와 <code>Qwen3.5-4B</code>({{m|layers_4b}}개 층) 전반에서 <code>상태 차트 → 희소 연산자 → 변화량 차트</code>로 닫히는 다층 인과 회로를 추적합니다.
+    </p>
+
+    <div class="stat-strip">
+      <div class="stat-card">
+        <span class="k">4B GatedDeltaNet 정확 리플레이 R²</span>
+        <span class="v">{{m|gdn_write_r2_median}}</span>
+        <span class="s">{{m|gdn_layers_4b}}개 층 중앙값 · 사멸 차트 {{m|dead_chart_pct}}</span>
+      </div>
+      <div class="stat-card">
+        <span class="k">동적 줄 폭 단일 차트 조향</span>
+        <span class="v">{{m|lc_c44_delta_2x}} logit</span>
+        <span class="s">12층 {{m|fast_dim}}차원 차트 #{{m|lc_l12_chart}} 편집 (기울기 코사인 {{m|lc_l12_cos_cw}})</span>
+      </div>
+      <div class="stat-card">
+        <span class="k">다형성 원형 수송 집중도</span>
+        <span class="v">{{m|l23_gh_share}}</span>
+        <span class="s">4B 23층 단일 (g → h) 차트 쌍 경유 인과 비율</span>
+      </div>
+      <div class="stat-card">
+        <span class="k">홀드아웃 부분 등거리 사상</span>
+        <span class="v">{{m|iso_real}} 대 {{m|iso_shuf}}</span>
+        <span class="s">소스 셔플 귀무가설 대비 {{m|iso_snr}} ({{m|iso_hetero_pct}} 이형 g ≠ h)</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- ====================================================================
+       SECTION 01: ARCHITECTURE
+       ==================================================================== -->
+  <section class="band" id="architecture" aria-labelledby="h-architecture">
+    <div class="wrap">
+      <div class="prose">
+        <span class="sec-num">01 · 결합 아키텍처</span>
+        <h2 id="h-architecture">왜 스칼라 특성과 MLP 전용 사전만으로는 하이브리드 회로를 볼 수 없는가 — 2-대역 SASA와 전 서브레이어 MOLT의 결합</h2>
+        <p>
+          기존의 스칼라 희소 오토인코더(SAE)는 잔차 벡터를 1차원 방향들의 합으로 쪼개고, 표준 트랜스코더(transcoder)는 피드포워드 MLP 하위 층만 대체합니다. 그러나 <code>Qwen3.5</code> 같은 하이브리드 모델에서는 이 접근이 두 지점에서 동시에 막힙니다. 첫째로 달력 위상이나 남은 줄 폭, 괄호 중첩 깊이 같은 내부 상태는 1차원 광선이 아니라 2~6차원의 회전된 부분공간을 이루며, 문단 전체에 걸친 느린 표류 성분 및 전역 RMSNorm 싱크와 뒤섞여 있습니다. 둘째로 문맥 정보를 실제로 누적하고 분기하는 핵심 연산은 MLP가 아니라 순환 <code>GatedDeltaNet</code> 믹서(<code>0.8B</code> {{m|layers_08b}}개 층 중 {{m|gdn_18_layers}}개 층, {{m|gdn_288_heads}}개 고유 상태 헤드의 반감기 중앙값 {{m|gdn_hl_p50}}토큰·상위 10% {{m|gdn_hl_p90}}토큰)와 소프트맥스 <code>Full-Attention</code> 하위 층에서 수행됩니다.
+        </p>
+        <p>
+          <strong>StateScope</strong>는 상태 사전과 연산자 사전을 함께 재설계해 두 병목을 동시에 해결합니다. 먼저 상태 측의 <strong>2-대역 SASA</strong>는 엄격한 과거 지수 이동 평균(α = 1/{{m|slow_window}}, 반감기 {{m|slow_halflife}}토큰)을 {{m|slow_charts}}개의 직교 {{m|slow_dim}}차원 <em>느린 차트</em>(토큰당 상위 {{m|slow_k}}개 활성)로 포착하고, 이를 걷어낸 국소 혁신분 <i>x<sub>t</sub></i> − <i>ŝ<sub>t</sub></i>를 {{m|fast_charts}}개의 직교 {{m|fast_dim}}차원 <em>빠른 차트</em>(상위 {{m|fast_k}}개 활성)로 잔차 추적(residual pursuit) 및 Stiefel 직교 정규화를 통해 분해합니다(희소 차트 보호 기법으로 <code>Qwen3.5-4B</code> {{m|layers_4b}}개 전 층 사멸 차트 {{m|dead_chart_pct}} 달성). 이어서 연산 측에서는 <code>SwiGLU</code>, <code>GatedDeltaNet</code>, <code>Qwen3.5 Full-Attention</code>이 모두 출력 투영 <i>W</i><sub>out</sub> 직전에 원소별 곱셈 출력 게이트를 거친다는 공통 구조를 활용합니다. <strong>앵커 결합형 {{m|molt_rank}}차원 MOLT</strong>는 이 쌍선형 구조를 그대로 살려 모든 하위 층을 {{m|molt_ops}}개의 랭크-{{m|molt_rank}} 연산자(토큰당 상위 {{m|molt_k}}개 활성, 평균 활성 랭크 {{m|all_mean_rank}}차원)로 분해하고, 실제 게이트를 거친 쓰기 출력을 변화량 차트에 직접 정박시킵니다.
+        </p>
+      </div>
+
+      <div class="eq-grid">
+        <div class="eq-card">
+          <h4>2-대역 잔차 추적 SASA 상태 사전</h4>
+          <div class="formula">s_t = EMA_{1/32}(x_{&lt;t}), &nbsp; x̂_t = Σ_{g∈Top4} Q_g^{(s)} z_g^{(s)} + Σ_{f∈Top12} Q_f^{(f)} z_f^{(f)}</div>
+          <p>직교 Stiefel 프레임(<i>Q<sub>g</sub></i><sup>⊤</sup><i>Q<sub>g</sub></i> = <i>I</i>)이 다문장 레지스터 표류와 토큰 단위 기하 좌표를 분리하며 전역 RMSNorm 싱크 허브를 제거합니다.</p>
+        </div>
+        <div class="eq-card">
+          <h4>전 서브레이어 곱셈 게이트 결합 MOLT 연산자 사전</h4>
+          <div class="formula">ŷ_sub = W_out [ g_live(x̃_t) ⊙ (M_0 x̃_t + Σ_{a∈Top24} π_a U_a V_a^\top x̃_t) ]</div>
+          <p>GatedDeltaNet의 <code>RMSNorm(o_rec) ⊙ SiLU(z)</code>, 전체 어텐션의 <code>o_hat ⊙ σ(g_q)</code>, SwiGLU의 <code>SiLU(W_gate x) ⊙ W_up x</code>를 단일 희소 연산자 틀로 통합합니다.</p>
+        </div>
+      </div>
+
+      <figure class="viz-card js-only" id="fig-arch">
+        <div class="viz-toolbar">
+          <div class="controls">
+            <div class="ctrl-group">
+              <span class="ctrl-label" id="arch-mode-lbl">하위 층 유형</span>
+              <div class="seg" role="group" aria-labelledby="arch-mode-lbl" id="arch-mode-seg">
+                <button type="button" data-value="gdn" aria-pressed="true">GatedDeltaNet</button>
+                <button type="button" data-value="attn" aria-pressed="false">전체 어텐션</button>
+                <button type="button" data-value="mlp" aria-pressed="false">SwiGLU MLP</button>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="readout-bar" id="arch-readout" aria-live="polite"></div>
+        <div class="viz-split">
+          <div class="viz-panel">
+            <h4>2-대역 상태 차트와 희소 연산자의 결합 흐름도</h4>
+            <div class="plot-host" id="arch-diagram-plot"></div>
+          </div>
+          <div class="viz-panel">
+            <h4>하위 층 집중도 측정치 및 GDN 고유 반감기 분포</h4>
+            <div class="plot-host" id="arch-metrics-plot"></div>
+          </div>
+        </div>
+        <figcaption><b>그림 1.</b> 왼쪽: 결합된 StateScope 한 층의 데이터 흐름도다. 하위 층을 전환하면 실제 곱셈 게이트 수식과 함께 <code>Qwen3.5-4B</code>에서 검증된 구조적 분업이 나타난다. <code>GatedDeltaNet</code>은 단일 차트 읽기 {{m|gdn_read_conc}} · 쓰기 {{m|gdn_write_conc}}로 1:1 레지스터 정밀 갱신을 수행하는 반면, <code>Full-Attention</code>은 여러 문맥 차트를 폭넓게 읽어({{m|attn_read_conc}}) 단일 변화량 차트로 모아 쓴다({{m|attn_write_conc}}). 오른쪽: 홀드아웃 충실도 막대와 <code>Qwen3.5-0.8B</code>의 {{m|gdn_288_heads}}개 <code>GatedDeltaNet</code> 헤드 고유 반감기 히스토그램이다.</figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <!-- ====================================================================
+       SECTION 02: DYNAMIC LINE COUNTING
+       ==================================================================== -->
+  <section class="band alt" id="line-counting" aria-labelledby="h-linecount">
+    <div class="wrap">
+      <div class="prose">
+        <span class="sec-num">02 · 대표 서킷 I — 종단간 동적 줄바꿈 회로</span>
+        <h2 id="h-linecount">반평행 차트 병합과 줄 폭에 따라 이동하는 시퀀스 믹서 게이트 교차점이 적응형 줄바꿈을 만든다</h2>
+        <p>
+          모델이 한 줄당 40, 60, 80, 100글자로 줄바꿈된 문서를 이어 쓸 때는 고정된 글자 수 임계치만으로는 개행 시점을 결정할 수 없습니다. 직전 개행 이후 현재 줄에 쌓인 글자 수 <i>c</i>와 앞선 문맥의 줄 길이에서 추론한 목표 폭 <i>W</i>를 각각 추적한 뒤, <i>c</i>가 <i>W</i>에 근접할 때 <code>\n</code> 확률을 높여야 합니다. 네 가지 폭으로 줄바꿈한 별도 평가 문서 {{m|lc_docs_eval}}개에서 결합 사전을 추적하면 MLP와 <code>GatedDeltaNet</code> 시퀀스 믹서를 가로지르는 4단계 회로가 선명하게 드러납니다.
+        </p>
+        <p>
+          먼저 줄이 바뀐 직후 첫 토큰에서는 8층 MLP 연산자 <code>#{{m|lc_l8_op}}</code>가 게이트 {{m|lc_l8_first}}로 강하게 켜졌다가 줄 중간에서는 {{m|lc_l8_mid}}로 내려가며 순환 카운터의 시작점을 초기화합니다. 이어서 9층 <code>GatedDeltaNet</code> 직후인 <code>resid_mid.9</code>에서는 빠른 SASA 차트 <code>#{{m|lc_l9_chart}}</code>({{m|fast_dim}}방향)가 순수 글자 수 <i>c</i>를 교차 검증 <i>R</i>² = {{m|lc_l9_r2_c}}로 추적해 {{m|dim_08b}}차원 전체 선형 상한({{m|lc_l9_ceil_c}})을 100% 달성하면서도, 목표 폭 <i>W</i>에 따른 분산은 거의 담지 않습니다(<i>R</i>²(<i>W</i>) = {{m|lc_l9_r2_w}}). 이때 9층 <code>GatedDeltaNet</code>을 MOLT로 분해하면 전체 믹서 인과 재현 비율의 {{m|lc_l9_molt_share}}(상위 4개 랭크-{{m|molt_rank}} 연산자만으로 {{m|lc_l9_top4_share}})가 그대로 복원됩니다.
+        </p>
+        <p>
+          결정적인 결합은 12층 순환 헤드 13이 과거 줄 폭과 현재 글자 수를 합친 직후인 <code>resid_mid.12</code>에서 일어납니다. 빠른 SASA 차트 <code>#{{m|lc_l12_chart}}</code>는 {{m|fast_dim}}차원 프레임 안에서 글자 수 기울기 ∇<sub><i>c</i></sub>와 줄 폭 기울기 ∇<sub><i>W</i></sub>를 정반대 방향인 <strong>반평행</strong>(cos(∇<sub><i>c</i></sub>, ∇<sub><i>W</i></sub>) = {{m|lc_l12_cos_cw}})으로 정렬해 부호 있는 남은 거리 <i>c</i> − <i>W</i>를 교차 검증 <i>R</i>² = {{m|lc_l12_r2_cmw}}로 부호화합니다(차순위 차트 <code>#{{m|lc_l12_runner_chart}}</code> {{m|lc_l12_runner_r2}}의 {{m|lc_l12_ratio}}). 하류의 12층·21층 <code>GatedDeltaNet</code> 연산자들이 차트 <code>#{{m|lc_l12_chart}}</code> 위에서 고정 임계치를 읽으면, 물리적 글자 수 축에서는 줄 유지 억제 연산자(12층 <code>#{{m|lc_l12_op_supp}}</code>, 21층 <code>#{{m|lc_l21_op_supp}}</code>)와 개행 촉발 연산자(12층 <code>#{{m|lc_l12_op_trig}}</code>, 21층 <code>#{{m|lc_l21_op_trig}}</code>·<code>#{{m|lc_l21_op_aux}}</code>)의 <strong>게이트 X-교차점이 모델의 −2 logit 교차점({{m|lc_cross_40}}, {{m|lc_cross_60}}, {{m|lc_cross_80}}, {{m|lc_cross_100}}글자)과 나란히 오른쪽으로 이동</strong>합니다. 실제로 21층 촉발 연산자 <code>#{{m|lc_l21_op_trig}}</code>의 게이트는 폭 40의 34글자에서 {{m|lc_l21_w40_c34}}, 폭 60의 50글자에서 {{m|lc_l21_w60_c50}}, 폭 80의 74글자에서 {{m|lc_l21_w80_c74}}, 폭 100의 90글자에서 {{m|lc_l21_w100_c90}}에 도달합니다. 폭 100 텍스트를 그대로 둔 채 <strong>오직 12층 차트 <code>#{{m|lc_l12_chart}}</code>의 {{m|fast_dim}}개 좌표만</strong> 폭 40 방향으로 옮기면(편집 노름 {{m|lc_edit_norm}}) 44글자 위치의 개행 마진이 {{m|lc_c44_clean}}에서 {{m|lc_c44_2x}}로 <strong>{{m|lc_c44_delta_2x}} logit</strong> 치솟습니다(동일 노름 무작위 {{m|fast_dim}}방향 대조 {{m|lc_c44_rand_2x}}).
+        </p>
+      </div>
+
+      <figure class="viz-card js-only" id="fig-linecount">
+        <div class="viz-toolbar">
+          <div class="controls">
+            <div class="ctrl-group">
+              <span class="ctrl-label" id="lc-w-lbl">줄바꿈 폭 W</span>
+              <div class="seg mono" role="group" aria-labelledby="lc-w-lbl" id="lc-width-seg">
+                <button type="button" data-value="40" aria-pressed="false">40</button>
+                <button type="button" data-value="60" aria-pressed="false">60</button>
+                <button type="button" data-value="80" aria-pressed="true">80</button>
+                <button type="button" data-value="100" aria-pressed="false">100</button>
+              </div>
+            </div>
+            <div class="ctrl-group">
+              <span class="ctrl-label" id="lc-s-lbl">시퀀스 믹서</span>
+              <div class="seg" role="group" aria-labelledby="lc-s-lbl" id="lc-stage-seg">
+                <button type="button" data-value="l21" aria-pressed="true">21층 GatedDeltaNet</button>
+                <button type="button" data-value="l12" aria-pressed="false">12층 GatedDeltaNet</button>
+              </div>
+            </div>
+            <div class="ctrl-group">
+              <span class="ctrl-label" id="lc-r-lbl">오른쪽 패널</span>
+              <div class="seg" role="group" aria-labelledby="lc-r-lbl" id="lc-right-seg">
+                <button type="button" data-value="steer" aria-pressed="true">차트 #3731 6차원 폭 조향</button>
+                <button type="button" data-value="margins" aria-pressed="false">폭별 모델 마진 곡선</button>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="readout-bar" id="lc-readout" aria-live="polite"></div>
+        <div class="viz-split">
+          <div class="viz-panel">
+            <h4>줄 폭에 따라 우측으로 이동하는 믹서 게이트 교차점</h4>
+            <ul class="legend" aria-hidden="true">
+              <li><span class="swatch" style="background:var(--c-amber)"></span>개행 촉발 (#994 또는 #375)</li>
+              <li><span class="swatch" style="background:var(--c-plum)"></span>줄 유지 억제 (#418 또는 #412)</li>
+              <li><span class="swatch dash"></span>보조 촉발 (#1499)</li>
+            </ul>
+            <div class="plot-host" id="lc-gates-plot"></div>
+          </div>
+          <div class="viz-panel">
+            <h4>단일 차트(#3731, 6방향) 인과 폭 편집 및 마진 곡선</h4>
+            <ul class="legend" aria-hidden="true">
+              <li><span class="swatch" style="background:var(--c-primary)"></span>원본 실행 (폭 100)</li>
+              <li><span class="swatch" style="background:var(--c-plum)"></span>차트 #3731 편집 (1×)</li>
+              <li><span class="swatch" style="background:var(--c-amber)"></span>차트 #3731 편집 (2×)</li>
+              <li><span class="swatch dash"></span>무작위 6방향 대조 (2×)</li>
+            </ul>
+            <div class="plot-host" id="lc-right-plot"></div>
+          </div>
+        </div>
+        <figcaption><b>그림 2.</b> 왼쪽: 글자 수 <i>c</i>에 따른 <code>GatedDeltaNet</code> MOLT 연산자의 평균 게이트 활성값이다. 옅은 회색 곡선은 나머지 세 폭에서의 촉발 궤적이며, 세로 파선은 모델의 −2 logit 교차점, 세로 점선은 목표 줄 폭 <i>W</i>다. 오른쪽: 폭 100 텍스트에서 12층 SASA 차트 <code>#{{m|lc_l12_chart}}</code>의 {{m|fast_dim}}개 좌표만 폭 40 쪽으로 옮겼을 때 44글자 위치 개행 마진이 {{m|lc_c44_delta_2x}} logit 상승한다(우측 버튼으로 네 가지 폭의 원본 마진 곡선도 전환해 볼 수 있다).</figcaption>
+      </figure>
+
+      <details class="data-fold">
+        <summary>9층과 12층 부분공간별 교차 검증 R² 및 기울기 코사인 정량 표 보기</summary>
+        {{table|linecount}}
+      </details>
+    </div>
+  </section>
+
+  <!-- ====================================================================
+       SECTION 03: POLYMORPHIC CYCLIC OPERATORS
+       ==================================================================== -->
+  <section class="band" id="polymorphic" aria-labelledby="h-polymorphic">
+    <div class="wrap">
+      <div class="prose">
+        <span class="sec-num">03 · 대표 서킷 II — 범용 다형성 원형 연산자</span>
+        <h2 id="h-polymorphic">단 하나의 길항 어텐션 연산자 쌍이 원소 수가 다른 여러 원형 다양체에서 다음 원소와 이전 원소를 계산한다</h2>
+        <p>
+          언어 모델은 달 이름, 요일, 계절, 서수마다 다음 원소를 찾는 회로를 제각각 외울까요, 아니면 순서가 있는 다양체 전반에 걸친 범용 군(group) 전이 연산자를 공유할까요? <code>Qwen3.5-0.8B</code>의 {{m|poly_layer_08b}}층 전체 어텐션 하위 층을 분해해 보면, 순환 주기가 서로 다른 도메인 전반에서 <strong>연산자 <code>#{{m|poly_op_next}}</code>(<code>+1</code> 다음 원소)</strong>와 <strong>연산자 <code>#{{m|poly_op_prev}}</code>(<code>-1</code> 이전 원소)</strong>로 이루어진 단 한 쌍의 길항 랭크-{{m|molt_rank}} 연산자가 공통으로 작동합니다.
+        </p>
+        <p>
+          입력 원소 토큰 위에서 SASA는 12개의 달 이름을 {{m|fast_dim}}차원 차트 <code>#{{m|poly_months_g0}}</code> 안의 원으로 부호화하고(상위 2차원 주 평면 분산 비율 {{m|poly_months_plane}}; 6차원 전체는 5개 국어·계절·명절이 같은 <i>S</i>¹ 위상을 공유하는 원뿔 다양체 <i>C</i>(<i>S</i>¹) × ℝ²), 7개의 요일은 차트 <code>#{{m|poly_weekdays_g0}}</code> 안의 원으로 나타냅니다(주 평면 비율 {{m|poly_weekdays_plane}}). 예측 토큰 위치에서는 연산자 쓰기 출력이 달 이름의 경우 변화량 차트 <code>#{{m|poly_months_h0}}</code>·<code>#{{m|poly_months_h1}}</code>, 요일의 경우 <code>#{{m|poly_weekdays_h0}}</code>·<code>#{{m|poly_weekdays_h1}}</code>에 놓이며, 6×6 풀백 행렬 에너지의 {{m|poly_quotient_rank2}}가 순수 랭크-2 몫공간(quotient) 사상을 이뤄 표기 형식 축을 걷어내고 원형 위상만 전달합니다. 한 칸의 각도가 {{m|poly_months_step}}인 12개월 고리와 {{m|poly_weekdays_step}}인 7요일 고리는 회전 각도가 다른데도, 연산자 <code>#{{m|poly_op_next}}</code>는 순방향 인과 이동의 {{m|poly_months_share_414}}와 {{m|poly_weekdays_share_414}}를, 연산자 <code>#{{m|poly_op_prev}}</code>는 역방향 이동의 {{m|poly_months_share_1368}}와 {{m|poly_weekdays_share_1368}}를 담당합니다. {{m|molt_ops}}개 중 <strong>오직 두 연산자 <code>#{{m|poly_op_next}}</code>와 <code>#{{m|poly_op_prev}}</code>만 맞바꿔도</strong> 이전 원소를 묻는 프롬프트가 다음 원소 예측으로 뒤집혀, 달 이름에서 {{m|poly_months_swap_deg}}(<code>+1</code> 1순위 정확도 {{m|poly_months_swap_acc}}), 요일에서 {{m|poly_weekdays_swap_deg}}({{m|poly_weekdays_swap_acc}})만큼 위상이 회전합니다.
+        </p>
+        <p>
+          선형 연산자 하나가 어떻게 12각형에서는 {{m|poly_months_step}}, 7각형에서는 {{m|poly_weekdays_step}}만큼 정확히 한 칸씩 원소를 옮길 수 있을까요? 하위 층이 원래 위치를 전달하는 반지름 방향 성분 <i>M</i><sub>0</sub>와 비교하면, 연산자 <code>#{{m|poly_op_next}}</code>의 쓰기 벡터는 원의 접선 방향에 거의 직교합니다(달 이름 코사인 {{m|poly_months_cos_m0}}, 요일 {{m|poly_weekdays_cos_m0}}). 즉 반지름 벡터에 배수 α의 접선 생성원을 더하면 θ(α) = arctan(α‖<i>W</i><sub>414</sub>‖ / ‖<i>M</i><sub>0</sub>‖)만큼 회전하므로(단위 배수에서 {{m|poly_months_atan}}, {{m|poly_weekdays_atan}}), 고리의 꼭짓점 수 <i>N</i>과 무관하게 모든 원소를 바로 옆 <code>+1</code> 보로노이 판독 구역으로 밀어 넣으면서도 배수가 커질 때 ±90° 점근선 아래에서 자연 포화됩니다(−4×~ +6× 구간에서 달 이름 {{m|poly_months_deg_m4}}~{{m|poly_months_deg_p6}}, 요일 {{m|poly_weekdays_deg_m4}}~{{m|poly_weekdays_deg_p6}}). 사전을 다시 학습하지 않고 연산자 <code>#{{m|poly_op_next}}</code>를 고정(+3×)하기만 해도 계절({{m|poly_seasons_base}} → {{m|poly_seasons_steered}}, {{m|poly_seasons_shift}} logit), 서수 단어({{m|poly_ord_base}} → {{m|poly_ord_steered}}, {{m|poly_ord_shift}} logit), 기수 단어({{m|poly_num_base}} → {{m|poly_num_steered}}, {{m|poly_num_shift}} logit; 2연산자 교체 비율 {{m|poly_num_2op_share}}), 합성 정5·8·10·16각형 고리({{m|poly_ngon_low}}–{{m|poly_ngon_high}} 일정 진폭)에서 곧바로 제로샷 <code>+1</code> 전이가 일어납니다.
+        </p>
+      </div>
+
+      <figure class="viz-card js-only" id="fig-polymorphic">
+        <div class="viz-toolbar">
+          <div class="controls">
+            <div class="ctrl-group">
+              <span class="ctrl-label" id="poly-dom-lbl">순환 다양체</span>
+              <div class="seg" role="group" aria-labelledby="poly-dom-lbl" id="poly-domain-seg">
+                <button type="button" data-value="months" aria-pressed="true">달 이름 (N = 12)</button>
+                <button type="button" data-value="weekdays" aria-pressed="false">요일 (N = 7)</button>
+              </div>
+            </div>
+            <div class="ctrl-group">
+              <span class="ctrl-label" id="poly-op-lbl">접선 벡터 표시</span>
+              <div class="seg" role="group" aria-labelledby="poly-op-lbl" id="poly-op-seg">
+                <button type="button" data-value="both" aria-pressed="true">모두 보기</button>
+                <button type="button" data-value="414" aria-pressed="false">연산자 #414 (+1)</button>
+                <button type="button" data-value="1368" aria-pressed="false">연산자 #1368 (−1)</button>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="readout-bar" id="poly-readout" aria-live="polite"></div>
+        <div class="viz-split">
+          <div class="viz-panel">
+            <h4>원형 SASA 상태 평면과 직교 접선 쓰기 화살표</h4>
+            <ul class="legend" aria-hidden="true">
+              <li><span class="swatch" style="background:var(--c-amber)"></span>연산자 #414 (+1 순방향 접선)</li>
+              <li><span class="swatch" style="background:var(--c-plum)"></span>연산자 #1368 (−1 역방향 접선)</li>
+            </ul>
+            <div class="plot-host" id="poly-circle-plot"></div>
+          </div>
+          <div class="viz-panel">
+            <h4>접선 배수 곡선과 ±90° 아크탄젠트 포화</h4>
+            <ul class="legend" aria-hidden="true">
+              <li><span class="swatch" style="background:var(--c-amber)"></span>실측 logit 위상 회전</li>
+              <li><span class="swatch dash"></span>±90° 접선 한계 및 ±1 격자 간격</li>
+            </ul>
+            <div class="plot-host" id="poly-dose-plot"></div>
+          </div>
+        </div>
+        <figcaption><b>그림 3.</b> 왼쪽: 19층 SASA 차트 <code>#{{m|poly_months_g0}}</code>(달 이름) 및 <code>#{{m|poly_weekdays_g0}}</code>(요일)의 상위 2차원 평면에 투영된 평균 원소 상태와 연산자 <code>#{{m|poly_op_next}}</code>(<code>+1</code>)·<code>#{{m|poly_op_prev}}</code>(<code>-1</code>)의 접선 방향 쓰기 벡터다. 오른쪽: −4×부터 +6×까지 접선 연산자 배수를 변화시킬 때 측정한 logit 위상 회전 곡선이다.</figcaption>
+      </figure>
+
+      <details class="data-fold">
+        <summary>달력 순환군, 미학습 순서 집합, 합성 정N각형 고리의 다형성 전이 정량 표 보기</summary>
+        {{table|polymorphic}}
+      </details>
+    </div>
+  </section>
+
+  <!-- ====================================================================
+       SECTION 04: SLOW CONTEXTUAL MANIFOLDS, RECOIL & STACK AUTOMATON
+       ==================================================================== -->
+  <section class="band alt" id="contextual" aria-labelledby="h-contextual">
+    <div class="wrap">
+      <div class="prose">
+        <span class="sec-num">04 · 느린 문맥 대역과 무편향 16개 유닛 감사</span>
+        <h2 id="h-contextual">문맥 구간 적분으로 작동하는 느린 다양체가 쌍선형 라우터를 제어하며, 다중 타임스케일 분리는 경계 반동과 스택 오토마타를 드러낸다</h2>
+        <p>
+          원하는 회로만 골라 보는 확증 편향을 배제하기 위해, 텍스트 의미를 전혀 열람하지 않은 상태에서 홀드아웃 토큰 {{m|ctx_screen_tokens}}개의 활성 통계만으로 {{m|ctx_sublayers}}개 하위 층에 걸쳐 <strong>{{m|ctx_n_units}}개의 유닛을 사전등록 시드(<code>{{m|ctx_seed}}</code>)로 무작위 추출</strong>해 전수 추적했습니다(느린 차트·빠른 차트·느린 문맥 게이팅 연산자·빠른 국소 연산자 각 4개씩 층화 추출). 사멸 유닛은 단 한 개도 없었으며({{m|ctx_dead_units}} / {{m|ctx_n_units}}), 4개의 노름 매칭 무작위 대조군과 비교했을 때 <strong>{{m|ctx_n_units}}개 중 {{m|ctx_verified_count}}개({{m|ctx_verified_pct}})</strong>가 인과적으로 작동하는 다차원 회로로 검증되었고 나머지 {{m|ctx_null_count}}개는 투명한 약효과·귀무 결과(<code>U07</code> 후기 어텐션 중복 재판독, <code>U14</code> 미세 노름 회상 쓰기)로 확인되었습니다.
+        </p>
+        <p>
+          이 블라인드 감사는 왜 단일 토큰 패칭만으로는 장거리 문맥 회로를 볼 수 없었는지를 명확히 밝혔습니다. 상류 <code>GatedDeltaNet</code> 순환 믹서들이 70.4%~102.0%를 구축하는 4개의 {{m|slow_dim}}차원 <code>slow_bank</code> 차트(<code>U01–U04</code>) 모두에서, <strong>마지막 결정 토큰 단 한 개(<code>[-1]</code>)만 패칭하면 인과 점유율이 최대 {{m|ctx_last_tok_max}}에 그쳐</strong> 아무 변화가 나타나지 않습니다. 반면 앞선 15~45토큰 문맥 구간 전체에 똑같은 {{m|slow_dim}}차원 차트 하나만 패칭하면 하류 어텐션 K/V 헤드와 순환 믹서가 궤적을 적분하면서 <strong>{{m|ctx_span_2x_min}}에서 {{m|ctx_span_2x_max}}에 이르는 큰 인과 이동</strong>이 나타납니다. 나아가 느린 차트는 <code>" the kernel of"</code>나 <code>" yield"</code>처럼 마지막 단어들이 글자 하나 다르지 않은 문장에서도 거시 문맥 게이트 π<sub><i>a</i></sub>를 열어 두어, <strong>2단계 쌍선형 조건부 라우터</strong>(<code>U10</code> 무작위 대조 대비 {{m|ctx_u10_kl_ratio}} KL, <code>U11</code>, <code>U12</code>)가 국소 토큰들을 모드별 전용 빠른 변화량 차트로 1:1 분기 라우팅하게 만듭니다(<code>U16</code>의 단일 차트 쓰기 집중도 {{m|ctx_u16_anchor_pct}}).
+        </p>
+        <p>
+          또한 주제가 급격히 전환되는 경계를 기하학적으로 추적한 결과, 32토큰 고정 창을 쓰는 2-대역 구조에서는 이전 문맥의 느린 이력이 남을 때 빠른 잔차 <i>x<sub>t</sub></i> − <i>ŝ<sub>t</sub></i>가 정반대 방향(cos 최소 −0.520)으로 회전해 낡은 문맥을 능동적으로 상쇄하는 반동(recoil)이 일어남을 확인했습니다. 이를 4-대역 다중 타임스케일 계층(<i>W</i> ∈ {1, 4, 16, 64})으로 세분화하면 활성 대역 간 평균 코사인이 {{m|ctx_recoil_cos_2band}}에서 {{m|ctx_recoil_cos_4band}}로 사라지면서 지속 시간별 상태가 각 대역에 자동 정렬되며, 12층 <i>W</i> = 16 차트 <code>#{{m|ctx_stack_chart}}</code> 안에서 여는 괄호와 닫는 괄호에 따라 연속적으로 밀고 빼는 <strong>중첩 괄호 스택 오토마타</strong>(교차 검증 <i>R</i>² = {{m|ctx_stack_r2}}, 6차원 깊이 조향 시 닫는 괄호 마진 {{m|ctx_stack_push}} 및 {{m|ctx_stack_pop}} 이동)가 선명히 분리됩니다.
+        </p>
+      </div>
+
+      <figure class="viz-card js-only" id="fig-contextual">
+        <div class="viz-toolbar">
+          <div class="controls">
+            <div class="ctrl-group">
+              <span class="ctrl-label" id="ctx-t-lbl">탐색 보기</span>
+              <div class="seg" role="group" aria-labelledby="ctx-t-lbl" id="ctx-tab-seg">
+                <button type="button" data-value="audit" aria-pressed="true">무편향 16유닛 · 구간 패칭</button>
+                <button type="button" data-value="recoil" aria-pressed="false">주제 전환 경계 반동 (16층)</button>
+                <button type="button" data-value="stack" aria-pressed="false">중첩 괄호 스택 오토마타 (12층 #333)</button>
+              </div>
+            </div>
+            <div class="ctrl-group slider-wrap" id="ctx-stack-ctrl" hidden>
+              <label class="ctrl-label" for="ctx-stack-slider">토큰 위치</label>
+              <input type="range" id="ctx-stack-slider" min="0" max="30" step="1" value="16">
+              <output class="mono" id="ctx-stack-out"></output>
+            </div>
+          </div>
+        </div>
+        <div class="readout-bar" id="ctx-readout" aria-live="polite"></div>
+        <div class="viz-split">
+          <div class="viz-panel">
+            <h4>지속 길이 × 유효 차원 분포 / 경계 투영 궤적 / 2차원 스택 루프</h4>
+            <div class="plot-host" id="ctx-left-plot"></div>
+          </div>
+          <div class="viz-panel">
+            <h4>구간 대 단일 토큰 패칭 / 느린·빠른 코사인 / 괄호 깊이 계단</h4>
+            <div class="plot-host" id="ctx-right-plot"></div>
+          </div>
+        </div>
+        <figcaption><b>그림 4.</b> 세 가지 문맥 기하 탐색기다. <em>무편향 16유닛</em> 보기에서는 <code>U01–U16</code> 점 하나를 클릭해 유효 차원과 서킷 경로를 확인하고, 우측에서 <code>U01–U04</code>의 구간 패칭 대 단일 끝 토큰(<code>[-1]</code>) 패칭 효과를 비교할 수 있다. <em>주제 전환 경계 반동</em> 보기에서는 16층 급전환 경계 전후의 반평행 빠른 상쇄와 경계 리셋 분리를 보여 주며, <em>중첩 괄호 스택 오토마타</em> 보기에서는 수식 토큰을 따라 12층 차트 <code>#{{m|ctx_stack_chart}}</code>의 연속 푸시·팝 루프를 추적할 수 있다.</figcaption>
+      </figure>
+
+      <details class="data-fold">
+        <summary>사전등록 블라인드 16개 유닛(U01–U16, 시드 {{m|ctx_seed}}) 전수 서킷 트레이싱 결과 표 보기</summary>
+        {{table|contextual}}
+      </details>
+    </div>
+  </section>
+
+  <!-- ====================================================================
+       SECTION 05: QWEN3.5-4B ALL-32-LAYER DEPTH ATLAS
+       ==================================================================== -->
+  <section class="band" id="scale-4b" aria-labelledby="h-scale4b">
+    <div class="wrap">
+      <div class="prose">
+        <span class="sec-num">05 · QWEN3.5-4B 전 {{m|layers_4b}}개 층 스케일업 심도 지도</span>
+        <h2 id="h-scale4b">Qwen3.5-4B의 {{m|layers_4b}}개 전 층에서 GatedDeltaNet은 1:1 레지스터 갱신기로, 전체 어텐션은 다중 차트 문맥 수집기로 분업한다</h2>
+        <p>
+          잔차 차원이 <i>d</i> = {{m|dim_4b}}(믹서 내부 차원 <i>d</i><sub>ô</sub> = {{m|dim_ohat_4b}})으로 커진 <code>Qwen3.5-4B</code>의 {{m|layers_4b}}개 전 층({{m|gdn_layers_4b}}개 <code>GatedDeltaNet</code> 층 + {{m|attn_layers_4b}}개 <code>Full-Attention</code> 층, 듀얼 GPU에서 {{m|wall_min_4b}}분 소요·피크 VRAM {{m|peak_vram_gb_4b}} GiB)에 StateScope를 학습한 결과, <strong>32개 전 층 모두에서 입력 차트 사멸률 {{m|dead_chart_pct}}</strong>와 함께 <code>0.8B</code>에서 발견한 모든 기하 법칙이 그대로 확증되었습니다. {{m|gdn_layers_4b}}개 <code>GatedDeltaNet</code> 층에서 정확한 순환 리플레이 후 희소 차트 쓰기 설명력은 중앙값 <i>R</i>² = {{m|gdn_write_r2_median}}(평균 {{m|gdn_write_r2_mean}}, 17층 최고 {{m|l17_write_r2}})에 달하며, 종단간 회로 KL 발산 중앙값은 {{m|gdn_kl_median}} nats(전 {{m|layers_4b}}개 층 중앙값 {{m|all_kl_median}} nats)에 불과합니다.
+        </p>
+        <p>
+          전 층을 나란히 놓고 비교하면 두 시퀀스 믹서의 물리적 분업이 한눈에 드러납니다. {{m|gdn_layers_4b}}개 <code>GatedDeltaNet</code> 층은 단일 입력 차트 읽기 집중도 {{m|gdn_read_conc}}, 단일 변화량 차트 쓰기 집중도 {{m|gdn_write_conc}}를 유지하며 하나의 연산자가 하나의 상태 차트를 읽어 하나의 출력 차트로 갱신하는 <strong>1:1 정밀 레지스터 변환기</strong>로 작동합니다. 반면 4층마다 배치된 {{m|attn_layers_4b}}개 <code>Full-Attention</code> 층(<code>L3, L7, L11, L15, L19, L23, L27, L31</code>)에서는 쓰기 집중도는 {{m|attn_write_conc}}(연산자 공간 설명력 {{m|attn_op_explained}}, 회로 KL 중앙값 {{m|attn_kl_median}} nats)로 높게 유지되면서도 단일 차트 읽기 집중도만 {{m|attn_read_conc}}로 뚜렷하게 낮아지는데, 이는 여러 문맥 위치의 서로 다른 차트들을 끌어모아 단일 출력 차트로 융합하기 때문입니다.
+        </p>
+        <p>
+          다형성 원형 수송 회로 역시 같은 상대 깊이에서 정확히 보존됩니다. <code>L09 GatedDeltaNet</code>에서 입력 달력 원이 가장 높은 순도로 결정화되고(교차 검증 <i>R</i>² = {{m|l9_months_r2}}), <code>0.8B</code> 19층(79.2% 깊이)에 대응하는 <strong><code>L23 Full-Attention</code></strong>(71.9% 깊이)에서 상위 4개 연산자가 인과 이동의 {{m|l23_top4_share}}를 수행하며 <strong>단 하나의 (<i>g</i> → <i>h</i>) 입력·변화량 차트 쌍이 전체 인과 회전의 {{m|l23_gh_share}}를 단독 전달</strong>한 뒤, 직후 <code>L26 GatedDeltaNet</code>이 회전된 변화량 원을 <i>R</i>² = {{m|l26_delta_r2}}까지 증폭합니다. 나아가 홀드아웃 자연어 <code>Pile</code> 코퍼스 전반에서 교차 검증 <i>R</i>² ≥ 0.25를 넘는 차트 간 수송 경로가 실제 {{m|routes_real}}개 대 소스 셔플 귀무가설 {{m|routes_shuf}}개({{m|routes_snr}}), 엄격한 <strong>도메인 부분 등거리 사상이 실제 {{m|iso_real}}개 대 셔플 {{m|iso_shuf}}개({{m|iso_snr}})</strong> 검출되었고 그중 {{m|iso_hetero}}개({{m|iso_hetero_pct}})가 서로 다른 차트 사이(<i>g</i> ≠ <i>h</i>)를 잇는 이형 수송이었습니다(초기 구문 정규화 <code>L01</code> {{m|l01_iso_real}} 대 0, 출력 직전 <code>L28–L30</code> 합산 {{m|l28_30_iso_real}} 대 {{m|l28_30_iso_shuf}}).
+        </p>
+      </div>
+
+      <figure class="viz-card js-only" id="fig-atlas4b">
+        <div class="viz-toolbar">
+          <div class="controls">
+            <div class="ctrl-group">
+              <span class="ctrl-label" id="b4-m-lbl">심도 지표</span>
+              <div class="seg" role="group" aria-labelledby="b4-m-lbl" id="b4-metric-seg">
+                <button type="button" data-value="rw" aria-pressed="true">단일 차트 읽기 대 쓰기</button>
+                <button type="button" data-value="replay" aria-pressed="false">정확 리플레이 R² · KL</button>
+                <button type="button" data-value="cyclic" aria-pressed="false">원형 수송 궤적 (달력)</button>
+                <button type="button" data-value="iso" aria-pressed="false">부분 등거리 사상</button>
+              </div>
+            </div>
+            <div class="ctrl-group slider-wrap">
+              <label class="ctrl-label" for="b4-layer-slider">층 선택</label>
+              <input type="range" id="b4-layer-slider" min="0" max="31" step="1" value="23">
+              <output class="mono" id="b4-layer-out"></output>
+            </div>
+          </div>
+        </div>
+        <div class="readout-bar" id="b4-readout" aria-live="polite"></div>
+        <div class="viz-single">
+          <ul class="legend" id="b4-legend" aria-hidden="true"></ul>
+          <div class="plot-host" id="b4-atlas-plot"></div>
+        </div>
+        <figcaption><b>그림 5.</b> <code>Qwen3.5-4B</code> 전체 {{m|layers_4b}}개 층의 심도 지도다. 세로 음영 기둥은 4층 간격으로 배치된 {{m|attn_layers_4b}}개 <code>Full-Attention</code> 층(<code>L3..L31</code>)이며 나머지 기둥은 {{m|gdn_layers_4b}}개 <code>GatedDeltaNet</code> 층이다. 그래프의 점을 클릭하거나 슬라이더를 움직여 각 층의 정밀 지표를 확인할 수 있다.</figcaption>
+      </figure>
+
+      <details class="data-fold">
+        <summary>Qwen3.5-4B 전 32개 층(L00–L31) 홀드아웃 충실도, 집중도, 원형 R², 부분 등거리 사상 전체 표 보기</summary>
+        {{table|atlas4b}}
+      </details>
+    </div>
+  </section>
+
+  <!-- ====================================================================
+       SECTION 06: TABULA RASA NEURON BENCHMARK
+       ==================================================================== -->
+  <section class="band alt" id="neuron-benchmark" aria-labelledby="h-benchmark">
+    <div class="wrap">
+      <div class="prose">
+        <span class="sec-num">06 · 통제된 블라인드 대조 실험 — STATESCOPE 대 네이티브 뉴런 기저</span>
+        <h2 id="h-benchmark">하위 층 내부 게이트 뉴런은 오라클 묶음 뒤 국소적으로 읽히지만, 네이티브 뉴런 기저만으로는 다층 서킷이 닫히지 않는 이유</h2>
+        <p>
+          SASA나 MOLT 없이 모델 본래의 뉴런 좌표만 자율 에이전트에게 똑같이 던져 주면 이 복잡한 회로들을 스스로 복구할 수 있을까요? 프롬프트 편향을 완전히 배제한 공정 검증을 위해, 완전히 격리된 {{m|bm_n_agents}}기의 <em>타뷸라 라사(Tabula Rasa)</em> 조사 에이전트로 2 × 2 × 2 대조 실험을 수행했습니다. 네 에이전트에게는 익명화된 StateScope 6차원 유닛을, 다른 네 에이전트에게는 각 6차원 차트 및 랭크-6 연산자와 실제 공분산 기여도가 가장 높은 <strong>오라클 상위 6개 네이티브 뉴런 묶음</strong>을 제공하고 동일한 기본 프롬프트 및 기하학 우선 프롬프트로 조사하게 했습니다(외부 파일 참조 0건 검증).
+        </p>
+        <p>
+          실험 결과는 하위 층 내부와 층간 잔차 스트림 사이의 날카로운 구조적 차이를 그대로 드러냈습니다. 먼저 <strong>곱셈 출력 게이트가 걸리는 하위 층 내부</strong>(19층 어텐션의 <code>O_A</code>, 21층 GatedDeltaNet의 <code>O_B</code>)에는 원소별 게이트 덕분에 실제로 좌표축 특권 기저가 존재합니다. 따라서 MOLT를 오라클로 삼아 2,048개 내부 채널 중 정답 6개를 미리 한 묶음으로 쥐여 준 상태에서는 네 에이전트 모두 <code>O_A</code>의 다형성 <code>+1</code> 역할(헤드 5·7의 10진 자리올림 분업 포함)과 <code>O_B</code>의 동적 줄바꿈 트리거(줄 끝 하이픈 채널 <code>1930</code> 포함)를 복구해냈습니다. 하지만 MOLT라는 오라클이 없다면 세 헤드에 분산되어 {{m|bm_oa_synergy}} 초가산적 시너지로 작동하는 6개 채널을 C(2048, 6) ≈ 10<sup>17</sup>개 조합 속에서 비지도로 묶어낼 방법이 없으며, 심지어 오라클로 뽑은 상위 6개 묶음 <code>O_B</code>조차 <strong>{{m|bm_ob_fp_pct}}(6개 중 2개)가 줄바꿈과 무관한 어휘 위양성 뉴런</strong>이었고 정작 헤드 15의 나머지 형제 줄바꿈 채널 6개는 잘려 나갔습니다.
+        </p>
+        <p>
+          반면 <strong>층과 층 사이를 잇는 잔차 스트림</strong>에서는 특권 기저가 전혀 없어 네이티브 뉴런 기저가 완전히 붕괴했습니다. 1,024개 잔차 차원 중 오라클로 가장 잘 맞는 상위 6개를 골라 주었는데도 포착 에너지는 <code>S_A</code> {{m|bm_sa_share}}, <code>S_B1</code> {{m|bm_sb1_share}}, <code>S_B2</code> {{m|bm_sb2_share}}, <code>D_A</code> {{m|bm_da_share}}(<code>O_A</code> 출력 가중치 노름 제곱 대비 단 <strong>{{m|bm_da_wout_share}}</strong>, 입력 읽기 가중치 노름 대비 {{m|bm_sa_read_share}})에 머물렀습니다. 결정적으로 출력 변화량 뉴런 묶음 <strong><code>D_A</code>는 인과 효과가 사실상 0</strong>이어서(ΔNLL = {{m|bm_da_nll}} nats 대 <code>O_A</code> 자체 {{m|bm_oa_nll}} nats) 층간 회로 연결이 중간에서 끊어졌습니다. 실제 줄바꿈된 <code>Pile</code> 자연어에서도 <code>S_B1</code>의 글자 수 <i>R</i>²는 {{m|lc_l9_r2_c}}에서 {{m|bm_sb1_r2_low}}–{{m|bm_sb1_r2_high}}로, <code>S_B2</code>의 (<i>c</i> − <i>W</i>) <i>R</i>²는 {{m|lc_l12_r2_cmw}}에서 {{m|bm_sb2_r2_cmw}}(cos = {{m|bm_sb2_cos}}, 분산의 {{m|bm_sb2_toklen}}를 단일 토큰 길이가 잠식)로 폭락했고 <code>S_A</code>와 <code>D_A</code>는 전역 RMSNorm 싱크 차원에 오염되었습니다. 결국 다중 헤드에 흩어진 내부 게이트 채널들을 비지도로 정제·결합하는 데에는 MOLT가, 그 연산자들 사이를 회전 불변 잔차 다양체로 이어 회로를 닫는 데에는 2-대역 SASA가 필수적입니다.
+        </p>
+      </div>
+
+      <figure class="viz-card js-only" id="fig-benchmark">
+        <div class="readout-bar" id="bm-readout" aria-live="polite"></div>
+        <div class="viz-single">
+          <ul class="legend" aria-hidden="true">
+            <li><span class="swatch" style="background:var(--c-primary)"></span>StateScope S5 (6차원 SASA 차트 / 랭크-6 MOLT 연산자)</li>
+            <li><span class="swatch" style="background:var(--c-neutral)"></span>오라클 매칭 상위 6개 네이티브 뉴런 묶음</li>
+          </ul>
+          <div class="plot-host" id="bm-bars-plot"></div>
+        </div>
+        <figcaption><b>그림 6.</b> 동일한 블라인드 프롬프트 조건에서 수행한 StateScope 6차원 유닛 대 오라클 상위 6개 네이티브 뉴런 묶음의 정량 비교다. 각 행을 클릭하면 잔차 에너지 포착률, 실제 자연어 교차 검증 <i>R</i>², 반평행 기울기 정렬, 변화량 인과 전달력, 연산자 묶음 순도의 격차를 확인할 수 있다.</figcaption>
+      </figure>
+
+      <details class="data-fold">
+        <summary>2 × 2 × 2 타뷸라 라사 블라인드 공정 비교 정량 대조표 보기</summary>
+        {{table|benchmark}}
+      </details>
+    </div>
+  </section>
+</main>
+
+<footer class="site-footer">
+  <div class="wrap footer-grid">
+    <div>
+      <strong>재현성 및 공개 자료</strong>
+      <p>
+        영문판과 한국어판에 수록된 모든 수치, 곡선, 표 셀은 SHA-256 해시로 추적되는 28개 실험 결과 JSON으로부터 <code>tools/build_data.py</code>를 통해 <a href="../data/statescope.json"><code>data/statescope.json</code></a>으로 컴파일되며, <code>tools/lint_site.py</code>와 <code>tools/verify_site.py</code>로 영·한 수치 일치 및 브라우저 무결성을 전수 검증합니다. 코드와 사전 가중치는 MIT 라이선스로 공개됩니다(<a href="https://github.com/mconcat/statescope">github.com/mconcat/statescope</a>). 본문과 수식 조판에는 SIL 오픈 폰트 라이선스의 Pretendard 및 Geist Mono 자체 호스팅 서브셋을 사용합니다(<a href="../assets/fonts/LICENSE-Pretendard.txt">Pretendard</a> · <a href="../assets/fonts/LICENSE-Geist.txt">Geist</a>).
+      </p>
+    </div>
+    <div>
+      <strong>인용 안내</strong>
+      <pre><code>@misc{statescope2026,
+  title  = {StateScope: Coupled Subspace Charts and Sparse Operators
+            for Circuit Tracing in Hybrid Language Models},
+  author = {StateScope Authors},
+  year   = {2026},
+  url    = {https://statescope.ai/}
+}</code></pre>
+    </div>
+  </div>
+</footer>
+
+<div class="viz-tip" id="viz-tip" hidden></div>
+<script type="module" src="../assets/js/app.js"></script>
+</body>
+</html>

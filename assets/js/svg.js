@@ -1,22 +1,37 @@
-// Small helpers for hand-written SVG charts and DOM building. No dependencies.
+// Zero-dependency SVG, DOM, scale, resize, and tooltip helpers for StateScope.
 const NS = "http://www.w3.org/2000/svg";
 
-export function svg(name, attrs = {}, ...children) {
-  const node = document.createElementNS(NS, name);
-  for (const [k, v] of Object.entries(attrs)) if (v !== null && v !== undefined) node.setAttribute(k, v);
-  node.append(...children);
-  return node;
-}
-
-export function h(name, attrs = {}, ...children) {
-  const node = document.createElement(name);
+export function svg(tag, attrs = {}, ...children) {
+  const el = document.createElementNS(NS, tag);
   for (const [k, v] of Object.entries(attrs)) {
     if (v === null || v === undefined || v === false) continue;
-    if (k === "text") node.textContent = v;
-    else node.setAttribute(k, v === true ? "" : v);
+    if ((k === "width" || k === "height") && typeof v === "number") {
+      el.setAttribute(k, String(Math.max(0, v)));
+    } else {
+      el.setAttribute(k, String(v));
+    }
   }
-  node.append(...children);
-  return node;
+  for (const c of children) {
+    if (c !== null && c !== undefined && c !== false) {
+      el.append(typeof c === "string" ? document.createTextNode(c) : c);
+    }
+  }
+  return el;
+}
+
+export function h(tag, attrs = {}, ...children) {
+  const el = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) {
+    if (v === null || v === undefined || v === false) continue;
+    if (k === "text") el.textContent = String(v);
+    else el.setAttribute(k, v === true ? "" : String(v));
+  }
+  for (const c of children) {
+    if (c !== null && c !== undefined && c !== false) {
+      el.append(typeof c === "string" ? document.createTextNode(c) : c);
+    }
+  }
+  return el;
 }
 
 export function clear(node) {
@@ -24,83 +39,78 @@ export function clear(node) {
   return node;
 }
 
-export function linear(d0, d1, r0, r1) {
-  return (x) => r0 + ((x - d0) / (d1 - d0)) * (r1 - r0);
+export function lin(d0, d1, r0, r1) {
+  const span = d1 - d0 || 1;
+  return (x) => r0 + ((x - d0) / span) * (r1 - r0);
 }
 
-// "nice" axis ticks between lo and hi (inclusive), about `count` of them; returns { ticks, step, lo, hi }
-export function niceTicks(lo, hi, count = 4) {
-  const span = hi - lo || 1;
-  const raw = span / count;
-  const mag = Math.pow(10, Math.floor(Math.log10(raw)));
-  const step = [1, 2, 2.5, 5, 10].map((m) => m * mag).find((s) => span / s <= count + 0.5) || 10 * mag;
-  const first = Math.floor(lo / step + 1e-9) * step;
-  const last = Math.ceil(hi / step - 1e-9) * step;
-  const ticks = [];
-  for (let v = first; v <= last + step * 1e-6; v += step) ticks.push(Math.abs(v) < step * 1e-6 ? 0 : v);
-  return { ticks, step, lo: first, hi: last };
-}
-
-// axis tick text only; every data value on the page is a string written by tools/build_data.py
-export function tickText(v, step) {
-  const digits = step >= 1 ? (Number.isInteger(step) ? 0 : 1) : Math.min(4, Math.ceil(-Math.log10(step) - 1e-9) + (String(step).includes("25") ? 1 : 0));
-  return v.toFixed(digits);
-}
-
-// call render(width) now and whenever the container's width changes
-export function onResize(container, render) {
-  let last = -1;
-  const run = () => {
-    const w = Math.floor(container.clientWidth);
-    if (w > 0 && w !== last) {
-      last = w;
-      render(w);
+export function onResize(host, cb) {
+  if (!host) return () => {};
+  let lastW = -1;
+  const fire = () => {
+    const w = Math.floor(host.clientWidth);
+    if (w >= 80 && w !== lastW) {
+      lastW = w;
+      cb(w);
     }
   };
-  new ResizeObserver(run).observe(container);
-  run();
+  new ResizeObserver(fire).observe(host);
+  fire();
   return () => {
-    last = -1;
-    run();
+    lastW = -1;
+    fire();
   };
 }
 
-export function diamond(cx, cy, r) {
-  return `M${cx} ${cy - r}L${cx + r} ${cy}L${cx} ${cy + r}L${cx - r} ${cy}z`;
+export function bindSeg(container, onChange) {
+  if (!container) return { set: () => {} };
+  const buttons = () => [...container.querySelectorAll("button[data-value]")];
+  const set = (val) => {
+    for (const b of buttons()) {
+      b.setAttribute("aria-pressed", String(b.dataset.value === String(val)));
+    }
+  };
+  container.addEventListener("click", (ev) => {
+    const btn = ev.target.closest("button[data-value]");
+    if (!btn || !container.contains(btn)) return;
+    set(btn.dataset.value);
+    onChange(btn.dataset.value);
+  });
+  return { set };
 }
 
-const tip = () => document.getElementById("tip");
-
-export function showTip(event, build) {
-  const node = tip();
-  clear(node);
-  build(node);
-  node.hidden = false;
+export function showTip(ev, fillFn) {
+  const tip = document.getElementById("viz-tip");
+  if (!tip) return;
+  clear(tip);
+  fillFn(tip);
+  tip.hidden = false;
   const pad = 14;
-  const rect = node.getBoundingClientRect();
-  let x = event.pageX + pad;
-  let y = event.pageY + pad;
-  const maxX = window.scrollX + document.documentElement.clientWidth - rect.width - 8;
-  if (x > maxX) x = Math.max(window.scrollX + 8, event.pageX - rect.width - pad);
-  node.style.left = `${x}px`;
-  node.style.top = `${y}px`;
+  const box = tip.getBoundingClientRect();
+  let x = ev.pageX + pad;
+  let y = ev.pageY + pad;
+  const maxX = window.scrollX + document.documentElement.clientWidth - box.width - 10;
+  if (x > maxX) x = Math.max(window.scrollX + 8, ev.pageX - box.width - pad);
+  tip.style.left = `${x}px`;
+  tip.style.top = `${y}px`;
 }
 
 export function hideTip() {
-  tip().hidden = true;
+  const tip = document.getElementById("viz-tip");
+  if (tip) tip.hidden = true;
 }
 
-// a group of buttons where exactly one is pressed
-export function segmented(container, onChange) {
-  const buttons = () => [...container.querySelectorAll("button")];
-  container.addEventListener("click", (event) => {
-    const button = event.target.closest("button");
-    if (!button || !container.contains(button)) return;
-    set(button.dataset.value);
-    onChange(button.dataset.value);
-  });
-  function set(value) {
-    for (const b of buttons()) b.setAttribute("aria-pressed", String(b.dataset.value === value));
-  }
-  return { set };
+export function arrowPath(x1, y1, x2, y2, head = 5.5) {
+  const dx = x2 - x1;
+  const dy = y2 - y1;
+  const len = Math.hypot(dx, dy);
+  if (len < 1.5) return "";
+  const ux = dx / len;
+  const uy = dy / len;
+  const px = -uy;
+  const py = ux;
+  const bx = x2 - ux * head;
+  const by = y2 - uy * head;
+  const hw = head * 0.56;
+  return `M${x1.toFixed(1)} ${y1.toFixed(1)}L${x2.toFixed(1)} ${y2.toFixed(1)}M${(bx + px * hw).toFixed(1)} ${(by + py * hw).toFixed(1)}L${x2.toFixed(1)} ${y2.toFixed(1)}L${(bx - px * hw).toFixed(1)} ${(by - py * hw).toFixed(1)}`;
 }

@@ -1,0 +1,454 @@
+<!doctype html>
+<html lang="en" class="no-js">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>StateScope: Coupled Subspace Charts and Sparse Operators for Hybrid Language Models</title>
+<meta name="description" content="StateScope decomposes multi-dimensional residual manifolds and multiplicative-gated sequence mixers in hybrid GatedDeltaNet + Attention language models into coupled subspace state charts and rank-6 sparse operators.">
+<link rel="canonical" href="https://statescope.ai/">
+<link rel="alternate" hreflang="en" href="https://statescope.ai/">
+<link rel="alternate" hreflang="ko" href="https://statescope.ai/ko/">
+<meta property="og:type" content="article">
+<meta property="og:title" content="StateScope: Coupled Subspace Charts and Sparse Operators for Hybrid Language Models">
+<meta property="og:description" content="Geometric circuit tracing across GatedDeltaNet, Full-Attention, and SwiGLU sublayers in Qwen3.5-0.8B and Qwen3.5-4B.">
+<meta property="og:url" content="https://statescope.ai/">
+<meta property="og:image" content="https://statescope.ai/assets/og-card.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="assets/css/site.css">
+<script>document.documentElement.classList.remove("no-js");</script>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="topbar-inner">
+    <a class="brand" href="#top">StateScope</a>
+    <nav class="nav-links" aria-label="Sections">
+      <a href="#architecture">01 · Architecture</a>
+      <a href="#line-counting">02 · Line Counting</a>
+      <a href="#polymorphic">03 · Polymorphic Operators</a>
+      <a href="#contextual">04 · Contextual &amp; Stack</a>
+      <a href="#scale-4b">05 · 4B Depth Atlas</a>
+      <a href="#neuron-benchmark">06 · Neuron Benchmark</a>
+    </nav>
+    <div class="top-actions">
+      <a class="pill-btn" href="ko/" hreflang="ko">한국어</a>
+      <a class="pill-btn" href="data/statescope.json">JSON Data</a>
+      <a class="pill-btn" href="https://github.com/mconcat/statescope">GitHub</a>
+      <button type="button" class="pill-btn js-only" id="theme-toggle">Dark</button>
+    </div>
+  </div>
+</header>
+
+<main id="top">
+  <section class="hero">
+    <p class="eyebrow">Mechanistic Interpretability of Hybrid Language Models</p>
+    <h1>Coupled Subspace State Charts and All-Sublayer Sparse Operators for Geometric Circuit Tracing</h1>
+    <p class="hero-abstract">
+      Modern hybrid language models interleave recurrent linear-attention sequence mixers (<code>GatedDeltaNet</code>), softmax <code>Full-Attention</code>, and gated feedforward blocks (<code>SwiGLU</code>). Inside these architectures, task state lives on multi-dimensional, non-axis-aligned residual manifolds—circles, antiparallel difference planes, and push–pop stacks—while decisive state transitions happen inside sequence mixers rather than MLPs alone. <strong>StateScope</strong> couples a <strong>Two-Band Subspace-Aware Sparse Autoencoder (SASA)</strong> over the residual stream with <strong>Anchored Rank-{{m|molt_rank}} Sparse Mixtures of Linear Transforms (MOLT)</strong> across every mixer and MLP sublayer, closing multi-layer <code>State Chart → Sparse Operator → Delta Chart</code> circuits across <code>Qwen3.5-0.8B</code> ({{m|layers_08b}} layers) and <code>Qwen3.5-4B</code> ({{m|layers_4b}} layers).
+    </p>
+
+    <div class="stat-strip">
+      <div class="stat-card">
+        <span class="k">4B GatedDeltaNet Exact Replay R²</span>
+        <span class="v">{{m|gdn_write_r2_median}}</span>
+        <span class="s">Median across {{m|gdn_layers_4b}} layers · {{m|dead_chart_pct}} dead charts</span>
+      </div>
+      <div class="stat-card">
+        <span class="k">Dynamic Line-Wrap Steering</span>
+        <span class="v">{{m|lc_c44_delta_2x}} logits</span>
+        <span class="s">Single {{m|fast_dim}}-D chart #{{m|lc_l12_chart}} edit at c = 44 (cos = {{m|lc_l12_cos_cw}})</span>
+      </div>
+      <div class="stat-card">
+        <span class="k">Polymorphic Cyclic Transport</span>
+        <span class="v">{{m|l23_gh_share}}</span>
+        <span class="s">Mediated by one (g → h) chart pair at 4B L23</span>
+      </div>
+      <div class="stat-card">
+        <span class="k">Held-Out Partial Isometries</span>
+        <span class="v">{{m|iso_real}} vs. {{m|iso_shuf}}</span>
+        <span class="s">{{m|iso_snr}} over source-shuffled null ({{m|iso_hetero_pct}} g ≠ h)</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- ====================================================================
+       SECTION 01: ARCHITECTURE
+       ==================================================================== -->
+  <section class="band" id="architecture" aria-labelledby="h-architecture">
+    <div class="wrap">
+      <div class="prose">
+        <span class="sec-num">01 · ARCHITECTURE</span>
+        <h2 id="h-architecture">Why scalar features and MLP-only dictionaries miss hybrid circuits—and how Two-Band SASA and All-Sublayer MOLT close the loop</h2>
+        <p>
+          Conventional sparse autoencoders decompose a residual vector into isolated one-dimensional directions, while standard transcoders replace only feedforward MLPs. In hybrid models such as <code>Qwen3.5</code>, that decomposition breaks in two places at once. First, states such as calendar phase, relative character budget, or parenthesis depth occupy rotated 2-D to 6-D linear subspaces in the residual stream and mix with slow document-level drift and global RMSNorm sinks. Second, recurrent <code>GatedDeltaNet</code> mixers ({{m|gdn_18_layers}} of {{m|layers_08b}} layers in <code>0.8B</code>, carrying {{m|gdn_288_heads}} native state heads with median half-life {{m|gdn_hl_p50}} tokens and 90th-percentile half-life {{m|gdn_hl_p90}} tokens) and softmax <code>Full-Attention</code> layers execute the core cross-token state updates.
+        </p>
+        <p>
+          <strong>StateScope</strong> resolves both bottlenecks simultaneously. On the state side, <strong>Two-Band SASA</strong> separates a strict-past exponential moving average (α = 1/{{m|slow_window}}, half-life {{m|slow_halflife}} tokens) encoded by {{m|slow_charts}} orthonormal {{m|slow_dim}}-D <em>slow charts</em> (top-{{m|slow_k}} active) from the local innovation <i>x<sub>t</sub></i> − <i>ŝ<sub>t</sub></i> encoded by {{m|fast_charts}} orthonormal {{m|fast_dim}}-D <em>fast charts</em> (top-{{m|fast_k}} active), trained via residual pursuit with Stiefel retraction and rare-chart protection ({{m|dead_chart_pct}} dead charts across all {{m|layers_4b}} layers of <code>Qwen3.5-4B</code>). On the computation side, <code>SwiGLU</code>, <code>GatedDeltaNet</code>, and <code>Qwen3.5 Full-Attention</code> all apply an elementwise multiplicative output gate right before their output projection <i>W</i><sub>out</sub>. <strong>Anchored {{m|molt_rank}}-D MOLT</strong> exploits that shared bilinear structure to factor every sublayer into {{m|molt_ops}} rank-{{m|molt_rank}} operators (top-{{m|molt_k}} active per token, mean active rank {{m|all_mean_rank}}D) whose outputs replay through the live gate and anchor directly onto delta charts.
+        </p>
+      </div>
+
+      <div class="eq-grid">
+        <div class="eq-card">
+          <h4>Two-Band Residual-Pursuit SASA</h4>
+          <div class="formula">s_t = EMA_{1/32}(x_{&lt;t}), &nbsp; x̂_t = Σ_{g∈Top4} Q_g^{(s)} z_g^{(s)} + Σ_{f∈Top12} Q_f^{(f)} z_f^{(f)}</div>
+          <p>Orthonormal Stiefel frames (<i>Q<sub>g</sub></i><sup>⊤</sup><i>Q<sub>g</sub></i> = <i>I</i>) separate multi-sentence register drift from local syntactic and geometric coordinates without global RMSNorm sink hubs.</p>
+        </div>
+        <div class="eq-card">
+          <h4>All-Sublayer Multiplicative-Gated MOLT</h4>
+          <div class="formula">ŷ_sub = W_out [ g_live(x̃_t) ⊙ (M_0 x̃_t + Σ_{a∈Top24} π_a U_a V_a^\top x̃_t) ]</div>
+          <p>Unifies <code>RMSNorm(o_rec) ⊙ SiLU(z)</code> in GatedDeltaNet, <code>o_hat ⊙ σ(g_q)</code> in Full-Attention, and <code>SiLU(W_gate x) ⊙ W_up x</code> in SwiGLU under one sparse operator dictionary.</p>
+        </div>
+      </div>
+
+      <figure class="viz-card js-only" id="fig-arch">
+        <div class="viz-toolbar">
+          <div class="controls">
+            <div class="ctrl-group">
+              <span class="ctrl-label" id="arch-mode-lbl">Sublayer architecture</span>
+              <div class="seg" role="group" aria-labelledby="arch-mode-lbl" id="arch-mode-seg">
+                <button type="button" data-value="gdn" aria-pressed="true">GatedDeltaNet</button>
+                <button type="button" data-value="attn" aria-pressed="false">Full-Attention</button>
+                <button type="button" data-value="mlp" aria-pressed="false">SwiGLU MLP</button>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="readout-bar" id="arch-readout" aria-live="polite"></div>
+        <div class="viz-split">
+          <div class="viz-panel">
+            <h4>Coupled two-band state &amp; sparse operator flow</h4>
+            <div class="plot-host" id="arch-diagram-plot"></div>
+          </div>
+          <div class="viz-panel">
+            <h4>Measured modality concentration &amp; native GDN timescales</h4>
+            <div class="plot-host" id="arch-metrics-plot"></div>
+          </div>
+        </div>
+        <figcaption><b>Figure 1.</b> Left: Dataflow through a coupled StateScope layer. Switching between <code>GatedDeltaNet</code>, <code>Full-Attention</code>, and <code>SwiGLU MLP</code> updates the live multiplicative gate formula and illustrates the structural division of labor measured on <code>Qwen3.5-4B</code>: targeted 1-to-1 single-chart updates in <code>GatedDeltaNet</code> ({{m|gdn_read_conc}} read / {{m|gdn_write_conc}} write concentration) versus multi-chart cross-token gathering in <code>Full-Attention</code> ({{m|attn_read_conc}} read / {{m|attn_write_conc}} write). Right: Held-out sublayer fidelity bars alongside the empirical half-life distribution of all {{m|gdn_288_heads}} native <code>GatedDeltaNet</code> heads in <code>Qwen3.5-0.8B</code>.</figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <!-- ====================================================================
+       SECTION 02: DYNAMIC LINE COUNTING
+       ==================================================================== -->
+  <section class="band alt" id="line-counting" aria-labelledby="h-linecount">
+    <div class="wrap">
+      <div class="prose">
+        <span class="sec-num">02 · CIRCUIT I — DYNAMIC LINE COUNTING</span>
+        <h2 id="h-linecount">Antiparallel chart merging and width-shifted mixer gate crossings explain adaptive line wrapping</h2>
+        <p>
+          When a language model continues prose wrapped to 40, 60, 80, or 100 characters per line, no fixed threshold on character count can predict where the next newline belongs: the model must track both the current column <i>c</i> since the last newline and the target line width <i>W</i> implied by prior lines, then trigger <code>\n</code> as <i>c</i> approaches <i>W</i>. Tracing our coupled dictionaries across {{m|lc_docs_eval}} held-out documents wrapped at all four widths reveals a clean four-stage circuit spanning MLP and <code>GatedDeltaNet</code> sequence mixers.
+        </p>
+        <p>
+          At the start of each line, 8th-layer MLP operator <code>#{{m|lc_l8_op}}</code> fires with gate {{m|lc_l8_first}} on the first token after a newline and drops to {{m|lc_l8_mid}} mid-line, resetting the recurrent column state. At <code>resid_mid.9</code> (immediately after the 9th-layer <code>GatedDeltaNet</code> mixer), fast SASA chart <code>#{{m|lc_l9_chart}}</code> ({{m|fast_dim}} directions) tracks pure character count <i>c</i> at out-of-fold <i>R</i>² = {{m|lc_l9_r2_c}}—matching 100% of the full {{m|dim_08b}}-dimensional residual linear ceiling ({{m|lc_l9_ceil_c}})—while carrying almost zero width variance (<i>R</i>²(<i>W</i>) = {{m|lc_l9_r2_w}}). Decomposing the 9th-layer <code>GatedDeltaNet</code> mixer with MOLT recovers {{m|lc_l9_molt_share}} of the full mixer's causal count-swap effect ({{m|lc_l9_top4_share}} from the top four rank-{{m|molt_rank}} operators alone).
+        </p>
+        <p>
+          At layer 12, after recurrent head 13 integrates historical line length, <code>resid_mid.12</code> fast SASA chart <code>#{{m|lc_l12_chart}}</code> merges <i>c</i> and <i>W</i> inside a single {{m|fast_dim}}-D frame by aligning their readouts nearly <strong>antiparallel</strong> (cos(∇<sub><i>c</i></sub>, ∇<sub><i>W</i></sub>) = {{m|lc_l12_cos_cw}}), predicting signed remaining budget <i>c</i> − <i>W</i> at out-of-fold <i>R</i>² = {{m|lc_l12_r2_cmw}} ({{m|lc_l12_ratio}} the runner-up chart <code>#{{m|lc_l12_runner_chart}}</code> at {{m|lc_l12_runner_r2}}). Downstream <code>GatedDeltaNet</code> operators read a fixed threshold along chart <code>#{{m|lc_l12_chart}}</code>'s difference axis, which translates in character space into a <strong>rightward-shifting gate X-crossing</strong> between line-continuation suppressors (L12 <code>#{{m|lc_l12_op_supp}}</code>, L21 <code>#{{m|lc_l21_op_supp}}</code>) and newline triggers (L12 <code>#{{m|lc_l12_op_trig}}</code>, L21 <code>#{{m|lc_l21_op_trig}}</code> and <code>#{{m|lc_l21_op_aux}}</code>) tracking the model's −2 logit crossings at {{m|lc_cross_40}}, {{m|lc_cross_60}}, {{m|lc_cross_80}}, and {{m|lc_cross_100}} characters: L21 operator <code>#{{m|lc_l21_op_trig}}</code> reaches {{m|lc_l21_w40_c34}} at <i>c</i> = 34 (<i>W</i> = 40), {{m|lc_l21_w60_c50}} at <i>c</i> = 50 (<i>W</i> = 60), {{m|lc_l21_w80_c74}} at <i>c</i> = 74 (<i>W</i> = 80), and {{m|lc_l21_w100_c90}} at <i>c</i> = 90 (<i>W</i> = 100). Translating <strong>only the {{m|fast_dim}} coordinates of L12 chart <code>#{{m|lc_l12_chart}}</code></strong> toward width 40 on width-100 text (edit norm {{m|lc_edit_norm}}) boosts the newline margin at <i>c</i> = 44 by <strong>{{m|lc_c44_delta_2x}} logits</strong> ({{m|lc_c44_clean}} to {{m|lc_c44_2x}}, versus {{m|lc_c44_rand_2x}} for a norm-matched random {{m|fast_dim}}-D edit).
+        </p>
+      </div>
+
+      <figure class="viz-card js-only" id="fig-linecount">
+        <div class="viz-toolbar">
+          <div class="controls">
+            <div class="ctrl-group">
+              <span class="ctrl-label" id="lc-w-lbl">Wrapping width W</span>
+              <div class="seg mono" role="group" aria-labelledby="lc-w-lbl" id="lc-width-seg">
+                <button type="button" data-value="40" aria-pressed="false">40</button>
+                <button type="button" data-value="60" aria-pressed="false">60</button>
+                <button type="button" data-value="80" aria-pressed="true">80</button>
+                <button type="button" data-value="100" aria-pressed="false">100</button>
+              </div>
+            </div>
+            <div class="ctrl-group">
+              <span class="ctrl-label" id="lc-s-lbl">Mixer stage</span>
+              <div class="seg" role="group" aria-labelledby="lc-s-lbl" id="lc-stage-seg">
+                <button type="button" data-value="l21" aria-pressed="true">L21 GatedDeltaNet</button>
+                <button type="button" data-value="l12" aria-pressed="false">L12 GatedDeltaNet</button>
+              </div>
+            </div>
+            <div class="ctrl-group">
+              <span class="ctrl-label" id="lc-r-lbl">Right panel</span>
+              <div class="seg" role="group" aria-labelledby="lc-r-lbl" id="lc-right-seg">
+                <button type="button" data-value="steer" aria-pressed="true">Chart #3731 6-D Steering</button>
+                <button type="button" data-value="margins" aria-pressed="false">Width Margin Curves</button>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="readout-bar" id="lc-readout" aria-live="polite"></div>
+        <div class="viz-split">
+          <div class="viz-panel">
+            <h4>Width-shifted GatedDeltaNet operator gate X-crossing</h4>
+            <ul class="legend" aria-hidden="true">
+              <li><span class="swatch" style="background:var(--c-amber)"></span>Wrap trigger (#994 or #375)</li>
+              <li><span class="swatch" style="background:var(--c-plum)"></span>Line suppressor (#418 or #412)</li>
+              <li><span class="swatch dash"></span>Auxiliary trigger (#1499)</li>
+            </ul>
+            <div class="plot-host" id="lc-gates-plot"></div>
+          </div>
+          <div class="viz-panel">
+            <h4>Causal 6-D width edit (chart #3731) &amp; model margin curves</h4>
+            <ul class="legend" aria-hidden="true">
+              <li><span class="swatch" style="background:var(--c-primary)"></span>Clean W=100</li>
+              <li><span class="swatch" style="background:var(--c-plum)"></span>Chart #3731 (1×)</li>
+              <li><span class="swatch" style="background:var(--c-amber)"></span>Chart #3731 (2×)</li>
+              <li><span class="swatch dash"></span>Random 6-D (2×)</li>
+            </ul>
+            <div class="plot-host" id="lc-right-plot"></div>
+          </div>
+        </div>
+        <figcaption><b>Figure 2.</b> Left: Mean gate activation of <code>GatedDeltaNet</code> MOLT operators across character count <i>c</i>. Faint curves show trigger trajectories at the other three widths; dashed vertical line marks the −2 logit crossing and dotted line marks <i>W</i>. Right: Editing only the {{m|fast_dim}} coordinates of L12 chart <code>#{{m|lc_l12_chart}}</code> toward width 40 on width-100 text shifts the newline logit margin by {{m|lc_c44_delta_2x}} at <i>c</i> = 44 (toggle to inspect the model's unedited margin curves across all four widths).</figcaption>
+      </figure>
+
+      <details class="data-fold">
+        <summary>Out-of-fold R² and gradient alignment table across L9 and L12 subspaces</summary>
+        {{table|linecount}}
+      </details>
+    </div>
+  </section>
+
+  <!-- ====================================================================
+       SECTION 03: POLYMORPHIC CYCLIC OPERATORS
+       ==================================================================== -->
+  <section class="band" id="polymorphic" aria-labelledby="h-polymorphic">
+    <div class="wrap">
+      <div class="prose">
+        <span class="sec-num">03 · CIRCUIT II — GENERIC POLYMORPHIC CYCLIC OPERATORS</span>
+        <h2 id="h-polymorphic">One antagonistic pair of attention operators steps forward and backward across cyclic manifolds of different orders</h2>
+        <p>
+          Does a transformer learn separate lookup tables to advance months, weekdays, seasons, and numerals, or does it share a generic group-transition operator across ordered manifolds? Decomposing layer {{m|poly_layer_08b}}'s output-gated <code>Full-Attention</code> sublayer in <code>Qwen3.5-0.8B</code> reveals a single antagonistic pair of rank-{{m|molt_rank}} operators—<strong>operator <code>#{{m|poly_op_next}}</code> (<code>+1</code> successor)</strong> and <strong>operator <code>#{{m|poly_op_prev}}</code> (<code>-1</code> predecessor)</strong>—driving cyclic transitions across domains with distinct group orders.
+        </p>
+        <p>
+          On entity tokens, SASA embeds the 12 months as a circle inside {{m|fast_dim}}-D chart <code>#{{m|poly_months_g0}}</code> (top 2-D plane capturing {{m|poly_months_plane}} of variance; full 6-D geometry forming a fibered calendar cone <i>C</i>(<i>S</i>¹) × ℝ² that shares its <i>S</i>¹ phase across five languages, seasons, and holidays) and the 7 weekdays inside chart <code>#{{m|poly_weekdays_g0}}</code> (2-D plane share {{m|poly_weekdays_plane}}). At the prediction token, operator writes land in delta charts <code>#{{m|poly_months_h0}}</code> / <code>#{{m|poly_months_h1}}</code> (months) and <code>#{{m|poly_weekdays_h0}}</code> / <code>#{{m|poly_weekdays_h1}}</code> (weekdays), with a {{m|poly_quotient_rank2}} rank-2 quotient pullback that strips format and lexical fibers. Even though a 12-cycle steps by {{m|poly_months_step}} and a 7-cycle steps by {{m|poly_weekdays_step}}, operator <code>#{{m|poly_op_next}}</code> carries {{m|poly_months_share_414}} and {{m|poly_weekdays_share_414}} of the forward causal shift while operator <code>#{{m|poly_op_prev}}</code> carries {{m|poly_months_share_1368}} and {{m|poly_weekdays_share_1368}} of the backward shift. Swapping <strong>only operators <code>#{{m|poly_op_next}}</code> and <code>#{{m|poly_op_prev}}</code></strong> out of {{m|molt_ops}} flips predecessor prompts into successor predictions, rotating logit phase by {{m|poly_months_swap_deg}} ({{m|poly_months_swap_acc}} top-1 <code>+1</code> accuracy) on months and {{m|poly_weekdays_swap_deg}} ({{m|poly_weekdays_swap_acc}}) on weekdays.
+        </p>
+        <p>
+          Geometrically, a single linear operator steps both a 12-gon and a 7-gon by acting as a <strong>90° Lie-algebra tangent generator</strong>: relative to the sublayer's radial identity transport <i>M</i><sub>0</sub>, operator <code>#{{m|poly_op_next}}</code> writes nearly orthogonally along the circle tangent (cos(<i>W</i><sub>414</sub>, <i>M</i><sub>0</sub>) = {{m|poly_months_cos_m0}} on months, {{m|poly_weekdays_cos_m0}} on weekdays). Adding α<i>W</i><sub>414</sub> to <i>M</i><sub>0</sub> rotates phase by θ(α) = arctan(α‖<i>W</i><sub>414</sub>‖ / ‖<i>M</i><sub>0</sub>‖) ({{m|poly_months_atan}} and {{m|poly_weekdays_atan}} at unit dose), pushing every vertex into its immediate <code>+1</code> Voronoi readout wedge regardless of <i>N</i> while saturating smoothly below ±90° ({{m|poly_months_deg_m4}} to {{m|poly_months_deg_p6}} on months and {{m|poly_weekdays_deg_m4}} to {{m|poly_weekdays_deg_p6}} on weekdays across −4× to +6×). Clamping operator <code>#{{m|poly_op_next}}</code> (+3×) transfers zero-shot without retraining to seasons ({{m|poly_seasons_base}} → {{m|poly_seasons_steered}}, {{m|poly_seasons_shift}} logits), ordinal words ({{m|poly_ord_base}} → {{m|poly_ord_steered}}, {{m|poly_ord_shift}} logits), cardinal number words ({{m|poly_num_base}} → {{m|poly_num_steered}}, {{m|poly_num_shift}} logits; 2-op swap share {{m|poly_num_2op_share}}), and synthetic 5, 8, 10, 16-gon rings ({{m|poly_ngon_low}}–{{m|poly_ngon_high}} invariant angular swing).
+        </p>
+      </div>
+
+      <figure class="viz-card js-only" id="fig-polymorphic">
+        <div class="viz-toolbar">
+          <div class="controls">
+            <div class="ctrl-group">
+              <span class="ctrl-label" id="poly-dom-lbl">Cyclic manifold</span>
+              <div class="seg" role="group" aria-labelledby="poly-dom-lbl" id="poly-domain-seg">
+                <button type="button" data-value="months" aria-pressed="true">Months (N = 12)</button>
+                <button type="button" data-value="weekdays" aria-pressed="false">Weekdays (N = 7)</button>
+              </div>
+            </div>
+            <div class="ctrl-group">
+              <span class="ctrl-label" id="poly-op-lbl">Tangent vectors</span>
+              <div class="seg" role="group" aria-labelledby="poly-op-lbl" id="poly-op-seg">
+                <button type="button" data-value="both" aria-pressed="true">Both</button>
+                <button type="button" data-value="414" aria-pressed="false">Op #414 (+1)</button>
+                <button type="button" data-value="1368" aria-pressed="false">Op #1368 (−1)</button>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="readout-bar" id="poly-readout" aria-live="polite"></div>
+        <div class="viz-split">
+          <div class="viz-panel">
+            <h4>Circular SASA state plane &amp; orthogonal tangent writes</h4>
+            <ul class="legend" aria-hidden="true">
+              <li><span class="swatch" style="background:var(--c-amber)"></span>Op #414 (+1 successor tangent)</li>
+              <li><span class="swatch" style="background:var(--c-plum)"></span>Op #1368 (−1 predecessor tangent)</li>
+            </ul>
+            <div class="plot-host" id="poly-circle-plot"></div>
+          </div>
+          <div class="viz-panel">
+            <h4>Tangent multiplier sweep &amp; ±90° arctan saturation</h4>
+            <ul class="legend" aria-hidden="true">
+              <li><span class="swatch" style="background:var(--c-amber)"></span>Measured logit phase</li>
+              <li><span class="swatch dash"></span>±90° tangent asymptote &amp; ±1 step</li>
+            </ul>
+            <div class="plot-host" id="poly-dose-plot"></div>
+          </div>
+        </div>
+        <figcaption><b>Figure 3.</b> Left: Empirical entity states in the top 2-D plane of L19 chart <code>#{{m|poly_months_g0}}</code> (months) or <code>#{{m|poly_weekdays_g0}}</code> (weekdays), with tangent write vectors of operators <code>#{{m|poly_op_next}}</code> (<code>+1</code>) and <code>#{{m|poly_op_prev}}</code> (<code>-1</code>). Right: Measured logit phase rotation across multiplier doses −4× to +6×, bounded by ±90° tangent saturation.</figcaption>
+      </figure>
+
+      <details class="data-fold">
+        <summary>Cross-domain causal swap and zero-shot polymorphic steering table</summary>
+        {{table|polymorphic}}
+      </details>
+    </div>
+  </section>
+
+  <!-- ====================================================================
+       SECTION 04: SLOW CONTEXTUAL MANIFOLDS, RECOIL & STACK AUTOMATON
+       ==================================================================== -->
+  <section class="band alt" id="contextual" aria-labelledby="h-contextual">
+    <div class="wrap">
+      <div class="prose">
+        <span class="sec-num">04 · SLOW CONTEXTUAL CHANNEL &amp; BLIND 16-UNIT AUDIT</span>
+        <h2 id="h-contextual">Span-integrated slow manifolds gate bilinear routers, while multi-timescale banks resolve boundary recoil and expose stack automata</h2>
+        <p>
+          To audit StateScope without cherry-picking, we drew <strong>{{m|ctx_n_units}} units completely blind</strong> (preregistered seed <code>{{m|ctx_seed}}</code> over {{m|ctx_screen_tokens}} held-out tokens across {{m|ctx_sublayers}} sublayers, stratified across slow charts, fast charts, slow-context MOLT operators, and fast-local MOLT operators). Zero units were dead ({{m|ctx_dead_units}} / {{m|ctx_n_units}}), and <strong>{{m|ctx_verified_count}} of {{m|ctx_n_units}} ({{m|ctx_verified_pct}})</strong> proved to be causally active multi-dimensional circuits against four norm-matched random controls, alongside {{m|ctx_null_count}} transparent null/weak results (<code>U07</code>, redundant late-attention reread; <code>U14</code>, micro-norm recall write).
+        </p>
+        <p>
+          The blind audit immediately explained why single-token probing had previously missed long-range contextual representations. On every {{m|slow_dim}}-D <code>slow_bank</code> chart (<code>U01–U04</code>, built 70.4%–102.0% by upstream <code>GatedDeltaNet</code> recurrent mixers rather than token embeddings), patching coordinates at <strong>only the final prediction token <code>[-1]</code> yields at most {{m|ctx_last_tok_max}} causal effect</strong>. Yet patching the exact same {{m|slow_dim}}-D chart across the preceding 15–45 token span drives <strong>{{m|ctx_span_2x_min}} to {{m|ctx_span_2x_max}}</strong> of the full causal logit shift, because downstream attention K/V heads and recurrent mixers integrate the persistent slow trajectory across the clause. Furthermore, slow charts hold open the macro gates π<sub><i>a</i></sub> of downstream <strong>two-stage bilinear routers</strong> (<code>U10</code> at {{m|ctx_u10_kl_ratio}} random KL, <code>U11</code>, <code>U12</code>) on identical trailing words (such as <code>" the kernel of"</code> or <code>" yield"</code>), allowing rank-{{m|molt_rank}} linear maps to dispatch local operands 1-to-1 into distinct fast delta charts (reaching {{m|ctx_u16_anchor_pct}} single-chart concentration on <code>U16</code>).
+        </p>
+        <p>
+          Tracing abrupt topic transitions geometrically also answered whether fast-bank cancellation is intrinsic or a two-timescale recoil effect: when a fixed 32-token slow EMA lingers across a sharp topic switch, the fast residual <i>x<sub>t</sub></i> − <i>ŝ<sub>t</sub></i> rotates antiparallel (cos plunging to −0.520) to actively cancel stale slow history. Splitting into a 4-bank multi-timescale hierarchy (<i>W</i> ∈ {1, 4, 16, 64}) drops active cross-band cosine from {{m|ctx_recoil_cos_2band}} to {{m|ctx_recoil_cos_4band}} and automatically isolates intermediate-horizon automata—including a continuous <strong>nested parenthesis stack automaton</strong> in L12 chart <code>#{{m|ctx_stack_chart}}</code> (out-of-fold <i>R</i>² = {{m|ctx_stack_r2}}, where 6-D push/pop edits shift closing-paren logits by {{m|ctx_stack_push}} and {{m|ctx_stack_pop}}).
+        </p>
+      </div>
+
+      <figure class="viz-card js-only" id="fig-contextual">
+        <div class="viz-toolbar">
+          <div class="controls">
+            <div class="ctrl-group">
+              <span class="ctrl-label" id="ctx-t-lbl">View</span>
+              <div class="seg" role="group" aria-labelledby="ctx-t-lbl" id="ctx-tab-seg">
+                <button type="button" data-value="audit" aria-pressed="true">16 Blind Units &amp; Span Patch</button>
+                <button type="button" data-value="recoil" aria-pressed="false">Boundary Recoil (L16)</button>
+                <button type="button" data-value="stack" aria-pressed="false">Bracket Stack Automaton (L12 #333)</button>
+              </div>
+            </div>
+            <div class="ctrl-group slider-wrap" id="ctx-stack-ctrl" hidden>
+              <label class="ctrl-label" for="ctx-stack-slider">Token</label>
+              <input type="range" id="ctx-stack-slider" min="0" max="30" step="1" value="16">
+              <output class="mono" id="ctx-stack-out"></output>
+            </div>
+          </div>
+        </div>
+        <div class="readout-bar" id="ctx-readout" aria-live="polite"></div>
+        <div class="viz-split">
+          <div class="viz-panel">
+            <h4>Persistence × rank map / boundary trajectories / 2-D stack loop</h4>
+            <div class="plot-host" id="ctx-left-plot"></div>
+          </div>
+          <div class="viz-panel">
+            <h4>Span vs. [-1] causal share / slow–fast cosine / depth step profile</h4>
+            <div class="plot-host" id="ctx-right-plot"></div>
+          </div>
+        </div>
+        <figcaption><b>Figure 4.</b> Interactive explorer across three views. <em>16 Blind Units</em>: click any unit <code>U01–U16</code> to inspect its dimensionality, persistence, and causal pathway, paired with <code>U01–U04</code> span-patching versus single-token <code>[-1]</code> patching. <em>Boundary Recoil</em>: token-by-token projection across abrupt topic switches in L16 showing antiparallel fast cancellation versus boundary-reset decoupling. <em>Bracket Stack Automaton</em>: scrub tokens of a nested algebraic expression to trace the continuous push–pop loop in L12 chart <code>#{{m|ctx_stack_chart}}</code>.</figcaption>
+      </figure>
+
+      <details class="data-fold">
+        <summary>Complete preregistered 16-unit blind audit table (U01–U16, seed {{m|ctx_seed}})</summary>
+        {{table|contextual}}
+      </details>
+    </div>
+  </section>
+
+  <!-- ====================================================================
+       SECTION 05: QWEN3.5-4B ALL-32-LAYER DEPTH ATLAS
+       ==================================================================== -->
+  <section class="band" id="scale-4b" aria-labelledby="h-scale4b">
+    <div class="wrap">
+      <div class="prose">
+        <span class="sec-num">05 · SCALING TO QWEN3.5-4B ({{m|layers_4b}} LAYERS)</span>
+        <h2 id="h-scale4b">Across all {{m|layers_4b}} layers of Qwen3.5-4B, GatedDeltaNet acts as a 1-to-1 register updater while Full-Attention gathers multi-chart context</h2>
+        <p>
+          Training StateScope across all {{m|layers_4b}} layers of <code>Qwen3.5-4B</code> ({{m|gdn_layers_4b}} <code>GatedDeltaNet</code> layers and {{m|attn_layers_4b}} <code>Full-Attention</code> layers at residual dimension <i>d</i> = {{m|dim_4b}}, inner mixer dimension <i>d</i><sub>ô</sub> = {{m|dim_ohat_4b}}, converging in {{m|wall_min_4b}} minutes on dual GPUs at {{m|peak_vram_gb_4b}} GiB peak VRAM) confirms every geometric law discovered at <code>0.8B</code> with <strong>{{m|dead_chart_pct}} dead input charts on all 32/32 layers</strong>. Exact recurrent replay through sparse chart writes achieves median <i>R</i>² = {{m|gdn_write_r2_median}} across the {{m|gdn_layers_4b}} <code>GatedDeltaNet</code> layers (mean {{m|gdn_write_r2_mean}}, peaking at {{m|l17_write_r2}} on L17) with median end-to-end circuit KL of {{m|gdn_kl_median}} nats ({{m|all_kl_median}} nats across all {{m|layers_4b}} layers).
+        </p>
+        <p>
+          Comparing the two mixer families across depth exposes a striking architectural division of labor. The {{m|gdn_layers_4b}} <code>GatedDeltaNet</code> layers concentrate {{m|gdn_read_conc}} of each operator's read energy on a single input chart and {{m|gdn_write_conc}} of its write energy into a single delta chart—operating as targeted <strong>register-to-register state updaters</strong>. By contrast, at the {{m|attn_layers_4b}} <code>Full-Attention</code> layers (<code>L3, L7, L11, L15, L19, L23, L27, L31</code>), write concentration remains high ({{m|attn_write_conc}}, with {{m|attn_op_explained}} operator variance explained and {{m|attn_kl_median}} nats median KL) while single-chart read concentration drops sharply to {{m|attn_read_conc}}, reflecting cross-token gathering from multiple context charts into one anchored output chart.
+        </p>
+        <p>
+          Cyclic calendar transport is conserved at homologous relative depth: <code>L09 GatedDeltaNet</code> crystallizes the cleanest input month circle (leave-one-out <i>R</i>² = {{m|l9_months_r2}}), <strong><code>L23 Full-Attention</code></strong> (71.9% depth, homologous to <code>0.8B L19</code> at 79.2% depth) executes the sparse operator rotation ({{m|l23_top4_share}} top-4 operator share, with <strong>a single (<i>g</i> → <i>h</i>) chart pair mediating {{m|l23_gh_share}} of the causal shift</strong>), and <code>L26 GatedDeltaNet</code> amplifies the rotated output delta circle (<i>R</i>² = {{m|l26_delta_r2}}). On held-out natural <code>Pile</code> text, {{m|routes_real}} chart-to-chart transport routes exceed out-of-fold <i>R</i>² ≥ 0.25 versus {{m|routes_shuf}} under source-shuffled nulls ({{m|routes_snr}}), including <strong>{{m|iso_real}} strict domain partial isometries versus {{m|iso_shuf}} shuffled ({{m|iso_snr}})</strong>—{{m|iso_hetero}} ({{m|iso_hetero_pct}}) of which transport state between distinct charts (<i>g</i> ≠ <i>h</i>), peaking at early syntactic normalization (<code>L01</code>: {{m|l01_iso_real}} vs. 0) and pre-unembedding readout projection (<code>L28–L30</code>: {{m|l28_30_iso_real}} vs. {{m|l28_30_iso_shuf}}).
+        </p>
+      </div>
+
+      <figure class="viz-card js-only" id="fig-atlas4b">
+        <div class="viz-toolbar">
+          <div class="controls">
+            <div class="ctrl-group">
+              <span class="ctrl-label" id="b4-m-lbl">Depth profile</span>
+              <div class="seg" role="group" aria-labelledby="b4-m-lbl" id="b4-metric-seg">
+                <button type="button" data-value="rw" aria-pressed="true">1-Chart Read vs. Write</button>
+                <button type="button" data-value="replay" aria-pressed="false">Exact Replay R² &amp; KL</button>
+                <button type="button" data-value="cyclic" aria-pressed="false">Cyclic Transport (Months)</button>
+                <button type="button" data-value="iso" aria-pressed="false">Partial Isometries</button>
+              </div>
+            </div>
+            <div class="ctrl-group slider-wrap">
+              <label class="ctrl-label" for="b4-layer-slider">Layer</label>
+              <input type="range" id="b4-layer-slider" min="0" max="31" step="1" value="23">
+              <output class="mono" id="b4-layer-out"></output>
+            </div>
+          </div>
+        </div>
+        <div class="readout-bar" id="b4-readout" aria-live="polite"></div>
+        <div class="viz-single">
+          <ul class="legend" id="b4-legend" aria-hidden="true"></ul>
+          <div class="plot-host" id="b4-atlas-plot"></div>
+        </div>
+        <figcaption><b>Figure 5.</b> All-32-layer depth atlas of <code>Qwen3.5-4B</code>. Amber vertical bands mark the {{m|attn_layers_4b}} <code>Full-Attention</code> layers (every fourth layer: <code>L3..L31</code>); unshaded columns are the {{m|gdn_layers_4b}} <code>GatedDeltaNet</code> layers. Click any point or drag the slider to inspect exact per-layer metrics.</figcaption>
+      </figure>
+
+      <details class="data-fold">
+        <summary>All 32 layers of Qwen3.5-4B (L00–L31) held-out fidelity, concentration, cyclic R², and partial isometry table</summary>
+        {{table|atlas4b}}
+      </details>
+    </div>
+  </section>
+
+  <!-- ====================================================================
+       SECTION 06: TABULA RASA NEURON BENCHMARK
+       ==================================================================== -->
+  <section class="band alt" id="neuron-benchmark" aria-labelledby="h-benchmark">
+    <div class="wrap">
+      <div class="prose">
+        <span class="sec-num">06 · CONTROLLED BLIND BENCHMARK — STATESCOPE VS. NATIVE NEURON BASIS</span>
+        <h2 id="h-benchmark">Why inner gated neurons are locally readable once grouped, yet native neuron bases fail to close multi-layer circuits</h2>
+        <p>
+          Could an autonomous investigator recover the exact same circuits directly from native neurons without SASA or MOLT? To test this fairly without prompt bias, we ran {{m|bm_n_agents}} isolated <em>Tabula Rasa</em> agents in a controlled 2 × 2 × 2 design (four agents given anonymous StateScope units versus four agents given the <strong>oracle-best top-6 native coordinates</strong> matched by empirical covariance share to each 6-D chart and rank-6 operator, under identical default and domain-agnostic geometric prompts, with zero external file access).
+        </p>
+        <p>
+          The comparison revealed a sharp, illuminating structural split. Inside <strong>multiplicative-gated sublayers</strong> (<code>O_A</code> in L19 attention and <code>O_B</code> in L21 GatedDeltaNet), the elementwise gate creates a genuine privileged coordinate basis: <em>after</em> MOLT acted as an oracle to hand the neuron agents the exact 6-channel tuple out of 2,048 inner dimensions, all four agents recovered <code>O_A</code>'s polymorphic <code>+1</code> role (even spotting base-10 tens/ones carry across Heads 5 and 7) and <code>O_B</code>'s adaptive line-wrap trigger (including end-of-line hyphenation channel <code>1930</code>). Without MOLT as an oracle, however, <code>O_A</code> requires bundling six channels across three heads exhibiting {{m|bm_oa_synergy}} superadditive synergy out of C(2048, 6) ≈ 10<sup>17</sup> combinations, and even the oracle top-6 tuple <code>O_B</code> suffered <strong>{{m|bm_ob_fp_pct}} (2/6) lexical false positives</strong> while truncating six sibling Head-15 wrap channels that rank-6 MOLT captured cleanly.
+        </p>
+        <p>
+          In the <strong>inter-layer residual stream</strong>, by contrast, native coordinates collapsed completely because residual subspaces have no privileged basis. Even the oracle-best six residual dimensions out of 1,024 captured only {{m|bm_sa_share}} (<code>S_A</code>), {{m|bm_sb1_share}} (<code>S_B1</code>), {{m|bm_sb2_share}} (<code>S_B2</code>), and {{m|bm_da_share}} (<code>D_A</code>—representing just <strong>{{m|bm_da_wout_share}}</strong> of ‖<i>W</i><sub>out</sub>[:, <i>O<sub>A</sub></i>]‖<sub>F</sub>² and {{m|bm_sa_read_share}} of input read weight norm). Crucially, the output delta bundle <strong><code>D_A</code> was causally dead</strong> (ΔNLL = {{m|bm_da_nll}} nats vs. {{m|bm_oa_nll}} nats for <code>O_A</code>), severing layer-to-layer circuit closure. On natural wrapped <code>Pile</code> text, <code>S_B1</code> count <i>R</i>² dropped from {{m|lc_l9_r2_c}} to {{m|bm_sb1_r2_low}}–{{m|bm_sb1_r2_high}}, <code>S_B2</code> (<i>c</i> − <i>W</i>) <i>R</i>² collapsed from {{m|lc_l12_r2_cmw}} to {{m|bm_sb2_r2_cmw}} (cos = {{m|bm_sb2_cos}}, with {{m|bm_sb2_toklen}} of variance hijacked by single-token length), and <code>S_A</code> / <code>D_A</code> were dominated by global RMSNorm sink dimensions. MOLT bundles distributed multi-head inner channels into clean low-rank operators, while Two-Band SASA recovers the rotated residual charts that connect them across depth.
+        </p>
+      </div>
+
+      <figure class="viz-card js-only" id="fig-benchmark">
+        <div class="readout-bar" id="bm-readout" aria-live="polite"></div>
+        <div class="viz-single">
+          <ul class="legend" aria-hidden="true">
+            <li><span class="swatch" style="background:var(--c-primary)"></span>StateScope S5 (6-D SASA chart / rank-6 MOLT operator)</li>
+            <li><span class="swatch" style="background:var(--c-neutral)"></span>Oracle-matched top-6 native neuron bundle</li>
+          </ul>
+          <div class="plot-host" id="bm-bars-plot"></div>
+        </div>
+        <figcaption><b>Figure 6.</b> Head-to-head comparison under identical blind prompts between 6-D StateScope units and oracle-selected top-6 native coordinate bundles. Click any row to compare exact subspace capture, natural-text out-of-fold <i>R</i>², gradient alignment, causal delta mediation, and operator channel purity.</figcaption>
+      </figure>
+
+      <details class="data-fold">
+        <summary>Detailed 2 × 2 × 2 Tabula Rasa head-to-head benchmark table</summary>
+        {{table|benchmark}}
+      </details>
+    </div>
+  </section>
+</main>
+
+<footer class="site-footer">
+  <div class="wrap footer-grid">
+    <div>
+      <strong>Reproducibility &amp; Artefacts</strong>
+      <p>
+        Every number, curve, and table cell on both the English and Korean editions of this page is compiled deterministically from 28 SHA-256-tracked measurement JSONs into <a href="data/statescope.json"><code>data/statescope.json</code></a> via <code>tools/build_data.py</code> and verified by <code>tools/lint_site.py</code> and <code>tools/verify_site.py</code>. Code and dictionary weights are released under the MIT License (<a href="https://github.com/mconcat/statescope">github.com/mconcat/statescope</a>). Typography uses self-hosted subsets of Pretendard and Geist Mono under the SIL Open Font License (<a href="assets/fonts/LICENSE-Pretendard.txt">Pretendard</a> · <a href="assets/fonts/LICENSE-Geist.txt">Geist</a>).
+      </p>
+    </div>
+    <div>
+      <strong>Citation</strong>
+      <pre><code>@misc{statescope2026,
+  title  = {StateScope: Coupled Subspace Charts and Sparse Operators
+            for Circuit Tracing in Hybrid Language Models},
+  author = {StateScope Authors},
+  year   = {2026},
+  url    = {https://statescope.ai/}
+}</code></pre>
+    </div>
+  </div>
+</footer>
+
+<div class="viz-tip" id="viz-tip" hidden></div>
+<script type="module" src="assets/js/app.js"></script>
+</body>
+</html>
