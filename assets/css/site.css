@@ -537,6 +537,34 @@ summary:focus-visible {
   accent-color: var(--c-primary);
 }
 
+.morph-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.9rem;
+  padding: 0.6rem 0;
+  border-bottom: 1px solid var(--border-soft);
+}
+
+.play-btn {
+  font-weight: 660;
+  color: var(--c-primary);
+  border-color: color-mix(in srgb, var(--c-primary) 42%, var(--border));
+  background: var(--c-primary-soft);
+}
+
+.play-btn[aria-pressed="true"] {
+  color: var(--surface);
+  background: var(--c-primary);
+  border-color: var(--c-primary);
+}
+
+.morph-bar output.mono {
+  font-size: 0.78rem;
+  color: var(--ink-2);
+  min-width: 6.2rem;
+}
+
 .readout-bar {
   display: flex;
   flex-wrap: wrap;
@@ -892,6 +920,7 @@ table.data-table tr:last-child td {
 @media print {
   .topbar,
   .viz-toolbar,
+  .morph-bar,
   .viz-tip {
     display: none !important;
   }

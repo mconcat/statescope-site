@@ -221,7 +221,7 @@
           Does a transformer learn separate lookup tables to advance months, weekdays, seasons, and numerals, or does it share a generic group-transition operator across ordered manifolds? Decomposing layer 19's output-gated <code>Full-Attention</code> sublayer in <code>Qwen3.5-0.8B</code> reveals a single antagonistic pair of rank-6 operators—<strong>operator <code>#414</code> (<code>+1</code> successor)</strong> and <strong>operator <code>#1368</code> (<code>-1</code> predecessor)</strong>—driving cyclic transitions across domains with distinct group orders.
         </p>
         <p>
-          On entity tokens, SASA embeds the 12 months as a circle inside 6-D chart <code>#3933</code> (top 2-D plane capturing 0.886 of variance; full 6-D geometry forming a fibered calendar cone <i>C</i>(<i>S</i>¹) × ℝ² that shares its <i>S</i>¹ phase across five languages, seasons, and holidays) and the 7 weekdays inside chart <code>#1911</code> (2-D plane share 0.944). At the prediction token, operator writes land in delta charts <code>#3885</code> / <code>#1749</code> (months) and <code>#1319</code> / <code>#1749</code> (weekdays), with a 97.9% rank-2 quotient pullback that strips format and lexical fibers. Even though a 12-cycle steps by 30.0° and a 7-cycle steps by 51.4°, operator <code>#414</code> carries 0.836 and 0.884 of the forward causal shift while operator <code>#1368</code> carries 1.066 and 1.048 of the backward shift. Swapping <strong>only operators <code>#414</code> and <code>#1368</code></strong> out of 1,536 flips predecessor prompts into successor predictions, rotating logit phase by +37.7° (100.0% top-1 <code>+1</code> accuracy) on months and +63.1° (71.4%) on weekdays.
+          On entity tokens, SASA embeds the 12 months inside 6-D chart <code>#3933</code> (top 2-D plane capturing 0.886 of variance; full 6-D geometry forming a fibered calendar cone <i>C</i>(<i>S</i>¹) × ℝ² that shares its <i>S</i>¹ phase across five languages, seasons, and holidays) and the 7 weekdays inside chart <code>#1911</code> (2-D plane share 0.944). Viewed along raw state-chart PCA axes, weekday PC1 is dominated by a non-cyclic weekend / <code>'S'</code>-initial fiber (leaving fundamental <i>k</i> = 1 Fourier purity at 61.3%), yet projecting into operator <code>#414</code>'s workspace annihilates that fiber into the nullspace: its primary 2-D quotient plane (<code>SV1–2</code>) recovers a 98.5% (weekdays) and 96.3% (months) pure <i>k</i> = 1 cyclic ring (97.9% rank-2 quotient pullback into delta charts <code>#3885</code>·<code>#1749</code> and <code>#1319</code>·<code>#1749</code>), while its secondary plane (<code>SV3–4</code>) carries high-frequency harmonics (91.9% <i>k</i> = 2 on weekdays; 92.0% <i>k</i> = 2, 3 on months) that narrow the cosine readout lobe against adjacent-step interference. Even though a 12-cycle steps by 30.0° and a 7-cycle steps by 51.4°, operator <code>#414</code> carries 0.836 and 0.884 of the forward causal shift while operator <code>#1368</code> carries 1.066 and 1.048 of the backward shift. Swapping <strong>only operators <code>#414</code> and <code>#1368</code></strong> out of 1,536 flips predecessor prompts into successor predictions, rotating logit phase by +37.7° (100.0% top-1 <code>+1</code> accuracy) on months and +63.1° (71.4%) on weekdays.
         </p>
         <p>
           Geometrically, a single linear operator steps both a 12-gon and a 7-gon by acting as a <strong>90° Lie-algebra tangent generator</strong>: relative to the sublayer's radial identity transport <i>M</i><sub>0</sub>, operator <code>#414</code> writes nearly orthogonally along the circle tangent (cos(<i>W</i><sub>414</sub>, <i>M</i><sub>0</sub>) = 0.087 on months, 0.057 on weekdays). Adding α<i>W</i><sub>414</sub> to <i>M</i><sub>0</sub> rotates phase by θ(α) = arctan(α‖<i>W</i><sub>414</sub>‖ / ‖<i>M</i><sub>0</sub>‖) (45.0° and 34.1° at unit dose), pushing every vertex into its immediate <code>+1</code> Voronoi readout wedge regardless of <i>N</i> while saturating smoothly below ±90° (-44.7° to +61.3° on months and -62.6° to +83.2° on weekdays across −4× to +6×). Clamping operator <code>#414</code> (+3×) transfers zero-shot without retraining to seasons (25.0% → 100.0%, +2.72 logits), ordinal words (40.0% → 100.0%, +2.21 logits), cardinal number words (0.0% → 85.7%, +6.81 logits; 2-op swap share 103.0%), and synthetic 5, 8, 10, 16-gon rings (49.2°–51.9° invariant angular swing).
@@ -239,22 +239,43 @@
               </div>
             </div>
             <div class="ctrl-group">
-              <span class="ctrl-label" id="poly-op-lbl">Tangent vectors</span>
-              <div class="seg" role="group" aria-labelledby="poly-op-lbl" id="poly-op-seg">
-                <button type="button" data-value="both" aria-pressed="true">Both</button>
-                <button type="button" data-value="414" aria-pressed="false">Op #414 (+1)</button>
-                <button type="button" data-value="1368" aria-pressed="false">Op #1368 (−1)</button>
+              <span class="ctrl-label" id="poly-proj-lbl">Projection</span>
+              <div class="seg" role="group" aria-labelledby="poly-proj-lbl" id="poly-proj-seg">
+                <button type="button" data-value="quotient" aria-pressed="true">MOLT Quotient (Default)</button>
+                <button type="button" data-value="pca" aria-pressed="false">Raw Chart PCA</button>
+                <button type="button" data-value="harmonic" aria-pressed="false">k=2 Harmonic (SV3–4)</button>
               </div>
             </div>
+            <div class="ctrl-group">
+              <span class="ctrl-label" id="poly-op-lbl">Tangent op</span>
+              <div class="seg" role="group" aria-labelledby="poly-op-lbl" id="poly-op-seg">
+                <button type="button" data-value="both" aria-pressed="true">Both</button>
+                <button type="button" data-value="414" aria-pressed="false">#414 (+1)</button>
+                <button type="button" data-value="1368" aria-pressed="false">#1368 (−1)</button>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="morph-bar" id="poly-morph-bar">
+          <button type="button" class="pill-btn play-btn" id="poly-play-btn" aria-pressed="false">▶ Play 3-Stage Morph</button>
+          <div class="seg stage-seg" role="group" aria-labelledby="poly-stage-lbl" id="poly-stage-seg">
+            <button type="button" data-value="0" aria-pressed="false">① Raw PCA</button>
+            <button type="button" data-value="50" aria-pressed="true">② Nullspace → Quotient</button>
+            <button type="button" data-value="100" aria-pressed="false">③ Tangent Rotate (+1/−1)</button>
+          </div>
+          <div class="slider-wrap">
+            <label class="ctrl-label" id="poly-stage-lbl" for="poly-stage-slider">Stage</label>
+            <input type="range" id="poly-stage-slider" min="0" max="100" step="1" value="50">
+            <output class="mono" id="poly-stage-out"></output>
           </div>
         </div>
         <div class="readout-bar" id="poly-readout" aria-live="polite"></div>
         <div class="viz-split">
           <div class="viz-panel">
-            <h4>Circular SASA state plane &amp; orthogonal tangent writes</h4>
+            <h4 id="poly-left-title">MOLT cyclic quotient workspace &amp; orthogonal tangent writes</h4>
             <ul class="legend" aria-hidden="true">
-              <li><span class="swatch" style="background:var(--c-amber)"></span>Op #414 (+1 successor tangent)</li>
-              <li><span class="swatch" style="background:var(--c-plum)"></span>Op #1368 (−1 predecessor tangent)</li>
+              <li><span class="swatch" style="background:var(--c-amber)"></span>Op #414 (+1 successor tangent / rotation)</li>
+              <li><span class="swatch" style="background:var(--c-plum)"></span>Op #1368 (−1 predecessor tangent / rotation)</li>
             </ul>
             <div class="plot-host" id="poly-circle-plot"></div>
           </div>
@@ -267,7 +288,7 @@
             <div class="plot-host" id="poly-dose-plot"></div>
           </div>
         </div>
-        <figcaption><b>Figure 3.</b> Left: Empirical entity states in the top 2-D plane of L19 chart <code>#3933</code> (months) or <code>#1911</code> (weekdays), with tangent write vectors of operators <code>#414</code> (<code>+1</code>) and <code>#1368</code> (<code>-1</code>). Right: Measured logit phase rotation across multiplier doses −4× to +6×, bounded by ±90° tangent saturation.</figcaption>
+        <figcaption><b>Figure 3.</b> Left: Toggle between the 2-D MOLT cyclic quotient workspace (default), raw state-chart PCA (<code>#3933</code> / <code>#1911</code>), and the <code>SV3–4</code> high-frequency harmonic plane, or animate the three-stage transformation from ① raw PCA through ② nullspace collapse into the quotient ring to ③ tangent rotation by operators <code>#414</code> (<code>+1</code>) and <code>#1368</code> (<code>-1</code>). Right: Measured logit phase rotation across multiplier doses −4× to +6×, bounded by ±90° tangent saturation.</figcaption>
       </figure>
 
       <details class="data-fold">

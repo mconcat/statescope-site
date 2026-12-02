@@ -63,8 +63,19 @@ async def exercise_interactions(page, label: str, problems: list[str]) -> None:
     await page.locator('#lc-stage-seg button[data-value="l21"]').click()
     await page.locator('#lc-right-seg button[data-value="steer"]').click()
 
-    # 3. Polymorphic cyclic operator controls
+    # 3. Polymorphic cyclic operator controls, projections & 3-stage morph
     await page.locator('#poly-domain-seg button[data-value="weekdays"]').click()
+    await page.locator('#poly-proj-seg button[data-value="pca"]').click()
+    await page.locator('#poly-proj-seg button[data-value="harmonic"]').click()
+    await page.locator('#poly-proj-seg button[data-value="quotient"]').click()
+    await page.locator('#poly-stage-seg button[data-value="0"]').click()
+    await page.locator('#poly-stage-seg button[data-value="100"]').click()
+    await page.locator("#poly-stage-slider").fill("75")
+    await page.locator("#poly-stage-slider").dispatch_event("input")
+    await page.locator("#poly-play-btn").click()
+    await page.wait_for_timeout(120)
+    await page.locator("#poly-play-btn").click()
+    await page.locator('#poly-stage-seg button[data-value="50"]').click()
     await page.locator('#poly-op-seg button[data-value="414"]').click()
     await page.locator('#poly-op-seg button[data-value="1368"]').click()
     await page.locator('#poly-op-seg button[data-value="both"]').click()
@@ -124,6 +135,18 @@ async def run_locale(browser, base_url: str, lang: str, shots_dir: Path | None, 
             if view_name == "desktop-light":
                 for fig_id in ("fig-arch", "fig-linecount", "fig-polymorphic", "fig-contextual", "fig-atlas4b", "fig-benchmark"):
                     await page.locator(f"#{fig_id}").screenshot(path=str(shots_dir / f"{label}-{fig_id}.png"))
+                # Capture all 4 polymorphic states on weekdays for visual inspection
+                await page.locator('#poly-domain-seg button[data-value="weekdays"]').click()
+                await page.locator('#poly-stage-seg button[data-value="0"]').click()
+                await page.locator("#fig-polymorphic").screenshot(path=str(shots_dir / f"{label}-poly-weekdays-stage1-pca.png"))
+                await page.locator('#poly-stage-seg button[data-value="50"]').click()
+                await page.locator("#fig-polymorphic").screenshot(path=str(shots_dir / f"{label}-poly-weekdays-stage2-quotient.png"))
+                await page.locator('#poly-stage-seg button[data-value="100"]').click()
+                await page.locator("#fig-polymorphic").screenshot(path=str(shots_dir / f"{label}-poly-weekdays-stage3-rotated.png"))
+                await page.locator('#poly-proj-seg button[data-value="harmonic"]').click()
+                await page.locator("#fig-polymorphic").screenshot(path=str(shots_dir / f"{label}-poly-weekdays-harmonic.png"))
+                await page.locator('#poly-domain-seg button[data-value="months"]').click()
+                await page.locator('#poly-proj-seg button[data-value="quotient"]').click()
 
         if update_card and lang == "en" and view_name == "desktop-light":
             card_ctx = await browser.new_context(viewport={"width": 1200, "height": 630}, color_scheme="light")

@@ -221,7 +221,7 @@
           언어 모델은 달 이름, 요일, 계절, 서수마다 다음 원소를 찾는 회로를 제각각 외울까요, 아니면 순서가 있는 다양체 전반에 걸친 범용 군(group) 전이 연산자를 공유할까요? <code>Qwen3.5-0.8B</code>의 {{m|poly_layer_08b}}층 전체 어텐션 하위 층을 분해해 보면, 순환 주기가 서로 다른 도메인 전반에서 <strong>연산자 <code>#{{m|poly_op_next}}</code>(<code>+1</code> 다음 원소)</strong>와 <strong>연산자 <code>#{{m|poly_op_prev}}</code>(<code>-1</code> 이전 원소)</strong>로 이루어진 단 한 쌍의 길항 랭크-{{m|molt_rank}} 연산자가 공통으로 작동합니다.
         </p>
         <p>
-          입력 원소 토큰 위에서 SASA는 12개의 달 이름을 {{m|fast_dim}}차원 차트 <code>#{{m|poly_months_g0}}</code> 안의 원으로 부호화하고(상위 2차원 주 평면 분산 비율 {{m|poly_months_plane}}; 6차원 전체는 5개 국어·계절·명절이 같은 <i>S</i>¹ 위상을 공유하는 원뿔 다양체 <i>C</i>(<i>S</i>¹) × ℝ²), 7개의 요일은 차트 <code>#{{m|poly_weekdays_g0}}</code> 안의 원으로 나타냅니다(주 평면 비율 {{m|poly_weekdays_plane}}). 예측 토큰 위치에서는 연산자 쓰기 출력이 달 이름의 경우 변화량 차트 <code>#{{m|poly_months_h0}}</code>·<code>#{{m|poly_months_h1}}</code>, 요일의 경우 <code>#{{m|poly_weekdays_h0}}</code>·<code>#{{m|poly_weekdays_h1}}</code>에 놓이며, 6×6 풀백 행렬 에너지의 {{m|poly_quotient_rank2}}가 순수 랭크-2 몫공간(quotient) 사상을 이뤄 표기 형식 축을 걷어내고 원형 위상만 전달합니다. 한 칸의 각도가 {{m|poly_months_step}}인 12개월 고리와 {{m|poly_weekdays_step}}인 7요일 고리는 회전 각도가 다른데도, 연산자 <code>#{{m|poly_op_next}}</code>는 순방향 인과 이동의 {{m|poly_months_share_414}}와 {{m|poly_weekdays_share_414}}를, 연산자 <code>#{{m|poly_op_prev}}</code>는 역방향 이동의 {{m|poly_months_share_1368}}와 {{m|poly_weekdays_share_1368}}를 담당합니다. {{m|molt_ops}}개 중 <strong>오직 두 연산자 <code>#{{m|poly_op_next}}</code>와 <code>#{{m|poly_op_prev}}</code>만 맞바꿔도</strong> 이전 원소를 묻는 프롬프트가 다음 원소 예측으로 뒤집혀, 달 이름에서 {{m|poly_months_swap_deg}}(<code>+1</code> 1순위 정확도 {{m|poly_months_swap_acc}}), 요일에서 {{m|poly_weekdays_swap_deg}}({{m|poly_weekdays_swap_acc}})만큼 위상이 회전합니다.
+          입력 원소 토큰 위에서 SASA는 12개의 달 이름을 {{m|fast_dim}}차원 차트 <code>#{{m|poly_months_g0}}</code> 안의 원으로 부호화하고(상위 2차원 주 평면 분산 비율 {{m|poly_months_plane}}; 6차원 전체는 5개 국어·계절·명절이 같은 <i>S</i>¹ 위상을 공유하는 원뿔 다양체 <i>C</i>(<i>S</i>¹) × ℝ²), 7개의 요일은 차트 <code>#{{m|poly_weekdays_g0}}</code> 안에 부호화합니다(주 평면 비율 {{m|poly_weekdays_plane}}). 요일 차트를 원시 주성분(PCA) 축으로만 그리면 주말·<code>'S'</code> 초성 섬유가 제1주성분을 차지해 순환 기본파(<i>k</i> = 1) 비중이 {{m|poly_weekdays_k1_pca}}에 머물며 지그재그로 접혀 보이지만, 다형성 연산자 <code>#{{m|poly_op_next}}</code>의 작업 공간으로 투영하는 순간 이 비순환 섬유가 영공간(nullspace)으로 소거되면서 주 작업 평면(<code>SV1–2</code>)에서 요일 {{m|poly_weekdays_k1_quot}}·달 이름 {{m|poly_months_k1_quot}}의 순수 <i>k</i> = 1 원형 몫공간(quotient) 고리가 복원되고(6×6 풀백 행렬의 {{m|poly_quotient_rank2}}가 랭크-2 몫 사상), 보조 평면(<code>SV3–4</code>)에는 내적 각도 해상도를 좁혀 인접 원소 간 간섭을 억제하는 고주파 배음(요일 <i>k</i> = 2 비중 {{m|poly_weekdays_k2_harm}}, 달 이름 <i>k</i> = 2, 3 비중 {{m|poly_months_k23_harm}})이 분리됩니다(예측 위치 변화량 차트 <code>#{{m|poly_months_h0}}</code>·<code>#{{m|poly_months_h1}}</code> 및 <code>#{{m|poly_weekdays_h0}}</code>·<code>#{{m|poly_weekdays_h1}}</code>). 한 칸의 각도가 {{m|poly_months_step}}인 12개월 고리와 {{m|poly_weekdays_step}}인 7요일 고리는 회전 각도가 다른데도, 연산자 <code>#{{m|poly_op_next}}</code>는 순방향 인과 이동의 {{m|poly_months_share_414}}와 {{m|poly_weekdays_share_414}}를, 연산자 <code>#{{m|poly_op_prev}}</code>는 역방향 이동의 {{m|poly_months_share_1368}}와 {{m|poly_weekdays_share_1368}}를 담당합니다. {{m|molt_ops}}개 중 <strong>오직 두 연산자 <code>#{{m|poly_op_next}}</code>와 <code>#{{m|poly_op_prev}}</code>만 맞바꿔도</strong> 이전 원소를 묻는 프롬프트가 다음 원소 예측으로 뒤집혀, 달 이름에서 {{m|poly_months_swap_deg}}(<code>+1</code> 1순위 정확도 {{m|poly_months_swap_acc}}), 요일에서 {{m|poly_weekdays_swap_deg}}({{m|poly_weekdays_swap_acc}})만큼 위상이 회전합니다.
         </p>
         <p>
           선형 연산자 하나가 어떻게 12각형에서는 {{m|poly_months_step}}, 7각형에서는 {{m|poly_weekdays_step}}만큼 정확히 한 칸씩 원소를 옮길 수 있을까요? 하위 층이 원래 위치를 전달하는 반지름 방향 성분 <i>M</i><sub>0</sub>와 비교하면, 연산자 <code>#{{m|poly_op_next}}</code>의 쓰기 벡터는 원의 접선 방향에 거의 직교합니다(달 이름 코사인 {{m|poly_months_cos_m0}}, 요일 {{m|poly_weekdays_cos_m0}}). 즉 반지름 벡터에 배수 α의 접선 생성원을 더하면 θ(α) = arctan(α‖<i>W</i><sub>414</sub>‖ / ‖<i>M</i><sub>0</sub>‖)만큼 회전하므로(단위 배수에서 {{m|poly_months_atan}}, {{m|poly_weekdays_atan}}), 고리의 꼭짓점 수 <i>N</i>과 무관하게 모든 원소를 바로 옆 <code>+1</code> 보로노이 판독 구역으로 밀어 넣으면서도 배수가 커질 때 ±90° 점근선 아래에서 자연 포화됩니다(−4×~ +6× 구간에서 달 이름 {{m|poly_months_deg_m4}}~{{m|poly_months_deg_p6}}, 요일 {{m|poly_weekdays_deg_m4}}~{{m|poly_weekdays_deg_p6}}). 사전을 다시 학습하지 않고 연산자 <code>#{{m|poly_op_next}}</code>를 고정(+3×)하기만 해도 계절({{m|poly_seasons_base}} → {{m|poly_seasons_steered}}, {{m|poly_seasons_shift}} logit), 서수 단어({{m|poly_ord_base}} → {{m|poly_ord_steered}}, {{m|poly_ord_shift}} logit), 기수 단어({{m|poly_num_base}} → {{m|poly_num_steered}}, {{m|poly_num_shift}} logit; 2연산자 교체 비율 {{m|poly_num_2op_share}}), 합성 정5·8·10·16각형 고리({{m|poly_ngon_low}}–{{m|poly_ngon_high}} 일정 진폭)에서 곧바로 제로샷 <code>+1</code> 전이가 일어납니다.
@@ -239,22 +239,43 @@
               </div>
             </div>
             <div class="ctrl-group">
-              <span class="ctrl-label" id="poly-op-lbl">접선 벡터 표시</span>
-              <div class="seg" role="group" aria-labelledby="poly-op-lbl" id="poly-op-seg">
-                <button type="button" data-value="both" aria-pressed="true">모두 보기</button>
-                <button type="button" data-value="414" aria-pressed="false">연산자 #414 (+1)</button>
-                <button type="button" data-value="1368" aria-pressed="false">연산자 #1368 (−1)</button>
+              <span class="ctrl-label" id="poly-proj-lbl">투영 평면</span>
+              <div class="seg" role="group" aria-labelledby="poly-proj-lbl" id="poly-proj-seg">
+                <button type="button" data-value="quotient" aria-pressed="true">MOLT 몫공간 (기본)</button>
+                <button type="button" data-value="pca" aria-pressed="false">원시 차트 PCA</button>
+                <button type="button" data-value="harmonic" aria-pressed="false">고주파 배음 (SV3–4)</button>
               </div>
             </div>
+            <div class="ctrl-group">
+              <span class="ctrl-label" id="poly-op-lbl">접선 연산자</span>
+              <div class="seg" role="group" aria-labelledby="poly-op-lbl" id="poly-op-seg">
+                <button type="button" data-value="both" aria-pressed="true">모두</button>
+                <button type="button" data-value="414" aria-pressed="false">#414 (+1)</button>
+                <button type="button" data-value="1368" aria-pressed="false">#1368 (−1)</button>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="morph-bar" id="poly-morph-bar">
+          <button type="button" class="pill-btn play-btn" id="poly-play-btn" aria-pressed="false">▶ 3단계 변환 재생</button>
+          <div class="seg stage-seg" role="group" aria-labelledby="poly-stage-lbl" id="poly-stage-seg">
+            <button type="button" data-value="0" aria-pressed="false">① 원시 PCA</button>
+            <button type="button" data-value="50" aria-pressed="true">② 영공간 소거 → 몫공간</button>
+            <button type="button" data-value="100" aria-pressed="false">③ 접선 회전 (+1/−1)</button>
+          </div>
+          <div class="slider-wrap">
+            <label class="ctrl-label" id="poly-stage-lbl" for="poly-stage-slider">단계</label>
+            <input type="range" id="poly-stage-slider" min="0" max="100" step="1" value="50">
+            <output class="mono" id="poly-stage-out"></output>
           </div>
         </div>
         <div class="readout-bar" id="poly-readout" aria-live="polite"></div>
         <div class="viz-split">
           <div class="viz-panel">
-            <h4>원형 SASA 상태 평면과 직교 접선 쓰기 화살표</h4>
+            <h4 id="poly-left-title">MOLT 원형 몫공간 작업 평면과 직교 접선 쓰기 벡터</h4>
             <ul class="legend" aria-hidden="true">
-              <li><span class="swatch" style="background:var(--c-amber)"></span>연산자 #414 (+1 순방향 접선)</li>
-              <li><span class="swatch" style="background:var(--c-plum)"></span>연산자 #1368 (−1 역방향 접선)</li>
+              <li><span class="swatch" style="background:var(--c-amber)"></span>연산자 #414 (+1 순방향 접선·회전)</li>
+              <li><span class="swatch" style="background:var(--c-plum)"></span>연산자 #1368 (−1 역방향 접선·회전)</li>
             </ul>
             <div class="plot-host" id="poly-circle-plot"></div>
           </div>
@@ -267,7 +288,7 @@
             <div class="plot-host" id="poly-dose-plot"></div>
           </div>
         </div>
-        <figcaption><b>그림 3.</b> 왼쪽: 19층 SASA 차트 <code>#{{m|poly_months_g0}}</code>(달 이름) 및 <code>#{{m|poly_weekdays_g0}}</code>(요일)의 상위 2차원 평면에 투영된 평균 원소 상태와 연산자 <code>#{{m|poly_op_next}}</code>(<code>+1</code>)·<code>#{{m|poly_op_prev}}</code>(<code>-1</code>)의 접선 방향 쓰기 벡터다. 오른쪽: −4×부터 +6×까지 접선 연산자 배수를 변화시킬 때 측정한 logit 위상 회전 곡선이다.</figcaption>
+        <figcaption><b>그림 3.</b> 왼쪽: 19층 다형성 연산자의 2차원 원형 몫공간 작업 평면(기본값)과 원시 상태 차트 PCA(<code>#{{m|poly_months_g0}}</code>·<code>#{{m|poly_weekdays_g0}}</code>), 그리고 <code>SV3–4</code> 고주파 배음 평면을 전환하거나, ① 원시 PCA → ② 비순환 섬유 영공간 소거(몫공간 원형 사상) → ③ 연산자 <code>#{{m|poly_op_next}}</code>(<code>+1</code>)·<code>#{{m|poly_op_prev}}</code>(<code>-1</code>)의 접선 회전까지 3단계 기하학적 변환을 연속 재생할 수 있다. 오른쪽: −4×부터 +6×까지 접선 연산자 배수를 변화시킬 때 측정한 logit 위상 회전 곡선이다.</figcaption>
       </figure>
 
       <details class="data-fold">

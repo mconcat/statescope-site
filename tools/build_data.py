@@ -11,6 +11,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import math
 import statistics
 from pathlib import Path
 
@@ -405,6 +406,18 @@ def build_polymorphic(pz: dict, cc: dict, ms: dict, ca: dict, t4: dict) -> tuple
     doses = ["-4.0x", "-3.0x", "-2.0x", "-1.0x", "+0.0x", "+1.0x", "+2.0x", "+3.0x", "+4.0x", "+6.0x"]
     dose_nums = [-4.0, -3.0, -2.0, -1.0, 0.0, 1.0, 2.0, 3.0, 4.0, 6.0]
 
+    def so2_align(target_pts: list[list[float]], src_pts: list[list[float]]) -> tuple[float, float]:
+        c_sum = sum(b[0] * a[0] + b[1] * a[1] for a, b in zip(target_pts, src_pts))
+        s_sum = sum(b[0] * a[1] - b[1] * a[0] for a, b in zip(target_pts, src_pts))
+        phi = math.atan2(s_sum, c_sum)
+        return math.cos(phi), math.sin(phi)
+
+    def rot2d(pts: list[list[float]], c: float, s: float, scale: float = 1.0) -> list[list[float]]:
+        return [[round((p[0] * c - p[1] * s) * scale, 4), round((p[0] * s + p[1] * c) * scale, 4)] for p in pts]
+
+    def rms2d(pts: list[list[float]]) -> float:
+        return math.sqrt(sum(p[0] * p[0] + p[1] * p[1] for p in pts) / max(1, len(pts)))
+
     def domain_entry(key: str, fam: dict, coords: dict, t4d: dict, ko_labels: list[str], step_deg: float) -> dict:
         sw = ms["experiment_1_multistep_steering"][key]["scalar_multiplier_sweep_on_minus_prompt"]
         # Op 414 share in p2m and Op 1368 share in m2p
@@ -412,6 +425,25 @@ def build_polymorphic(pz: dict, cc: dict, ms: dict, ca: dict, t4: dict) -> tuple
         op1368_sh = next(x["indiv_share"] for x in t4d["directions"]["m2p"]["individual_eval"] if x["op_id"] == 1368)
         card414 = next(x for x in t4d["operator_cards"] if x["op_id"] == 414)
         card1368 = next(x for x in t4d["operator_cards"] if x["op_id"] == 1368)
+
+        pca_norm = coords["pca_norm_2d"]
+        m0_raw = coords["m0_ring_2d"]
+        rms_m0 = rms2d(m0_raw)
+        c_phi, s_phi = so2_align(pca_norm, m0_raw)
+        quotient_2d = rot2d(m0_raw, c_phi, s_phi, 1.0 / rms_m0)
+        rot_dose = float(coords["rot_dose"])
+        # Note: coords["rot_plus_2d"] = m0_raw + w414_vec_2d (where w414_vec_2d already includes rot_dose)
+        step_plus_2d = rot2d(coords["w414_vec_2d"], c_phi, s_phi, 1.0 / rms_m0)
+        step_minus_2d = rot2d(coords["w1368_vec_2d"], c_phi, s_phi, 1.0 / rms_m0)
+        rp_raw = coords["rot_plus_2d"]
+        rm_raw = coords["rot_minus_2d"]
+        rot_plus_2d = rot2d(rp_raw, c_phi, s_phi, 1.0 / rms2d(rp_raw))
+        rot_minus_2d = rot2d(rm_raw, c_phi, s_phi, 1.0 / rms2d(rm_raw))
+
+        harm_raw = coords["harmonic_sv34_2d"]
+        rms_harm = rms2d(harm_raw)
+        harmonic_2d = [[round(p[0] / rms_harm, 4), round(p[1] / rms_harm, 4)] for p in harm_raw]
+
         return {
             "n": len(coords["vals"]),
             "step_deg": round(step_deg, 1),
@@ -419,6 +451,10 @@ def build_polymorphic(pz: dict, cc: dict, ms: dict, ca: dict, t4: dict) -> tuple
             "h0": coords["h0"],
             "h1": coords["h1"],
             "plane_share": f3(t4d["g0_2d_plane_energy_share"]),
+            "k1_pca": pct1(coords["fourier_pca"]["k1"]),
+            "k1_quotient": pct1(coords["fourier_sv12"]["k1"]),
+            "k2_harmonic": pct1(coords["fourier_sv34"]["k2"]),
+            "k23_harmonic": pct1(coords["fourier_sv34"]["k2"] + coords["fourier_sv34"]["k3"]),
             "cos_m0": f3(fam["cos_W414_vs_M0_orthogonality"]),
             "atan_deg": f"{fam['implied_arctan_deg_414_over_M0']:.1f}°",
             "swap_deg": f"{fam['logit_phase_minus_with_ONLY_414_1368_swapped_to_plus']['mean_shift_deg']:+.1f}°",
@@ -430,6 +466,14 @@ def build_polymorphic(pz: dict, cc: dict, ms: dict, ca: dict, t4: dict) -> tuple
             "labels_en": coords["short"],
             "labels_ko": ko_labels,
             "in_2d": [[round(p[0], 4), round(p[1], 4)] for p in coords["in_2d"]],
+            "pca_2d": [[round(p[0], 4), round(p[1], 4)] for p in pca_norm],
+            "quotient_2d": quotient_2d,
+            "harmonic_2d": harmonic_2d,
+            "step_plus_2d": step_plus_2d,
+            "step_minus_2d": step_minus_2d,
+            "rot_plus_2d": rot_plus_2d,
+            "rot_minus_2d": rot_minus_2d,
+            "rot_dose": rot_dose,
             "w414_2d": [[round(p[0], 4), round(p[1], 4)] for p in coords["op_writes_2d"]["414"]],
             "w1368_2d": [[round(p[0], 4), round(p[1], 4)] for p in coords["op_writes_2d"]["1368"]],
             "doses": dose_nums,
@@ -546,6 +590,11 @@ def build_polymorphic(pz: dict, cc: dict, ms: dict, ca: dict, t4: dict) -> tuple
         "poly_weekdays_deg_m4": f"{weekdays_d['phase_deg'][0]:+.1f}°",
         "poly_weekdays_deg_p6": f"{weekdays_d['phase_deg'][-1]:+.1f}°",
         "poly_quotient_rank2": "97.9%",
+        "poly_months_k1_quot": months_d["k1_quotient"],
+        "poly_weekdays_k1_pca": weekdays_d["k1_pca"],
+        "poly_weekdays_k1_quot": weekdays_d["k1_quotient"],
+        "poly_weekdays_k2_harm": weekdays_d["k2_harmonic"],
+        "poly_months_k23_harm": months_d["k23_harmonic"],
         "poly_seasons_base": pct1(cl_seas["orig_acc_plus1"]),
         "poly_seasons_steered": pct1(cl_seas["clamped_op414_steering"]["gain_3.0x"]["acc_plus1"]),
         "poly_seasons_shift": sf2(cl_seas["clamped_op414_steering"]["gain_3.0x"]["logit_margin_shift"]),

@@ -44,11 +44,32 @@ const L = IS_KO
       lcChars: "글자",
       polyGroup: "입력 원형 차트",
       polyPlane: "주 평면 분산 비율",
+      polyK1: "기본파(k=1) 원형 순도",
+      polyHarm: "SV3–4 배음 비중",
       polyCos: "반지름·접선 코사인",
       polySwap: "연산자 2개 교체 이동",
-      polyAcc: "교체 후 +1 1순위 정확도",
+      polyAcc: "교체 후 +1 정확도",
       polyAxis1: "차트 내 첫째 주성분",
       polyAxis2: "차트 내 둘째 주성분",
+      polyAxisQuot: "MOLT 몫공간 축 1 (비순환 섬유 영공간 소거)",
+      polyAxisPca: "원시 차트 제1주성분 (PC1)",
+      polyAxisHarm: "연산자 #414 SV3–4 고주파 배음 평면 (720° 2회전)",
+      polyPlay: "▶ 3단계 변환 재생",
+      polyPause: "⏸ 일시정지",
+      polyStage1: "① 원시 PCA",
+      polyStage12: "①→② 영공간 소거",
+      polyStage2: "② MOLT 몫공간",
+      polyStage23: "②→③ 접선 회전",
+      polyStage3P: "③ +1 회전 완료",
+      polyStage3M: "③ −1 회전 완료",
+      polyStageHarm: "SV3–4 고주파 배음",
+      polyTitleQuot: "MOLT 원형 몫공간 작업 평면과 직교 접선 쓰기 벡터",
+      polyTitlePca: "원시 SASA 상태 차트 주성분 평면 (PC1 × PC2)",
+      polyTitleRot: "MOLT 몫공간 위에서의 리 대수 접선 회전 결과",
+      polyTitleHarm: "보조 특이 평면 SV3–4: 2회전 고주파 배음 (내적 빔 샤프닝)",
+      polyNullWeek: "영공간 소거 축: 평일(월–금) ↔ 주말·'S' 섬유",
+      polyNullMonth: "비순환 계절·어휘 편차 (MOLT 영공간 소거)",
+      polyBadgeHarm: "k=2 배음: 인접 원소 코사인 간섭 상쇄",
       polyDoseX: "접선 연산자 배수 α",
       polyDoseY: "실측 logit 위상 회전 (°)",
       polyDose: "배수",
@@ -142,11 +163,32 @@ const L = IS_KO
       lcChars: "chars",
       polyGroup: "Input circular chart",
       polyPlane: "2-D plane variance share",
+      polyK1: "Cyclic k=1 purity",
+      polyHarm: "SV3–4 harmonic share",
       polyCos: "Radial–tangent cosine",
       polySwap: "2-operator swap shift",
-      polyAcc: "Post-swap +1 top-1 acc.",
+      polyAcc: "Post-swap +1 acc.",
       polyAxis1: "First principal axis in chart",
       polyAxis2: "Second principal axis in chart",
+      polyAxisQuot: "MOLT quotient axis 1 (nuisance fibers nulled)",
+      polyAxisPca: "Raw chart principal axis 1 (PC1)",
+      polyAxisHarm: "Op #414 SV3–4 harmonic plane (720° 2× winding)",
+      polyPlay: "▶ Play 3-Stage Morph",
+      polyPause: "⏸ Pause",
+      polyStage1: "① Raw PCA",
+      polyStage12: "①→② Nullspace",
+      polyStage2: "② MOLT Quotient",
+      polyStage23: "②→③ Rotating",
+      polyStage3P: "③ +1 Rotated",
+      polyStage3M: "③ −1 Rotated",
+      polyStageHarm: "SV3–4 Harmonic",
+      polyTitleQuot: "MOLT cyclic quotient workspace & orthogonal tangent writes",
+      polyTitlePca: "Raw SASA state-chart principal plane (PC1 × PC2)",
+      polyTitleRot: "Lie-algebra tangent rotation on MOLT quotient ring",
+      polyTitleHarm: "Secondary plane SV3–4: 2× winding k=2 harmonic (beam sharpener)",
+      polyNullWeek: "Nullspace axis: Weekday ↔ Weekend/'S' fiber",
+      polyNullMonth: "Non-cyclic seasonal/lexical drift (nulled by MOLT)",
+      polyBadgeHarm: "k=2 harmonic: sharpens dot-product lobe",
       polyDoseX: "Tangent operator multiplier α",
       polyDoseY: "Measured logit phase shift (°)",
       polyDose: "Multiplier",
@@ -575,88 +617,415 @@ function initPolymorphicFigure(polyData) {
   const circleHost = document.getElementById("poly-circle-plot");
   const doseHost = document.getElementById("poly-dose-plot");
   const readout = document.getElementById("poly-readout");
+  const leftTitle = document.getElementById("poly-left-title");
+  const projSeg = document.getElementById("poly-proj-seg");
+  const stageSeg = document.getElementById("poly-stage-seg");
+  const stageSlider = document.getElementById("poly-stage-slider");
+  const stageOut = document.getElementById("poly-stage-out");
+  const playBtn = document.getElementById("poly-play-btn");
 
   let curDom = "months";
+  let curProj = "quotient";
   let curOp = "both";
+  let morphT = 50; // 0 = Raw PCA, 50 = MOLT Quotient (Default), 100 = Tangent-Rotated
+  let rafId = 0;
   let wCircle = 0;
   let wDose = 0;
 
+  const easeInOut = (x) => (x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2);
+
+  function setPressed(segEl, val) {
+    if (!segEl) return;
+    for (const b of segEl.querySelectorAll("button[data-value]")) {
+      b.setAttribute("aria-pressed", String(b.dataset.value === val));
+    }
+  }
+
+  function stopAnim() {
+    if (rafId) {
+      cancelAnimationFrame(rafId);
+      rafId = 0;
+    }
+    if (playBtn) {
+      playBtn.setAttribute("aria-pressed", "false");
+      playBtn.textContent = L.polyPlay;
+    }
+  }
+
+  function syncControls() {
+    if (stageSlider) stageSlider.value = String(Math.round(morphT));
+    if (curProj === "harmonic") {
+      setPressed(projSeg, "harmonic");
+      setPressed(stageSeg, "__none__");
+      if (stageOut) stageOut.textContent = L.polyStageHarm;
+      if (leftTitle) leftTitle.textContent = L.polyTitleHarm;
+      return;
+    }
+    setPressed(projSeg, morphT < 25 ? "pca" : "quotient");
+    if (morphT <= 6) {
+      setPressed(stageSeg, "0");
+      if (stageOut) stageOut.textContent = L.polyStage1;
+      if (leftTitle) leftTitle.textContent = L.polyTitlePca;
+    } else if (morphT < 44) {
+      setPressed(stageSeg, "__none__");
+      if (stageOut) stageOut.textContent = L.polyStage12;
+      if (leftTitle) leftTitle.textContent = L.polyTitleQuot;
+    } else if (morphT <= 56) {
+      setPressed(stageSeg, "50");
+      if (stageOut) stageOut.textContent = L.polyStage2;
+      if (leftTitle) leftTitle.textContent = L.polyTitleQuot;
+    } else if (morphT < 94) {
+      setPressed(stageSeg, "__none__");
+      if (stageOut) stageOut.textContent = L.polyStage23;
+      if (leftTitle) leftTitle.textContent = L.polyTitleRot;
+    } else {
+      setPressed(stageSeg, "100");
+      if (stageOut) stageOut.textContent = curOp === "1368" ? L.polyStage3M : L.polyStage3P;
+      if (leftTitle) leftTitle.textContent = L.polyTitleRot;
+    }
+  }
+
+  function startAnim() {
+    if (rafId) {
+      stopAnim();
+      return;
+    }
+    if (curProj === "harmonic") curProj = "quotient";
+    morphT = 0;
+    syncControls();
+    drawAll();
+    if (playBtn) {
+      playBtn.setAttribute("aria-pressed", "true");
+      playBtn.textContent = L.polyPause;
+    }
+    const t0 = performance.now();
+    const tick = (now) => {
+      const dt = now - t0;
+      if (dt < 380) {
+        morphT = 0;
+      } else if (dt < 1900) {
+        morphT = 50 * easeInOut((dt - 380) / 1520);
+      } else if (dt < 2520) {
+        morphT = 50;
+      } else if (dt < 4040) {
+        morphT = 50 + 50 * easeInOut((dt - 2520) / 1520);
+      } else if (dt < 4450) {
+        morphT = 100;
+      } else {
+        morphT = 100;
+        stopAnim();
+        syncControls();
+        drawAll();
+        return;
+      }
+      syncControls();
+      drawCircle();
+      drawDose();
+      rafId = requestAnimationFrame(tick);
+    };
+    rafId = requestAnimationFrame(tick);
+  }
+
   bindSeg(document.getElementById("poly-domain-seg"), (v) => {
+    stopAnim();
     curDom = v;
+    if (curProj !== "harmonic" && morphT > 56) morphT = 50;
+    syncControls();
     drawAll();
   });
+
+  bindSeg(projSeg, (v) => {
+    stopAnim();
+    curProj = v;
+    if (v === "pca") morphT = 0;
+    else if (v === "quotient") morphT = 50;
+    syncControls();
+    drawAll();
+  });
+
   bindSeg(document.getElementById("poly-op-seg"), (v) => {
     curOp = v;
+    syncControls();
     drawCircle();
+    drawDose();
   });
+
+  bindSeg(stageSeg, (v) => {
+    stopAnim();
+    morphT = Number(v);
+    curProj = morphT < 25 ? "pca" : "quotient";
+    syncControls();
+    drawAll();
+  });
+
+  if (stageSlider) {
+    stageSlider.addEventListener("input", () => {
+      stopAnim();
+      morphT = Number(stageSlider.value);
+      curProj = morphT < 25 ? "pca" : "quotient";
+      syncControls();
+      drawAll();
+    });
+  }
+
+  if (playBtn) {
+    playBtn.addEventListener("click", startAnim);
+  }
+
+  function rotPointSet(dom, u) {
+    const stepArr = curOp === "1368" ? dom.step_minus_2d : dom.step_plus_2d;
+    const raw = dom.quotient_2d.map((q, i) => [q[0] + u * stepArr[i][0], q[1] + u * stepArr[i][1]]);
+    const rms = Math.sqrt(raw.reduce((acc, p) => acc + p[0] * p[0] + p[1] * p[1], 0) / Math.max(1, raw.length)) || 1;
+    return raw.map((p) => [p[0] / rms, p[1] / rms]);
+  }
 
   function drawCircle() {
     if (wCircle < 120) return;
     const dom = polyData.domains[curDom];
     const labels = IS_KO ? dom.labels_ko : dom.labels_en;
-    const pts = dom.in_2d;
-    const n = pts.length;
+    const n = labels.length;
     const width = wCircle;
-    const height = 282;
-    const pad = 34;
-
-    const maxR = Math.max(...pts.map((p) => Math.hypot(p[0], p[1]))) || 1;
-    const scale = (Math.min(width, height - 16) / 2 - pad) / maxR;
+    const height = 294;
+    const pad = 38;
     const cx = width / 2;
-    const cy = (height - 12) / 2;
-    const X = (u) => cx + u * scale;
-    const Y = (v) => cy - v * scale;
+    const cy = (height - 14) / 2 + 4;
 
     const root = svg("svg", { width, height, role: "img", "aria-label": L.polyGroup });
-    root.append(svg("path", { d: `M${pad - 8} ${cy}H${width - pad + 8}M${cx} ${14}V${height - 26}`, class: "gridline" }));
-    root.append(svg("text", { x: width - 8, y: height - 4, "text-anchor": "end", class: "axis-title" }, L.polyAxis1));
 
-    const ring = pts.map((p, i) => `${i === 0 ? "M" : "L"}${X(p[0]).toFixed(1)} ${Y(p[1]).toFixed(1)}`).join("") + "Z";
-    root.append(svg("path", { d: ring, fill: "none", stroke: "var(--border)", "stroke-width": 1.3 }));
+    if (curProj === "harmonic") {
+      const pts = dom.harmonic_2d;
+      const maxR = Math.max(1.26, ...pts.map((p) => Math.hypot(p[0], p[1]))) || 1;
+      const scale = (Math.min(width, height - 20) / 2 - pad) / maxR;
+      const X = (u) => cx + u * scale;
+      const Y = (v) => cy - v * scale;
 
-    pts.forEach((p, i) => {
-      const next = pts[(i + 1) % n];
-      const prev = pts[(i - 1 + n) % n];
-      const x0 = X(p[0]);
-      const y0 = Y(p[1]);
-      if (curOp === "both" || curOp === "414") {
-        const tx = x0 + (X(next[0]) - x0) * 0.56;
-        const ty = y0 + (Y(next[1]) - y0) * 0.56;
-        root.append(svg("path", { d: arrowPath(x0, y0, tx, ty, 5.2), stroke: "var(--c-amber)", "stroke-width": 1.9, fill: "none" }));
+      root.append(svg("path", { d: `M${pad - 10} ${cy}H${width - pad + 10}M${cx} ${18}V${height - 26}`, class: "gridline" }));
+      root.append(svg("circle", { cx, cy, r: scale, fill: "none", class: "dot-ref" }));
+      root.append(svg("text", { x: 10, y: 15, class: "mono-lbl", fill: "var(--c-teal)" }, L.polyBadgeHarm));
+      root.append(svg("text", { x: width - 8, y: height - 4, "text-anchor": "end", class: "axis-title" }, L.polyAxisHarm));
+
+      const star = pts.map((p, i) => `${i === 0 ? "M" : "L"}${X(p[0]).toFixed(1)} ${Y(p[1]).toFixed(1)}`).join("") + "Z";
+      root.append(svg("path", { d: star, fill: "none", stroke: "var(--c-teal)", "stroke-width": 1.65, opacity: 0.78 }));
+
+      pts.forEach((p, i) => {
+        const nxt = pts[(i + 1) % n];
+        const x0 = X(p[0]);
+        const y0 = Y(p[1]);
+        const xm = x0 + (X(nxt[0]) - x0) * 0.58;
+        const ym = y0 + (Y(nxt[1]) - y0) * 0.58;
+        root.append(svg("path", { d: arrowPath(x0, y0, xm, ym, 4.6), stroke: "var(--c-teal)", "stroke-width": 1.4, fill: "none", opacity: 0.75 }));
+      });
+
+      pts.forEach((p, i) => {
+        const px = X(p[0]);
+        const py = Y(p[1]);
+        const rad = Math.hypot(p[0], p[1]) || 1;
+        const lx = px + (p[0] / rad) * 16;
+        const ly = py - (p[1] / rad) * 14 + 3.5;
+        const dot = svg("circle", { cx: px, cy: py, r: 4.1, fill: "var(--c-teal)", stroke: "var(--surface)", "stroke-width": 1.2, class: "pt-hit" });
+        dot.addEventListener("pointermove", (ev) =>
+          showTip(ev, (node) => {
+            node.append(h("div", {}, h("b", { text: labels[i] }), ` → `, h("b", { text: labels[(i + 1) % n] }), ` (SV3–4)`));
+            node.append(h("div", {}, `${L.polyHarm}: `, h("b", { text: dom.k23_harmonic })));
+          }),
+        );
+        dot.addEventListener("pointerleave", hideTip);
+        root.append(dot);
+        root.append(svg("text", { x: lx, y: ly, "text-anchor": "middle", class: "strong-lbl" }, labels[i]));
+      });
+
+      clear(circleHost).append(root);
+      return;
+    }
+
+    // Morph mode: t in [0, 1], s = stage 1->2 (PCA -> Quotient), u = stage 2->3 (Quotient -> Rotated)
+    const t = Math.min(1, Math.max(0, morphT / 100));
+    const s = Math.min(1, Math.max(0, t / 0.5));
+    const u = Math.min(1, Math.max(0, (t - 0.5) / 0.5));
+
+    const maxPca = Math.max(1.28, ...dom.pca_2d.map((p) => Math.hypot(p[0], p[1])));
+    const maxQuot = 1.24;
+    const curMaxR = maxPca * (1 - s) + maxQuot * s;
+    const scale = (Math.min(width, height - 20) / 2 - pad) / curMaxR;
+    const X = (vx) => cx + vx * scale;
+    const Y = (vy) => cy - vy * scale;
+
+    root.append(svg("path", { d: `M${pad - 10} ${cy}H${width - pad + 10}M${cx} ${18}V${height - 26}`, class: "gridline" }));
+    if (s > 0.04) {
+      root.append(svg("circle", { cx, cy, r: scale, fill: "none", class: "dot-ref", opacity: (0.88 * s).toFixed(2) }));
+    }
+    root.append(svg("text", { x: width - 8, y: height - 4, "text-anchor": "end", class: "axis-title" }, s < 0.45 ? L.polyAxisPca : L.polyAxisQuot));
+
+    // Nullspace fiber callout (visible in Raw PCA, collapses & fades out as s -> 1)
+    if (s < 0.92) {
+      const opNull = ((1 - s) * 0.92).toFixed(2);
+      if (curDom === "weekdays") {
+        const xL = X(-0.62 * (1 - s));
+        const xR = X(1.48 * (1 - s));
+        const yBar = Math.min(height - 32, cy + scale * 0.72);
+        root.append(svg("path", { d: `M${xL.toFixed(1)} ${yBar.toFixed(1)}H${xR.toFixed(1)}`, stroke: "var(--c-plum)", "stroke-width": 1.35, "stroke-dasharray": "4 3", opacity: opNull }));
+        root.append(svg("text", { x: ((xL + xR) / 2).toFixed(1), y: (yBar + 13).toFixed(1), "text-anchor": "middle", class: "mono-lbl", fill: "var(--c-plum)", opacity: opNull }, L.polyNullWeek));
+      } else {
+        root.append(svg("text", { x: 10, y: 15, class: "mono-lbl", opacity: opNull }, L.polyNullMonth));
       }
-      if (curOp === "both" || curOp === "1368") {
-        const tx = x0 + (X(prev[0]) - x0) * 0.44;
-        const ty = y0 + (Y(prev[1]) - y0) * 0.44;
-        root.append(svg("path", { d: arrowPath(x0, y0, tx, ty, 4.8), stroke: "var(--c-plum)", "stroke-width": 1.65, fill: "none" }));
-      }
-    });
+    }
 
-    pts.forEach((p, i) => {
+    const basePts = dom.pca_2d.map((p, i) => [
+      p[0] * (1 - s) + dom.quotient_2d[i][0] * s,
+      p[1] * (1 - s) + dom.quotient_2d[i][1] * s,
+    ]);
+    const activePts = u > 0 ? rotPointSet(dom, u) : basePts;
+    const rotCol = curOp === "1368" ? "var(--c-plum)" : "var(--c-amber)";
+
+    // Stationary hollow reference slots & outer ring labels during rotation (u > 0.02)
+    if (u > 0.02) {
+      const refRing = dom.quotient_2d.map((p, i) => `${i === 0 ? "M" : "L"}${X(p[0]).toFixed(1)} ${Y(p[1]).toFixed(1)}`).join("") + "Z";
+      root.append(svg("path", { d: refRing, fill: "none", stroke: "var(--border)", "stroke-width": 1.15, "stroke-dasharray": "3 3" }));
+      dom.quotient_2d.forEach((p, i) => {
+        const qx = X(p[0]);
+        const qy = Y(p[1]);
+        const rad = Math.hypot(p[0], p[1]) || 1;
+        const lx = qx + (p[0] / rad) * 16.5;
+        const ly = qy - (p[1] / rad) * 14.5 + 3.5;
+        root.append(svg("circle", { cx: qx, cy: qy, r: 4.1, fill: "var(--surface)", stroke: "var(--muted)", "stroke-width": 1.35 }));
+        root.append(svg("text", { x: lx, y: ly, "text-anchor": "middle", class: "strong-lbl" }, labels[i]));
+      });
+    }
+
+    // Polygon connecting active points
+    const ring = activePts.map((p, i) => `${i === 0 ? "M" : "L"}${X(p[0]).toFixed(1)} ${Y(p[1]).toFixed(1)}`).join("") + "Z";
+    root.append(svg("path", { d: ring, fill: "none", stroke: u > 0.02 ? rotCol : "var(--border)", "stroke-width": 1.35, opacity: u > 0.02 ? 0.45 : 0.92 }));
+
+    // In Raw PCA (s <= 0.15), show faint dashed +1/-1 transition chords to expose the zig-zag crossing
+    if (s <= 0.15) {
+      basePts.forEach((p, i) => {
+        const next = basePts[(i + 1) % n];
+        const prev = basePts[(i - 1 + n) % n];
+        const x0 = X(p[0]);
+        const y0 = Y(p[1]);
+        if (curOp === "both" || curOp === "414") {
+          const tx = x0 + (X(next[0]) - x0) * 0.52;
+          const ty = y0 + (Y(next[1]) - y0) * 0.52;
+          root.append(svg("path", { d: arrowPath(x0, y0, tx, ty, 4.8), stroke: "var(--c-amber)", "stroke-width": 1.5, "stroke-dasharray": "3 2", fill: "none", opacity: (1 - s * 5).toFixed(2) }));
+        }
+        if (curOp === "both" || curOp === "1368") {
+          const tx = x0 + (X(prev[0]) - x0) * 0.42;
+          const ty = y0 + (Y(prev[1]) - y0) * 0.42;
+          root.append(svg("path", { d: arrowPath(x0, y0, tx, ty, 4.4), stroke: "var(--c-plum)", "stroke-width": 1.35, "stroke-dasharray": "3 2", fill: "none", opacity: (1 - s * 5).toFixed(2) }));
+        }
+      });
+    }
+
+    // Empirical 90-degree MOLT tangent vectors in Quotient Workspace
+    if (s > 0.15 && u < 0.96) {
+      const tanOp = (Math.min(1, (s - 0.15) / 0.45) * (1 - 0.68 * u)).toFixed(2);
+      const vScale = curDom === "months" ? 0.31 : 0.58;
+      basePts.forEach((p, i) => {
+        const x0 = X(p[0]);
+        const y0 = Y(p[1]);
+        if (curOp === "both" || curOp === "414") {
+          const v = dom.step_plus_2d[i];
+          const tx = X(p[0] + v[0] * vScale);
+          const ty = Y(p[1] + v[1] * vScale);
+          root.append(svg("path", { d: arrowPath(x0, y0, tx, ty, 5.2), stroke: "var(--c-amber)", "stroke-width": 1.95, fill: "none", opacity: tanOp }));
+        }
+        if (curOp === "both" || curOp === "1368") {
+          const v = dom.step_minus_2d[i];
+          const tx = X(p[0] + v[0] * vScale);
+          const ty = Y(p[1] + v[1] * vScale);
+          root.append(svg("path", { d: arrowPath(x0, y0, tx, ty, 4.8), stroke: "var(--c-plum)", "stroke-width": 1.7, fill: "none", opacity: tanOp }));
+        }
+      });
+    }
+
+    // Curved Lie-group rotation trails along Quotient Ring during Stage 2 -> 3 (u > 0.03)
+    if (u > 0.03) {
+      const steps = 6;
+      const samples = [];
+      for (let k = 0; k <= steps; k++) {
+        samples.push(rotPointSet(dom, (u * k) / steps));
+      }
+      for (let i = 0; i < n; i++) {
+        const dArc = samples.map((sp, k) => `${k === 0 ? "M" : "L"}${X(sp[i][0]).toFixed(1)} ${Y(sp[i][1]).toFixed(1)}`).join("");
+        root.append(svg("path", { d: dArc, fill: "none", stroke: rotCol, "stroke-width": 2.2, opacity: 0.86 }));
+        const pPrev = samples[steps - 1][i];
+        const pEnd = samples[steps][i];
+        root.append(svg("path", { d: arrowPath(X(pPrev[0]), Y(pPrev[1]), X(pEnd[0]), Y(pEnd[1]), 5.0), stroke: rotCol, "stroke-width": 2.0, fill: "none" }));
+      }
+    }
+
+    // Active vertex dots (and labels when not in rotated landmark mode)
+    activePts.forEach((p, i) => {
       const px = X(p[0]);
       const py = Y(p[1]);
       const rad = Math.hypot(p[0], p[1]) || 1;
-      const lx = px + (p[0] / rad) * 16;
-      const ly = py - (p[1] / rad) * 14 + 3.5;
-      const dot = svg("circle", { cx: px, cy: py, r: 4.1, fill: "var(--ink)", stroke: "var(--surface)", "stroke-width": 1.2, class: "pt-hit" });
+      const dot = svg("circle", {
+        cx: px,
+        cy: py,
+        r: u > 0.02 && i === 0 ? 5.1 : 4.2,
+        fill: u > 0.02 ? rotCol : "var(--ink)",
+        stroke: "var(--surface)",
+        "stroke-width": 1.25,
+        class: "pt-hit",
+      });
       dot.addEventListener("pointermove", (ev) =>
         showTip(ev, (node) => {
-          node.append(h("div", {}, h("b", { text: labels[i] }), ` → (+1) `, h("b", { text: labels[(i + 1) % n] }), ` / (-1) `, h("b", { text: labels[(i - 1 + n) % n] })));
-          node.append(h("div", {}, `Op #414 norm: `, h("b", { text: Math.hypot(...dom.w414_2d[i]).toFixed(2) }), ` · Op #1368: `, h("b", { text: Math.hypot(...dom.w1368_2d[i]).toFixed(2) })));
+          node.append(h("div", {}, h("b", { text: labels[i] }), ` → (+1) `, h("b", { text: labels[(i + 1) % n] }), ` / (−1) `, h("b", { text: labels[(i - 1 + n) % n] })));
+          node.append(h("div", {}, `${L.polyK1}: `, h("b", { text: s < 0.45 ? dom.k1_pca : dom.k1_quotient }), ` · cos(W,M₀): `, h("b", { text: dom.cos_m0 })));
         }),
       );
       dot.addEventListener("pointerleave", hideTip);
       root.append(dot);
-      root.append(svg("text", { x: lx, y: ly, "text-anchor": "middle", class: "strong-lbl" }, labels[i]));
+
+      if (u <= 0.02) {
+        let lx = px + (p[0] / rad) * 16.5;
+        let ly = py - (p[1] / rad) * 14.5 + 3.5;
+        // Disambiguate tight weekday PCA cluster (Mon..Fri) when s < 0.35
+        if (curDom === "weekdays" && s < 0.35) {
+          const wOff = [
+            [11, -13],  // Mon (up-right)
+            [15, 11],   // Tue (down-right)
+            [-17, -4],  // Wed (left)
+            [-14, 14],  // Thu (down-left)
+            [-18, 4],   // Fri (mid-left)
+            [16, -4],   // Sat
+            [16, 8],    // Sun
+          ][i];
+          const w = 1 - s / 0.35;
+          lx = lx * (1 - w) + (px + wOff[0]) * w;
+          ly = ly * (1 - w) + (py + wOff[1]) * w;
+        }
+        root.append(svg("text", { x: lx, y: ly, "text-anchor": "middle", class: "strong-lbl" }, labels[i]));
+      } else if (i === 0) {
+        // Highlight tracked element 0 (Jan / Mon) gliding inside the ring toward slot 1 (Feb / Tue)
+        const ix = px - (p[0] / rad) * 17;
+        const iy = py + (p[1] / rad) * 14 + 3.5;
+        root.append(svg("text", { x: ix, y: iy, "text-anchor": "middle", class: "mono-lbl strong-lbl", style: `fill:${rotCol}` }, `●${labels[0]}`));
+      }
     });
 
     clear(circleHost).append(root);
+  }
+
+  function interpPhase(dom, alpha) {
+    const ds = dom.doses;
+    const ps = dom.phase_deg;
+    if (alpha <= ds[0]) return ps[0];
+    if (alpha >= ds[ds.length - 1]) return ps[ds.length - 1];
+    for (let i = 0; i < ds.length - 1; i++) {
+      if (alpha >= ds[i] && alpha <= ds[i + 1]) {
+        const f = (alpha - ds[i]) / (ds[i + 1] - ds[i] || 1);
+        return ps[i] + f * (ps[i + 1] - ps[i]);
+      }
+    }
+    return 0;
   }
 
   function drawDose() {
     if (wDose < 120) return;
     const dom = polyData.domains[curDom];
     const width = wDose;
-    const height = 282;
+    const height = 294;
     const M = { l: 44, r: 14, t: 16, b: 36 };
     const x = lin(-4.2, 6.2, M.l, width - M.r);
     const y = lin(-95, 95, height - M.b, M.t);
@@ -692,17 +1061,33 @@ function initPolymorphicFigure(polyData) {
       root.append(dot);
     });
 
+    // Live synchronized dose cursor during Stage 2 -> 3 tangent rotation
+    const u = curProj === "harmonic" ? 0 : Math.min(1, Math.max(0, (morphT - 50) / 50));
+    if (u > 0.01) {
+      const sgn = curOp === "1368" ? -1 : 1;
+      const alpha = sgn * u * dom.rot_dose;
+      const ph = interpPhase(dom, alpha);
+      const col = curOp === "1368" ? "var(--c-plum)" : "var(--c-primary)";
+      root.append(svg("path", { d: `M${x(alpha).toFixed(1)} ${M.t}V${height - M.b}`, stroke: col, "stroke-width": 1.4, "stroke-dasharray": "3 3" }));
+      root.append(svg("circle", { cx: x(alpha), cy: y(ph), r: 6.2, fill: "none", stroke: col, "stroke-width": 2.2 }));
+      const lblX = alpha > 2.0 ? x(alpha) - 9 : x(alpha) + 9;
+      const anchor = alpha > 2.0 ? "end" : "start";
+      const lblY = ph > 52 ? y(ph) + 17 : Math.max(M.t + 14, y(ph) - 8);
+      root.append(svg("text", { x: lblX, y: lblY, "text-anchor": anchor, class: "mono-lbl strong-lbl", style: `fill:${col}` }, `${alpha >= 0 ? "+" : ""}${alpha.toFixed(1)}× (${ph >= 0 ? "+" : ""}${ph.toFixed(1)}°)`));
+    }
+
     clear(doseHost).append(root);
   }
 
   function drawAll() {
     const dom = polyData.domains[curDom];
+    const isPca = curProj !== "harmonic" && morphT < 25;
     setReadout(readout, [
       [L.polyGroup, `#${dom.g0} (N=${dom.n})`],
-      [L.polyPlane, dom.plane_share],
+      [L.polyK1, isPca ? `${dom.k1_pca} (PCA)` : `${dom.k1_quotient} (SV1–2)`],
+      [L.polyHarm, curDom === "weekdays" ? `${dom.k2_harmonic} (k=2)` : `${dom.k23_harmonic} (k=2,3)`],
       [L.polyCos, dom.cos_m0],
-      [L.polySwap, dom.swap_deg],
-      [L.polyAcc, dom.swap_acc],
+      [L.polySwap, `${dom.swap_deg} (${dom.swap_acc})`],
     ]);
     drawCircle();
     drawDose();
@@ -716,6 +1101,7 @@ function initPolymorphicFigure(polyData) {
     wDose = w;
     drawDose();
   });
+  syncControls();
   drawAll();
 }
 
