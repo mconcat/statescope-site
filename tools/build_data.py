@@ -676,34 +676,274 @@ def build_polymorphic(pz: dict, cc: dict, ms: dict, ca: dict, t4: dict, p2: dict
     return data_poly, m_poly
 
 
-def build_contextual(prereg: dict, dossiers: dict[str, dict], sr: dict, mt: dict, p2: dict) -> tuple[dict, dict]:
-    # 16 preregistered blind units with exact dossier rank & run_len + verified causal KL ratio over 4 norm-matched random controls
+def build_contextual(prereg: dict, dossiers: dict[str, dict], prereg_w2: dict, dossiers_w2: dict[str, dict], sr: dict, mt: dict, p2: dict) -> tuple[dict, dict]:
+    # 16 Wave-1 preregistered blind units (seed 20261202) + 12 Wave-2 blind units (seed 20261203)
     unit_meta = {
-        "U01": ("slow_chart", 2.01, "strong", "Experiential vs. advisory register manifold", "경험적 서사 대 독자 조언 레지스터 다양체", "L0–L2 GDN (98.6%) → L3 MOLT #173 / #518", "0~2층 GDN (98.6%) → 3층 MOLT #173 / #518"),
-        "U02": ("slow_chart", 2.76, "strong", "Symbolic algebra problem-solving manifold", "기호 대수·연립방정식 문제풀이 다양체", "L0–L8 GDN (102.0%) → L9 MOLT #1413", "0~8층 GDN (102.0%) → 9층 MOLT #1413"),
-        "U03": ("slow_chart", 4.83, "strong", "Multilingual statutory & RFC section tracker", "다국어 법령·표준 조항 번호 추적 광선", "L0–L12 GDN (86.2%) → L16 MLP #49 & L21 GDN", "0~12층 GDN (86.2%) → 16층 MLP #49 · 21층 GDN"),
-        "U04": ("slow_chart", 4.78, "strong", "4-axis biological & material transformation manifold", "4축 생체 병리·발효·재료 상태변환 다양체", "GDN (70.4%) + L15 Attn → L16 MOLT #1034 loop", "GDN (70.4%) + 15층 Attn → 16층 MOLT #1034 루프"),
-        "U05": ("fast_chart", 4.29, "selective", "Physical modifier & contact-idiom shard space", "물질 수식어·접촉 관용구 직교 샤드 공간", "L0 GDN + L2 MLP → residual skip readout", "0층 GDN + 2층 MLP → 잔차 직접 판독"),
-        "U06": ("fast_chart", 7.10, "strong", "4-D syntactic relator hub ('as if' vs. 'see if', 63.6°)", "4차원 구문 접속 허브 ('as if' 대 'see if' 63.6° 회전)", "L1–L7 → L8 MOLT #1093 vs. #384 branch", "1~7층 → 8층 MOLT #1093 대 #384 선택 분기"),
-        "U07": ("fast_chart", 1.18, "null", "ISO date & citation subfield boundary plane", "날짜·인용 코드 서브필드 구분자 경계 평면", "L11 Attn (42.2%) → redundant late Attn reread", "11층 Attn (42.2%) → 후기 어텐션 중복 재판독 (약효과)"),
-        "U08": ("fast_chart", 5.80, "strong", "Orthogonal 2-ray reflexive & subject-predicate pivot", "직교 2-광선 재귀 형태소·주어-술어 경계 피벗", "L16–L22 MLP → L23 MLP & direct unembed", "16~22층 MLP → 23층 MLP 및 언임베딩 직결"),
-        "U09": ("slow_op", 1.61, "selective", "Structured UUID & docket phase operator", "구조화 UUID·사건번호 위상 연산자 (공변량 해명)", "Fast gate + L9 GDN H0/H12 amplitude → #2413/#3080", "빠른 게이트 + 9층 GDN 장기 헤드 증폭 → #2413/#3080"),
-        "U10": ("slow_op", 9.05, "strong", "Slow-gated 3-mode mathematical & LaTeX router", "느린 대역 게이팅 3-모드 수리·다항식·LaTeX 라우터", "Slow #246/#487 (66.8% gate) → #1720 / #3669 / #2186", "느린 차트 #246/#487 (게이트 66.8%) → 3개 빠른 차트 분기"),
-        "U11": ("slow_op", 1.76, "strong", "4-mode diplomacy, bond-market & legislative router", "4-모드 외교·채권시장·입법 다의어 선형 라우터", "Slow #239 (98–106% gate) → #2240 / #3010 / #3905 / #2653", "느린 차트 #239 (게이트 98~106%) → 4개 빠른 차트 1:1 분기"),
-        "U12": ("slow_op", 1.53, "strong", "5-mode geopolitical & historical regime router", "5-모드 지정학·고대사·행정수반 선형 라우터", "Slow #247 (75× rand gate) → 5 fast delta charts", "느린 차트 #247 (무작위 75배 게이트) → 5개 빠른 차트 분기"),
-        "U13": ("fast_op", 2.18, "selective", "2-D geopolitical compound-entity completion operator", "2차원 지정학·안보 복합명사 경계 완결 연산자", "L3 cross-token Attn (cos +0.985) → delta #2455", "3층 교차 어텐션 보강 (코사인 +0.985) → 변화량 #2455"),
-        "U14": ("fast_op", 0.87, "null", "4-D discourse antecedent recall micro-operator", "4차원 담화 선행사 회상 미세 연산자", "L9 GDN H2/H7 recall → 2.5% micro-norm write", "9층 GDN 장기 헤드 회상 → 잔차 2.5% 미세 쓰기 (무효)"),
-        "U15": ("fast_op", 3.15, "strong", "5-D focus-scoping predicate & echo-suppression op", "5차원 초점 지향 술어·전치사 지배·메아리 소거 연산자", "Fast #3354 → forward prep + negative self-echo", "빠른 차트 #3354 → 지배 전치사 전달 및 초점 메아리 소거"),
-        "U16": ("fast_op", 6.32, "strong", "2-D multi-script small-cardinal ({1,2,3}) induction op", "2차원 다중 문자계 소기수({1,2,3}) 인덕션 복사 연산자", "L19 Attn H2–H5 → 72.3% into single fast chart #750", "19층 어텐션 H2~H5 → 단일 빠른 차트 #750에 72.3% 집중"),
+        "U01": (
+            "slow_chart", 2.01, "strong",
+            "Experiential vs. advisory register manifold",
+            "경험적 서사 대 독자 조언 레지스터 다양체",
+            "L0–L2 GDN (98.6%) → L3 MOLT #173 / #518",
+            "0~2층 GDN (98.6%) → 3층 MOLT #173 / #518",
+            "Active across 18.7-token runs (0% on CLI/code): +PC1 encodes concrete sensory/craft narrative while -PC1 encodes second-person ('you/we') advisory prose. Built 98.6% by L0–L2 GDN mixers (embedding 1.6%), it gates L3 MOLT #173 (32× random) and #518 (35×); span patching shifts causal logit margins by 15.6% (2×) whereas final-token [-1] patching is 0.4%.",
+            "평균 18.7토큰 연속 구간에서 발화하며(코드·CLI에서는 0%), +PC1은 구체적 감각·수공예 서사를, -PC1은 'you/we' 2인칭 조언문을 양극(+5.3 대 -5.1)으로 분리합니다. 0~2층 GDN 순환 믹서가 신호의 98.6%를 구축(임베딩 기여 1.6%)해 3층 MOLT #173(무작위 32배)·#518(35배) 게이트를 제어하며, 문맥 구간 패칭 시 15.6%(2×) 인과 이동이 나타나는 반면 끝 토큰 [-1] 단독 패칭은 0.4%에 그칩니다.",
+        ),
+        "U02": (
+            "slow_chart", 2.76, "strong",
+            "Symbolic algebra problem-solving manifold",
+            "기호 대수·연립방정식 문제풀이 다양체",
+            "L0–L8 GDN (102.0%) → L9 MOLT #1413",
+            "0~8층 GDN (102.0%) → 9층 MOLT #1413",
+            "Sustained over 86.9-token runs on ASCII/LaTeX symbolic equations (100% active vs. 0% on numeric finance or prose proofs), separating function composition, simultaneous equations, arithmetic, and higher derivatives across internal axes. Accumulated by L0–L8 GDN, it drives L9 MOLT #1413 at 112× random and yields 23.0% bidirectional causal shift on 16/16 minimal pairs (vs. 0.3% at [-1]).",
+            "ASCII·LaTeX 수식 문제풀이 문맥에서 평균 86.9토큰 내내 켜지고 숫자가 많은 금융 기사나 산문 증명에서는 0%로 꺼지며, 내부 축들이 함수 합성·연립방정식·산술·고차 미분을 분리합니다. 0~8층 GDN이 102%를 누적해 9층 MOLT #1413을 무작위 대비 112배로 점화하며, 구간 패칭 시 16/16 쌍 전수 일치로 23.0%(2×) 양방향 인과 이동을 만듭니다([-1] 단독은 0.3%).",
+        ),
+        "U03": (
+            "slow_chart", 4.83, "strong",
+            "Multilingual statutory & RFC section tracker",
+            "다국어 법령·표준 조항 번호 추적 광선",
+            "L0–L12 GDN (86.2%) → L16 MLP #49 & L21 GDN",
+            "0~12층 GDN (86.2%) → 16층 MLP #49 · 21층 GDN",
+            "Near-1-D ray (1.19D, 15.6-token runs) firing selectively on statutory and technical section citations across languages ('Section 1981', '§ 823 BGB', Chinese Criminal Code '第264条', 'RFC 793 Sec. 3.4'; 0% on crime news or academic citations). Built 86.2% by upstream GDN, span patching produces 20.8% (1×) and 42.1% (2×, 4.83× random KL) causal shift—91.1% reproduced by 1-D -PC1 alone.",
+            "영미법('Section 1981'), 독일 민법('§ 823 BGB'), 중국 형법('第264条'), 'RFC 793 Sec. 3.4' 등 다국어 법령·표준 조항 인용에서만 14/14 완벽히 켜지는 1차원 광선(유효 차원 1.19D, 평균 15.6토큰)입니다. 상류 GDN이 86.2%를 구축하여 16층 MLP #49와 21층 GDN을 구동하며, 구간 패칭 시 20.8%(1×)·42.1%(2×, 무작위 4.83배 KL) 인과 이동을 내고 단일 1D 축만으로 전체 효과의 91.1%가 재현됩니다.",
+        ),
+        "U04": (
+            "slow_chart", 4.78, "strong",
+            "4-axis biological & material transformation manifold",
+            "4축 생체 병리·발효·재료 상태변환 다양체",
+            "GDN (70.4%) + L15 Attn → L16 MOLT #1034 loop",
+            "GDN (70.4%) + 15층 Attn → 16층 MOLT #1034 루프",
+            "2.88-D slow manifold (27.4-token runs) opposing pathological tissue damage (-12.2) against fermentation/rheological processing (+11.6, 23 SD apart) on coord 4, and living physiology (+7.3) against inorganic materials (-9.6) on coord 7. Forms a self-reinforcing loop with L16 MOLT #1034, achieving 46.7% (2×, 4.78× random KL) span steering and 23.8% intra-chart pole-to-pole steering.",
+            "평균 27.4토큰 동안 유지되는 2.88차원 다양체로, 제4좌표에서 병리적 조직 손상(-12.2)과 발효·조리 가공(+11.6, 23표준편차 대척)을, 제7좌표에서 생체 생리(+7.3)와 무기 재료(-9.6)를 직교 분리합니다. 16층 MOLT #1034와 자기강화 루프를 이루며 구간 패칭 시 46.7%(2×, 무작위 4.78배 KL), 차트 내부 대척점 간(병리 ↔ 발효) 조향만으로도 23.8% 인과 전환을 달성합니다.",
+        ),
+        "U05": (
+            "fast_chart", 4.29, "selective",
+            "Physical modifier & contact-idiom shard space",
+            "물질 수식어·접촉 관용구 직교 샤드 공간",
+            "L0 GDN + L2 MLP → residual skip readout",
+            "0층 GDN + 2층 MLP → 잔차 직접 판독",
+            "Local 6-D fast chart (1.12-token runs) packing three orthogonal shards: (1) material modifiers ('physical/mechanical'), (2) interpersonal contact idioms ('reached out / keep in touch' vs. 0% on literal 'walked out'), and (3) BPE prefix 'Sup-'. Counterfactual steering confirms shard-selectivity: the 'physical and → mental' axis is strongly causal (15.1–42.9%, 12.7× random), whereas idiom/prefix axes are buffered.",
+            "평균 1.12토큰 발화하는 국소 6차원 빠른 차트로, ① 물질 수식어('physical/mechanical'), ② 대인 접촉 관용구('reached out / keep in touch', 물리적 이동 'walked out'에서는 0%), ③ BPE 접두사 'Sup-'를 직교 축에 분리 수납합니다. 축별 반사실 개입 결과 물질 수식어 모드는 강한 인과 효과('physical and → mental' 15.1~42.9%, 무작위 12.7배)를 보인 반면 관용구·접두사 축은 정직한 귀무로 분리되었습니다.",
+        ),
+        "U06": (
+            "fast_chart", 7.10, "strong",
+            "4-D syntactic relator hub ('as if' vs. 'see if', 63.6°)",
+            "4차원 구문 접속 허브 ('as if' 대 'see if' 63.6° 회전)",
+            "L1–L7 → L8 MOLT #1093 vs. #384 branch",
+            "1~7층 → 8층 MOLT #1093 대 #384 선택 분기",
+            "High-rank 4.08-D syntactic hub rotating the identical token ' if' by 63.6° between indirect interrogatives ('see if') and counterfactual similes ('as if'), while separating simile 'looks like' vs. verbal 'would like' and 'akin to' vs. 'due to'. Selectively fires L8 MOLT #1093 (Δπ +0.89) vs. #384 (Δπ +0.44), yielding 46.7% causal shift (4.9× stronger than 1-D PC1) and controlling 'whether … → or' 4 tokens downstream.",
+            "동일한 ' if' 토큰을 간접의문('see if')과 반사실 직유('as if') 문맥에 따라 6차원 차트 안에서 63.6° 회전시켜 각각 8층 MOLT #384(Δπ +0.44)와 #1093(Δπ +0.89)을 선택 점화하는 4.08차원 구문 허브입니다. 직유 'looks like' 대 동사 'would like', 'akin to' 대 'due to'도 직교 분리하며, 전체 6D 패칭이 1D PC1 단독 대비 4.9배 큰 46.7% 인과 이동과 4토큰 뒤 'whether … → or' 원격 제어를 수행합니다.",
+        ),
+        "U07": (
+            "fast_chart", 1.18, "null",
+            "ISO date & citation subfield boundary plane",
+            "날짜·인용 코드 서브필드 구분자 경계 평면",
+            "L11 Attn (42.2%) → redundant late Attn reread",
+            "11층 Attn (42.2%) → 후기 어텐션 중복 재판독 (약효과)",
+            "Transparent weak/null benchmark case: cleanly separates pre-delimiter positions in ISO dates ('2013-09|-') vs. bracketed citations ('[@B8-ijerph-12|-') across 16/16 minimal pairs (written 42.2% by L11 Full-Attention), yet isolated L12 patching shifts final logits by only 2.71% (1.18× random KL) because L15/L19/L23 Full-Attention heads re-read the raw prefix directly.",
+            "투명하게 보고된 약효과·귀무 사례입니다. ISO 날짜('2013-09|-')와 논문 인용 코드('[@B8-ijerph-12|-')의 하이픈 직전 위상을 16/16 쌍에서 선명히 분리하고 12층 MOLT #380·#694 게이트를 움직이지만, 후속 15·19·23층 전체 어텐션 헤드들이 원문 숫자·기호 토큰을 직접 중복 재판독하기 때문에 단독 패칭 시 최종 로짓 점유율은 2.71%(무작위 1.18배 KL)로 완충됩니다.",
+        ),
+        "U08": (
+            "fast_chart", 5.80, "strong",
+            "Orthogonal 2-ray reflexive & subject-predicate pivot",
+            "직교 2-광선 재귀 형태소·주어-술어 경계 피벗",
+            "L16–L22 MLP → L23 MLP & direct unembed",
+            "16~22층 MLP → 23층 MLP 및 언임베딩 직결",
+            "Non-coactive 95.9° orthogonal two-ray subspace at L23: Ray A encodes reflexive 'self/auto-' morphemes (written by L16 MLP), while Ray B fires at subject–predicate pivots of named works/persons (suppressed 4.7× in object position, with coord 5 splitting animate humans vs. inanimate works). Exhibits clean double dissociation: steering Ray A shifts reflexives (10.0% vs. 0.59%) while Ray B shifts predicate verbs (7.21% vs. 0.06%).",
+            "원점 기준 95.9°로 직교하는 비동시 2-광선 부분공간입니다. 광선 A(16층 MLP 작성)는 'self/auto-' 재귀 형태소를, 광선 B(20~22층 MLP 작성)는 인물·작품 주어-술어 경계 피벗(목적어 위치 시 4.7배 억제, 제5좌표에서 유정 인물 대 무정 작품 분리)을 부호화하며, 두 1차원 광선을 개별 조향하면 서로 간섭 없이 재귀어(10.0% 대 0.59%)와 본동사(7.21% 대 0.06%)만 이중 해리 제어합니다.",
+        ),
+        "U09": (
+            "slow_op", 1.61, "selective",
+            "Structured UUID & docket phase operator",
+            "구조화 UUID·사건번호 위상 연산자 (공변량 해명)",
+            "Fast gate + L9 GDN H0/H12 amplitude → #2413/#3080",
+            "빠른 게이트 + 9층 GDN 장기 헤드 증폭 → #2413/#3080",
+            "4-axis structured-identifier operator splitting delimiters vs. digits, pre/post-hyphen phase, and court dockets ('No. 91-2414' → #2413) vs. hex UUIDs (→ #3080). Counterfactual band-transplantation exposed a corpus confound: fast_hat opens the gate locally while 30-token header context amplifies operand norm 2.9× via long-decay L9 GDN heads H0/H12, driving 1.61–3.01× random KL on open hex/UUID spans.",
+            "사건번호('No. 91-2414' → 차트 #2413)와 16진수 UUID(→ #3080), 하이픈 전후·자릿수 위상을 4중 분해하는 연산자입니다. 반사실적 대역 이식을 통해 코퍼스 공변량 착시를 규명했는데, 게이트 자체는 국소 빠른 대역이 열고 앞선 30토큰 헤더 문맥은 9층 GDN 장기 헤드(H0 반감기 47t, H12 416t)를 통해 피연산자 진폭을 2.9배 증폭시켜 열린 UUID/16진수 바이트 예측에서 무작위 대비 1.61~3.01배 인과 KL을 만듭니다.",
+        ),
+        "U10": (
+            "slow_op", 9.05, "strong",
+            "Slow-gated 3-mode mathematical & LaTeX router",
+            "느린 대역 게이팅 3-모드 수리·다항식·LaTeX 라우터",
+            "Slow #246/#487 (66.8% gate) → #1720 / #3669 / #2186",
+            "느린 차트 #246/#487 (게이트 66.8%) → 3개 빠른 차트 분기",
+            "Fires on 89.6% of math-derivation tokens vs. 0.0% of fiction. Holding trailing English words (' has a symmetric form', ' the kernel of') 100% identical, swapping prior 30-token context from prose to math flips firing 0% → 100% (66.8% restored by slow_hat alone), routing diagonal-attention operands into prose math (#1720), polynomials *x**k (#3669), or LaTeX subscripts V_{i+j} (#2186) at 9.05× random KL.",
+            "수리 유도 문맥에서 89.6% 켜지고 소설·시에서 0.0%인 대표적 2단계 쌍선형 라우터입니다. 마지막 영어 구절(' has a symmetric form', ' the kernel of')을 글자 하나 바꾸지 않고 앞선 30토큰 문맥만 산문에서 수학으로 바꾸면 발화율이 0% → 100%로 뛰며(느린 대역 단독 이식으로 게이트 66.8% 복원), 대각 어텐션 피연산자를 수리 산문(#1720)·다항식 *x**k(#3669)·LaTeX 첨자 V_{i+j}(#2186)로 분기해 무작위 대비 최대 9.05배 KL 제어를 수행합니다.",
+        ),
+        "U11": (
+            "slow_op", 1.76, "strong",
+            "4-mode diplomacy, bond-market & legislative router",
+            "4-모드 외교·채권시장·입법 다의어 선형 라우터",
+            "Slow #239 (98–106% gate) → #2240 / #3010 / #3905 / #2653",
+            "느린 차트 #239 (게이트 98~106%) → 4개 빠른 차트 1:1 분기",
+            "Once L16 slow chart #239 opens π_a (restoring 98–106% of context gating on identical polysemous words like 'yield', 'protocol', 'assembly', 'bill'), inner sign modulation saturates to +1 and the 6-D linear map routes UN diplomacy → #2240 (71%), bond markets → #3010 (83%), schedules → #3905 (86%), and legislation → #2653 (69%), supplying 28–57% of L16 MLP output norm (1.76× random KL).",
+            "16층 느린 차트 #239가 거시 문맥 게이트를 열어 두면(동일 다의어 'yield', 'protocol', 'assembly', 'bill' 위에서 게이트 상승분의 98~106% 복원), 내부 부호 게이트가 +1로 포화되면서 순수 6차원 조건부 선형 사상이 작동해 유엔 외교(#2240, 71%)·채권 증시(#3010, 83%)·일정(#3905, 86%)·의회 입법(#2653, 69%)을 전용 빠른 차트로 1:1 라우팅하며 L16 MLP 출력의 28~57%(무작위 1.76배 KL)를 담당합니다.",
+        ),
+        "U12": (
+            "slow_op", 1.53, "strong",
+            "5-mode geopolitical & historical regime router",
+            "5-모드 지정학·고대사·행정수반 선형 라우터",
+            "Slow #247 (75× rand gate) → 5 fast delta charts",
+            "느린 차트 #247 (무작위 75배 게이트) → 5개 빠른 차트 분기",
+            "High-rank 4.55-D linear router held open across function words ('against', 'in', 'of', 'the') by L16 slow chart #247 (75× random gate sensitivity; snapped shut on topic switch by antiparallel dx_fast cos = -0.72). Dispatches armed conflict (#2017, 73%), executive office (#751, 62%), antiquity (#53/#4010), and religious history (#3562/#390) at 37–42% of L16 MLP norm (1.53× random KL).",
+            "전치사·관사('against', 'in', 'of', 'the') 위에서도 16층 느린 차트 #247(단일 8D 패칭 시 무작위 대비 75배 게이트 이동, 주제 급전환 시 반평행 dx_fast cos = -0.72가 즉시 소거)이 게이트를 유지시켜 무장 분쟁(#2017, 73%)·행정수반(#751, 62%)·고대 문명(#53/#4010)·종교사(#3562/#390) 5개 모드를 등방적으로 1:1 분기하며(' President' → ' Barack' +0.38 nats, 무작위 1.53배 KL), 비문맥 강제 개방은 무효(안전장치)입니다.",
+        ),
+        "U13": (
+            "fast_op", 2.18, "selective",
+            "2-D geopolitical compound-entity completion operator",
+            "2차원 지정학·안보 복합명사 경계 완결 연산자",
+            "L3 cross-token Attn (cos +0.985) → delta #2455",
+            "3층 교차 어텐션 보강 (코사인 +0.985) → 변화량 #2455",
+            "Fires exclusively on the final head token of geopolitical/security compounds ('White House', 'Islamic State', 'Homeland Security', '9/11'; 0% on 'Albert Einstein' or 'Taylor Swift'), with PC2 linearly separating civic institutions vs. armed conflict at 100%. Cross-token modifier attention reinforces self-attention at cos = +0.985 into delta #2455, blocking derivative suffixes (-ist/-istic) at 2.18× (up to 5.21×) random KL.",
+            "'White House', 'Islamic State', 'Homeland Security', '9/11' 등 지정학·안보 복합명사의 마지막 헤드 토큰에서만 점화하고 비정치 고유명사('Albert Einstein', 'Taylor Swift')에서는 0%인 2차원 연산자입니다. PC2가 시민 행정기구와 무장 분쟁을 100% 분리하며, 앞 수식어 교차 어텐션과 자기 어텐션이 cos = +0.985로 보강 결합해 변화량 #2455로 쓰면서 파생 접미사(-ist/-istic) 오생성을 차단합니다(무장 분쟁 복합어에서 2.18~5.21배 KL).",
+        ),
+        "U14": (
+            "fast_op", 0.87, "null",
+            "4-D discourse antecedent recall micro-operator",
+            "4차원 담화 선행사 회상 미세 연산자",
+            "L9 GDN H2/H7 recall → 2.5% micro-norm write",
+            "9층 GDN 장기 헤드 회상 → 잔차 2.5% 미세 쓰기 (무효)",
+            "Honest null-result micro-operator: geometrically clean 3.92-D GDN operator recalling identical noun/method antecedents ('Group…Group', 'self.values…append') >8 tokens back via long-decay GDN Heads 2 (decay 0.954) and 7 (decay 0.997), but its single-operator write norm is only 2.5% of the L9 residual stream (0.065% variance), so solo ablation matches random noise (0.87–1.00× KL).",
+            "정직한 미세 분산 귀무 사례입니다. 9층 GDN 장기 감쇠 헤드(H2 감쇠율 0.954, H7 0.997)를 통해 8토큰 이상 앞선 동일 명사·메서드 선행사('Group…Group', 'self.values…append')가 있을 때만 1.08토큰 정밀 발화하는 3.92차원 연산자이나, 단일 연산자 쓰기 크기가 9층 잔차 노름의 2.5%(분산 0.065%)에 불과해 단독 절제·증폭 시 최종 로짓 KL은 무작위 잡음 수준(0.87~1.00×)에 머뭅니다.",
+        ),
+        "U15": (
+            "fast_op", 3.15, "strong",
+            "5-D focus-scoping predicate & echo-suppression op",
+            "5차원 초점 지향 술어·전치사 지배·메아리 소거 연산자",
+            "Fast #3354 → forward prep + negative self-echo",
+            "빠른 차트 #3354 → 지배 전치사 전달 및 초점 메아리 소거",
+            "4.84-D predicate operator separating 16/16 matched-token minimal pairs ('when it comes [to]' vs. 'when winter comes' at 140.6×; 'attention … paid' vs. 'invoice … paid' at 66.4×; hortative vs. permissive 'let us' at 128.5×). Axes 0–2 forward governed prepositions (to/on/at/for/with) while axes 3–5 apply negative feedback (-33.9% on delta #38) to suppress echoed focus nouns and open complement slots (3.15× random KL).",
+            "말미 토큰이 동일한 16/16 최소대조쌍을 완벽 분리하는 4.84차원 술어 연산자입니다('when it comes [to]' 대 'when winter comes' 140.6배, 'attention … paid' 대 'invoice … paid' 66.4배, 권유형 대 허가형 'let us' 128.5배). 제0~2축은 후속 지배 전치사(to/on/at/for/with)를 순방향 촉진하고, 제3~5축은 음의 대각 피드백(변화량 #38 -33.9%)으로 앞선 초점 명사('attention') 메아리 반복을 억제해 보어 슬롯을 개방합니다(무작위 3.15배 KL).",
+        ),
+        "U16": (
+            "fast_op", 6.32, "strong",
+            "2-D multi-script small-cardinal ({1,2,3}) induction op",
+            "2차원 다중 문자계 소기수({1,2,3}) 인덕션 복사 연산자",
+            "L19 Attn H2–H5 → 72.3% into single fast chart #750",
+            "19층 어텐션 H2~H5 → 단일 빠른 차트 #750에 72.3% 집중",
+            "Fires only when an earlier post-delimiter numeral is in {1, 2, 3} (0/35 on 0 or 4–9): Mode 0 spans '2 / ₂ / 二 / Deux / ²' and orthogonal Mode 1 spans '3 / три / 三 / triple'. L19 induction heads H2–H5 attend 54–82% to the prior numeral and pour 72.3% of 6-D write energy into a single anchored delta chart #750, enforcing induction copy ('2') over progression ('3') on 'Chapters 2.1, 2.2, and ' at 6.32× random KL.",
+            "앞선 구분자 뒤 숫자가 {1, 2, 3}일 때만 켜지고 0이나 4~9에서는 0%(0/35)인 2차원 다중 문자계 인덕션 연산자로, 모드 0은 '2 / ₂ / 二 / Deux / ²', 직교 모드 1은 '3 / три / 三 / triple'을 부호화합니다. 19층 인덕션 헤드 H2~H5가 앞 숫자에 54~82% 집중해 쓰기 에너지의 72.3%를 단일 변화량 차트 #750 하나에 꽂아 넣으며, 'Chapters 2.1, 2.2, and '처럼 복사('2')와 수열 진행('3')이 충돌할 때 복사를 6.32배 무작위 KL로 관철합니다.",
+        ),
+    }
+
+    unit_meta_w2 = {
+        "U17": (
+            "slow_chart", 6.70, "strong",
+            "Judicial case-law caption & 3-stage header clock",
+            "판례 사건 표제부 · 3단계 헤더 진행 시계 차트",
+            "GDN slow #424 → L9 MOLT #1153 (6.7× gate shift)",
+            "느린 차트 #424 → 9층 MOLT #1153 (게이트 6.7배 이동)",
+            "8-D slow manifold (35.8-token runs) tracking the 3-stage progression of judicial case captions (reporter citations → adversarial 'v.' parties → court & dates; 0% on statutes or contracts). Shifts L9 MOLT #1153 gates by 6.7× and drives +15.9% to +40.4% bidirectional logit shifts across 16/16 minimal pairs (76.4% mediated purely through the prior context prefix).",
+            "판례 전문 표제부의 3단계 진행(판례집 인용번호 → 'v.' 대립 당사자 → 관할 법원·선고일)만 평균 35.8토큰 동안 추적하고 일반 법령·계약서에서는 0%인 8차원 느린 차트입니다. 9층 MOLT #1153 게이트를 6.7배 이동시키며 16/16 최소 쌍 전수에서 +15.9%~+40.4% 양방향 인과 이동(76.4%가 순수 프리픽스 구간 경유)을 만들어냅니다.",
+        ),
+        "U18": (
+            "slow_chart", 9.80, "strong",
+            "Equilateral 3-corner non-prose technical simplex",
+            "정삼각형(110°/122°/128°) 3-모드 비산문 기술 심플렉스",
+            "Slow #359 3-corner plane → branch-specific L12 MOLT ops",
+            "느린 차트 #359 3방향 심플렉스 → 코너별 12층 MOLT 분기",
+            "Spontaneously arranges three non-prose technical regimes at 110°/122°/128° inside one 8-D slow chart: C/Python '#include/import' headers, JVM/CLI/HTTP system logs, and ALL-CAPS software licenses—dispatching disjoint L12 MOLT operators per corner (2.71× branch shift) and achieving +13.7% to +31.3% causal steering at 9.8× norm-matched random controls.",
+            "하나의 8차원 느린 차트 평면 안에서 ① C/Python '#include·import' 헤더, ② JVM·CLI·HTTP 시스템 로그, ③ 대문자 라이선스 고지문을 110°·122°·128° 정삼각형 심플렉스로 배치해 각 꼭짓점마다 서로 다른 12층 MOLT 연산자군을 분기 점화(2.71배 선택 이동)하며, 무작위 대조군 대비 9.8배(+13.7%~+31.3%) 인과 조향을 달성합니다.",
+        ),
+        "U19": (
+            "slow_chart", 7.40, "strong",
+            "Patent-claim & apparatus-vs-chemistry unembed prior",
+            "특허 청구항 프리어 및 기계장치 대 화학합성 직교 차트",
+            "L23 slow #111 → 100.7% direct residual skip to W_U",
+            "23층 느린 차트 #111 → 최종 언임베딩 W_U 직결 (100.7%)",
+            "Late L23 8-D slow manifold (31.3-token runs) combining a primary patent-claim register axis ('comprising', 'wherein', 'said') with an orthogonal PC2 splitting mechanical apparatus vs. chemical synthesis claims. Acts directly on unembedding W_U (100.7% skip), driving +19.7% causal shift at [-1] (7.4× random), with both 1-D axes independently causal (+7.9%).",
+            "평균 31.3토큰 유지되는 23층 8차원 느린 다양체로, 주축(c0)은 특허 청구항 법률 어투('comprising', 'wherein', 'said') 프리어를 세우고 직교 제2축(PC2)은 기계 장치 청구항과 화학 합성 청구항을 가릅니다. 최종 언임베딩 W_U에 직결(100.7%)되어 [-1] 패칭 시 무작위 7.4배(+19.7%) 인과 이동을 내며 주축과 장치/화학 직교축 모두 개별적으로 인과적(+7.9%)입니다.",
+        ),
+        "U20": (
+            "fast_chart", 12.60, "strong",
+            "2-D volitional infinitival predicate phase ('want → to')",
+            "2차원 의지 동사 부정사 보어 위상 평면 ('want/wish → to')",
+            "L0 GDN phase + radial excitation → 5/8 top L8 MOLT ops",
+            "0층 GDN 위상 회전 → 8층 상위 MOLT 연산자 5/8개 구동",
+            "2-D fast phase plane excited by volitional verbs ('want', 'wish', 'desire', 'hope'), rotating onto ' to' to select bare infinitival complements and resetting immediately at the verb stem. Coupled via V W_up Q^T to 5 of the top 8 L8 MLP operators, 6-D patching captures 50.5% of a full 1,024-D residual swap (23.2–46.7% shift, 12.6× random KL).",
+            "'want·wish·desire·hope' 등 의지 동사에서 반지름 방향으로 여기된 뒤 ' to' 토큰에서 위상이 회전해 동사원형 보어를 호출하고 본동사 진입 즉시 리셋되는 2차원 위상 평면입니다. V W_up Q^T 풀백으로 8층 상위 8개 중 5개 MOLT 연산자와 맞물리며, 단 6차원 패칭만으로 1,024차원 전체 잔차 스왑의 50.5%(23.2~46.7% 이동, 무작위 12.6배 KL)를 재현합니다.",
+        ),
+        "U21": (
+            "fast_chart", 15.90, "selective",
+            "Full-rank 5.16-D '-ing/-ed' syntactic-valency record",
+            "고랭크 5.16차원 '-ing/-ed' 구문 논항 결합가 레코드",
+            "4 orthogonal valency axes → disjoint L12 MOLT readers",
+            "4개 직교 결합가 축 → 역할별 전담 12층 MOLT 연산자 분기",
+            "Near-full-rank 5.16-D fast record rotating identical participles like 'operating' across 4 orthogonal syntactic-valency axes (locative '-ing', passive '-ed', transitive, prenominal), each read by disjoint L12 MOLT operators (#897/#1179 vs. #1458/#967 vs. #214). Strongly causal on locative '-ing' (17.3–47.5%) and passive '-ed' (15.9× random KL), while determiner-cued prenominals are buffered (0.9%).",
+            "동일한 분사 토큰('operating' 등)을 처소 '-ing'·수동 '-ed'·타동·전치수식 4개 직교 구문 결합가 축으로 회전시켜 각각 서로 다른 12층 MOLT 연산자군(#897/#1179 대 #1458/#967 대 #214)이 읽게 하는 5.16차원 다중 필드 레코드입니다. 처소 분사(17.3~47.5%)와 수동 구문(무작위 15.9배 KL)에서 강한 인과성을 보이며 관사가 이미 결정한 전치수식 국면만 0.9%로 완충됩니다.",
+        ),
+        "U22": (
+            "fast_chart", 0.92, "null",
+            "80.2° SQL pre-FROM & HTML <header> 2-ray wedge",
+            "80.2° SQL FROM 직전·HTML <header> 2-광선 쐐기 (중복 완충)",
+            "Weak L16 MOLT read (1.06×) → buffered by L16 slow & L19/23 Attn",
+            "16층 MOLT 약결합(1.06×) → 느린 대역·후기 어텐션 중복 완충",
+            "Honest redundant-null Wave-2 case: cleanly separates missing-comma pre-'FROM' SQL pivots and HTML '<header>' tags across 16/16 minimal pairs (80.2° wedge), but L16 MOLT pullback enrichment is only 1.06× random because L16 slow charts and L19/L23 Full-Attention already over-determine SQL/HTML syntax (final-logit shift ≤ 4.3%).",
+            "2차 감사에서 확인된 정직한 중복 완충 귀무 사례입니다. SQL 쿼리의 'FROM' 직전 위치와 HTML '<header>' 태그를 80.2° 2-광선으로 16/16 최소 쌍에서 정확히 분리하지만, 16층 MOLT 읽기 결합도가 무작위 1.06배에 머물고 16층 느린 대역 및 19·23층 어텐션이 SQL·HTML 문맥을 이미 과결정하고 있어 최종 로짓 이동은 4.3% 이하로 완충됩니다.",
+        ),
+        "U23": (
+            "slow_op", 3.65, "selective",
+            "Slow-gated literary/scripture polymorphic g_sign router",
+            "느린 대역 게이팅 문학·경전 인용 g_sign 다형성 라우터",
+            "Slow #503 gate + 3.25-D g_sign → #2525 (quotes) vs. #213 (inf.)",
+            "느린 차트 #503 게이트 + 3.25차원 g_sign → 인용(#2525) 대 부정사(#213)",
+            "L12 GDN operator gated 64.3% by slow chart #503 in literary/scripture narrative: even when GDN recurrent z_raw is nearly collinear, 3.25-D inner g_sign modulation steers output writes into fast delta #2525 (70% quotation frames) vs. #213 (70% infinitives), flipping 41.7% of top delta charts and driving 3.65× random KL (-0.35 nats) on scripture/quote spans.",
+            "문학·경전 서사에서 느린 차트 #503이 게이트 분산의 64.3%를 열어 주는 12층 GDN 연산자입니다. 순환 입력 z_raw가 거의 공선상일 때도 3.25차원 내부 곱셈 게이트 g_sign이 출력을 회전시켜 인용구 프레임(#2525, 70%)과 부정사 구문(#213, 70%)으로 갈라 쓰며(상위 변화량 차트 41.7% 전환), 경전·인용 구간에서 무작위 3.65배 KL(-0.35 nats)을 행사합니다.",
+        ),
+        "U24": (
+            "slow_op", 2.37, "strong",
+            "5.19-D slow-gated code & XML structural layout router",
+            "5.19차원 코드·마크업 들여쓰기·개행 구조 레이아웃 라우터",
+            "Slow #246 gate (snapped by dx_fast) → flips 83.3% of L23 g_delta",
+            "느린 차트 #246 게이트(dx_fast 급속 차단) → 23층 변화량 83.3% 전환",
+            "High-capacity 5.19-D L23 Attention router held open by slow chart #246 across source code and XML/HTML (snapped shut in <10 tokens on prose exit by antiparallel dx_fast), dispatching 5 orthogonal EOL, indentation-step, and closing-tag modes (17.3% of L23 Attn norm; shifts indent/EOL margins by -1.21 to +1.00 nats at 2.37× random KL).",
+            "코드·XML 문맥에서 느린 차트 #246이 열어 두고 산문 복귀 시 반평행 dx_fast가 10토큰 이내에 즉시 닫는 5.19차원 23층 어텐션 레이아웃 라우터입니다. 줄 끝 개행·들여쓰기 단계·닫는 태그 5개 직교 모드를 분기하며(23층 어텐션 노름의 17.3%, 상위 변화량 차트 83.3% 교체), 들여쓰기·개행 마진을 -1.21~+1.00 nats(무작위 2.37배 KL) 이동시킵니다.",
+        ),
+        "U25": (
+            "slow_op", 1.60, "selective",
+            "Two-stage judicial star-pagination (*759) router",
+            "2단계 판례집 스타 페이지네이션(*759) 분기 라우터",
+            "Slow #428 veto + L6 MLP *Digit spike → #2547 vs. #2310 → L9 GDN",
+            "느린 차트 #428 코드 배제 + 6층 *숫자 스파이크 → #2547/#2310 분기",
+            "Two-stage bilinear gate in L8 MLP (supplying 31.4% and up to 67.3% of total L8 MLP norm!): slow chart #428 vetoes C/Python pointer/multiply '*digit' tokens while L6 MLP supplies the '*Digit' spike in judicial opinions, routing into #2547 vs. #2310, shifting L9 GDN gates by +0.59, and driving 1.60× random KL across multi-digit page spans.",
+            "8층 MLP 전체 출력 노름의 평균 31.4%(최대 67.3%)를 공급하는 2단계 쌍선형 라우터입니다. 느린 차트 #428이 코드의 포인터·곱셈 '*숫자'를 배제하고 판례 문맥에서만 6층 MLP의 '*숫자' 스파이크를 통과시켜 판례집 쪽수 표시('*759')를 변화량 #2547·#2310으로 분기하며, 9층 GDN 게이트를 +0.59 이동시키고 다자리 쪽수 구간에서 무작위 1.60배 KL을 달성합니다.",
+        ),
+        "U26": (
+            "fast_op", 0.98, "null",
+            "Fast-decay proper-noun subword phase tracker (sublayer-strong)",
+            "초단기 감쇠 고유명사 서브워드 완결 추적기 (하위층 강·종단 완충)",
+            "L9 GDN H11/H9 (t_1/2 1.3–1.9t, 32.8% y_sub) → alters L9 MLP 40.1%",
+            "9층 GDN 초단기 헤드(출력 32.8%) → 직후 9층 MLP 40.1% 변화 (종단 완충)",
+            "Sublayer-strong / final-logit buffered case: ultra-fast L9 GDN Heads 11 & 9 (half-life 1.3–1.9 tokens) flip coord 2 from -5.5 on unfinished surname stems ('Amb-') to +4.6 on completion ('-ler'), carrying 32.8% of L9 GDN output and altering L9 MLP output by 40.1%, before downstream layers buffer single-subword perturbations at final logits.",
+            "하위 층 내부에서는 매우 강력하나 최종 로짓에서는 다중 경로로 완충되는 사례입니다. 반감기 1.3~1.9토큰의 9층 GDN 초단기 헤드(H11·H9)가 미완성 인명 어간('Amb-')에서 -5.5, 완결 음절('-ler')에서 +4.6으로 부호를 뒤집어 9층 GDN 출력의 32.8%를 담당하고 직후 9층 MLP 출력을 40.1%나 바꾸지만, 10~23층 어텐션의 재판독으로 최종 로짓에서는 완충됩니다.",
+        ),
+        "U27": (
+            "fast_op", 0.96, "null",
+            "4.45-D heteromorphic induction auxiliary (#4077 → #3499)",
+            "4.45차원 이형 인덕션 보조 연산자 (#4077 → #3499, m₀ 백업)",
+            "77.6% single-chart write into #3499 (backed up by 93.4% m_0 base)",
+            "단일 변화량 차트 #3499에 77.6% 집중 쓰기 (기저 m₀ 93.4% 백업)",
+            "Geometrically crisp heteromorphic transport (#4077 → #3499 at 77.6% single-chart write concentration; -14.6% drop on #3499 at 14.4× minimal-pair selectivity when ablated), yet final-logit solo ablation is 0.96× because dense anchor M_0 already carries 93.4% of baseline induction copy—motivating M_0 = 0 in newer runs.",
+            "입력 차트 #4077을 변화량 차트 #3499 하나로 77.6% 집중 수송하는 기하학적으로 선명한 4.45차원 이형 인덕션 연산자이나(절제 시 #3499 투영 14.6% 감소, 최소 쌍 14.4배), 밀집 앵커 M₀가 기본 인덕션 복사의 93.4%를 중복 수행하고 있어 단독 절제 시 최종 KL은 0.96×로 완충됩니다(후속 2B/Gemma 학습에서 M₀ = 0 설계를 채택한 직접적 근거).",
+        ),
+        "U28": (
+            "fast_op", 0.94, "null",
+            "3.0-D clausal coordinator pivot (', and' vs. NP 'pots and')",
+            "3차원 절·괄호 등위접속 피벗 (', and' 대 명사구 'pots and')",
+            "39.9% of L8 MLP y_sub → shifts L9 MLP 27.7% (buffered by L23)",
+            "8층 MLP 출력의 39.9% 담당 → 9층 MLP 27.7% 이동 (종단 완충)",
+            "Fires 57.1× stronger on clausal/parenthetical coordinators (', and', '(or') than NP-internal 'pots and', cancelling M_0 negative baseline leak (+58.6% leak on #1671 when ablated), supplying 39.9% of L8 MLP output, and shifting L9 MLP by 27.7%, while downstream attention layers buffer single-layer ablation at L23.",
+            "명사구 내부 'pots and' 대비 절·괄호 경계 등위접속사(', and', '(or')에서 57.1배 강하게 점화해 M₀ 기저 누출(절제 시 #1671 누출 +58.6%)을 상쇄하고 8층 MLP 출력의 39.9% 및 9층 MLP의 27.7%를 흔드는 강력한 초기 구문 피벗이나, 후속 어텐션 층들이 구두점을 직접 참조해 23층 최종 로짓에서는 완충됩니다.",
+        ),
     }
 
     units_out = []
     for u in prereg["drawn_16_units"]:
         sid = u["slot_id"]
         doss = dossiers[sid]["unit_header"]
-        cat, kl_rat, verd, t_en, t_ko, p_en, p_ko = unit_meta[sid]
+        cat, kl_rat, verd, t_en, t_ko, p_en, p_ko, st_en, st_ko = unit_meta[sid]
         units_out.append({
             "slot": sid,
+            "wave": 1,
             "node": u["node_key"],
             "unit_id": u["unit_id"],
             "cat": cat,
@@ -716,6 +956,32 @@ def build_contextual(prereg: dict, dossiers: dict[str, dict], sr: dict, mt: dict
             "title_ko": t_ko,
             "path_en": p_en,
             "path_ko": p_ko,
+            "story_en": st_en,
+            "story_ko": st_ko,
+        })
+
+    units_w2_out = []
+    for u in prereg_w2["drawn_12_units"]:
+        sid = u["slot_id"]
+        doss = dossiers_w2[sid]["unit_header"]
+        cat, kl_rat, verd, t_en, t_ko, p_en, p_ko, st_en, st_ko = unit_meta_w2[sid]
+        units_w2_out.append({
+            "slot": sid,
+            "wave": 2,
+            "node": u["node_key"],
+            "unit_id": u["unit_id"],
+            "cat": cat,
+            "dim": doss["subspace_dim"],
+            "eff_rank": round(doss["effective_active_rank"], 2),
+            "run_len": round(u["mean_active_run_len"], 2),
+            "kl_ratio": kl_rat,
+            "verdict": verd,
+            "title_en": t_en,
+            "title_ko": t_ko,
+            "path_en": p_en,
+            "path_ko": p_ko,
+            "story_en": st_en,
+            "story_ko": st_ko,
         })
 
     rc = sr["inchart_8d_recoil_l16"]
@@ -725,6 +991,7 @@ def build_contextual(prereg: dict, dossiers: dict[str, dict], sr: dict, mt: dict
 
     data_ctx = {
         "units": units_out,
+        "units_wave2": units_w2_out,
         "span_vs_last": {
             "slots": ["U01 (L3_attn)", "U02 (L9_gdn)", "U03 (L12_mlp)", "U04 (L16_mlp)"],
             "last_token": [0.4, 0.3, 0.4, -0.2],
@@ -756,6 +1023,9 @@ def build_contextual(prereg: dict, dossiers: dict[str, dict], sr: dict, mt: dict
 
     m_ctx = {
         "ctx_seed": str(prereg["preregistered_seed"]),
+        "ctx_seed_w2": str(prereg_w2["preregistered_seed"]),
+        "ctx_w2_n_units": "12",
+        "ctx_w2_verified": "8",
         "ctx_screen_tokens": f"{prereg['screening_corpus_tokens']:,}",
         "ctx_sublayers": str(prereg["n_sublayers_screened"]),
         "ctx_n_units": "16",
@@ -816,6 +1086,57 @@ def build_rvf(rvf12: dict, cvf08: dict, orda: dict, b2_32k: dict) -> tuple[dict,
         "RVF-12": ("3-D BPE multi-digit emission state machine (' ' → '0'..'9')", "z2 space trigger → z0 opens all '0'..'9' top-10 → z1 continuation (+78.4%)"),
     }
 
+    rvf_stories = {
+        "RVF-01": (
+            "Coalesces 2 mutually exclusive shards into a 1-D intra-numeral digit-progression ladder (+z on leading century/quantity digits vs. -z on terminal digits of 4-digit years/timestamps). Written 80.8% by L00 MLP and read at lag = 1 by L01 GDN Op #65 (Head 11), it shifts L02 MOLT gates at 1.63× random (0.00% final-token embedding confound) before downstream Full-Attention re-reads buffer L23 logits.",
+            "상호배타적 2개 샤드를 병합해 다자리 숫자의 자릿수 진행 위상(세기·수량 선행 자릿수 +z 대 4자리 연도·시각 종결 자릿수 -z)을 세우는 1차원 사다리입니다. 0층 MLP가 80.8%를 기록하고 1층 GDN Op #65(Head 11, lag=1)가 판독해 직후 2층 MOLT 게이트를 무작위 1.63배로 제어하며(끝 토큰 임베딩 오염 0.00%), 후속 전체 어텐션 층들의 원문 숫자 재참조로 23층 로짓에서는 완충됩니다.",
+        ),
+        "RVF-02": (
+            "Two-shard spatiotemporal preposition relay opposing ' in' + leading year digits (+z) against surface/weekday ' on' (-z). L00 sets initial polarity, L01 GDN transports it onto a trailing ' the', and L02 Op #1030 (Head 8, lag = 2) reads it to steer L03 gates at 1.75× random (9/12 minimal-pair consistency; buffered at L23 by direct L03/L07 attention rereads).",
+            "시공간 포함 구문(' in' + 연도 선행 숫자, +z)과 표면·요일 구문(' on', -z)을 가르는 2단계 전치사 중계 필드입니다. 0층이 초기 극성을 만들고 1층 GDN이 뒤따르는 ' the' 위로 수송하면 2층 Op #1030(Head 8, lag=2)이 읽어 3층 게이트를 무작위 1.75배로 흔들며(최소 쌍 9/12 부호 일치), 1개 연산자 미소 회로 특성상 후속 어텐션 재참조로 23층에서는 완충됩니다.",
+        ),
+        "RVF-03": (
+            "Major early-layer hub coalescing 6 disjoint B1 shards read by a 17-operator consensus guild across 4 specialized sub-guilds (+z quantitative/numeric argument persistence, sign-inverting bridge, lag 3–5 identifier transport, and block reset). Unlike 1-op micro-circuits in L01–L04, this 17-op hub penetrates all 21 downstream layers to L23 at 3.63× gate, 2.77× holdout, and 3.57× minimal-pair selectivity (11/12).",
+            "초기 2층에서 6개의 상호배타 빠른 샤드와 무려 17개의 합의 GDN 연산자가 맞물린 대형 허브 축입니다. 정량·수치 인자 지속(+z), 부호 반전 교량, lag 3~5 식별자 수송, 블록 리셋의 4개 연산자 길드로 분업함으로써 단일 연산자 미소 회로들과 달리 하위 21개 층을 뚫고 23층 최종 로짓까지 관통합니다(직후 게이트 3.63×, 홀드아웃 2.77×, 최소 쌍 구간 패칭 3.57×).",
+        ),
+        "RVF-04": (
+            "Separates closed clause-final integers ('65.', +z) from open decimal/multi-digit interiors ('64.5, 65.', -z). Written by L03 MLP + L02 GDN and read at lag = 1 by L04 GDN Ops #540/#1520 (Head 1), driving a clean 2.05× next-layer MOLT gate shift while subsequent attention layers re-read punctuation directly by L23.",
+            "문장·구절이 닫힌 정수 경계('65.', +z)와 소수점·다자리 나열이 진행 중인 열린 수치 내부('64.5, 65.', -z)를 분리하는 스칼라 필드입니다. 3층 MLP와 2층 GDN이 기록하고 4층 GDN Op #540·#1520(Head 1, lag=1)이 읽어 5층 MOLT 게이트를 무작위 2.05배로 선명하게 제어하며, 후기 어텐션의 구두점 직접 조회로 최종 로짓에서는 완충됩니다.",
+        ),
+        "RVF-05": (
+            "Discovered completely blind with zero line-length priors: coalesces lexically disjoint Python mid-band B4#727 (98% Python) and prose fast-band B1#3595 (73% FineWeb, Jaccard 0.0016) into a domain-invariant horizontal line-wrap pressure quotient axis (+z refractory post-newline → -z wrap pressure on long lines → '\\n' / Python line-continuation). Pure L09 GDN read-span patching reproduces 93.0% of the full effect at 31.89× random (12/12 pairs).",
+            "줄 길이 사전지식을 전혀 주지 않은 무작위 추출에서 어휘 중첩이 0.0016에 불과한 Python 중기 차트(B4#727)와 자연어 산문 고속 차트(B1#3595)를 하나의 도메인 불변 수평 줄바꿈 압력 축으로 통합한 회로입니다. 개행 직후 +z로 조기 개행을 억제하다 행이 길어질수록 -z로 감쇠해 개행('\\n') 및 Python 줄 이음 압력을 높이며, 순수 9층 GDN 읽기 패칭만으로 무작위 대비 31.89배(12/12 전수 일치) 인과 선택도를 달성합니다.",
+        ),
+        "RVF-06": (
+            "Demonstrates Full-Attention's random-access role vs. GDN local recurrence: separates Python object-handle attribute bindings ('self.handler = …', +z) from nested numeric buffer indexing (-z). L07 Full-Attention Head 2 jumps back median lag = 44–58 tokens from method bodies directly to class '__init__' attribute definitions, achieving 2.43× span patching selectivity (11/12).",
+            "근거리 재귀 적분(lag 1~5)을 수행하는 GDN과 대조되는 전체 어텐션의 장거리 랜덤 액세스 회로입니다. 객체 핸들 속성 바인딩('self.handler = …', +z)과 중첩 수치 버퍼 인덱싱(-z)을 분리하며, 7층 Full-Attention Head 2가 메서드 본문의 'self.<attr>' 지점에서 중앙값 44~58토큰 앞선 '__init__' 속성 정의문으로 직접 점프해 조회합니다(구간 패칭 2.43×, 11/12 일치).",
+        ),
+        "RVF-07": (
+            "Independently drawn in FastB1 mode yet converged onto the exact reset-and-drain engine of L09 horizontal ~72–80 col line wrapping: 3 post-newline shards fire a +z reset impulse on token 1 of each line while intra-line shard B1#2573 drains toward -z into target B1_delta#285 across 8 consensus GDN operators, reaching 13.80× holdout pure-read and 13.75× minimal-pair read selectivity (vs. 0.92× at [-1]).",
+            "RVF-05와 다른 발견 모드(FastB1)·다른 에이전트에 무작위 배정되었음에도 정확히 같은 9층 ~72–80열 수평 줄바꿈 회로의 미시적 리셋-앤-드레인 엔진으로 독립 수렴했습니다. 개행 직후 첫 토큰에서 3개 샤드가 +z 리셋 임펄스를 쏘고 행 내부 진행 샤드(B1#2573)가 -z로 감쇠시켜 8개 GDN 합의 연산자를 통해 B1_delta#285로 출력하며, 홀드아웃 순수 읽기 13.80×·최소 쌍 읽기 13.75×([-1] 단독은 0.92×)를 기록했습니다.",
+        ),
+        "RVF-08": (
+            "Homogeneous ≥3-item list multiplicity scalar suppressing verbatim copy loops: upstream L02 → L04 → L06 GDN recurrence accumulates 82.9% of the count signal onto list delimiters (',' / '*'), where L07 Full-Attention Head 4 (Ops #1087/#1304) reads across lag = 4–6 tokens to track list continuation vs. termination at 2.92× holdout and 2.09× [-1] selectivity (12/12 pairs).",
+            "3개 이상 동질 항목이 나열되는 열거 구문에서 동어반복 복사 루프를 억제하는 다중도 스칼라입니다. 상류 2→4→6층 GDN 사다리가 신호의 82.9%를 차곡차곡 누적해 쉼표·불릿 구분자 위에 올려놓으면, 7층 Full-Attention Head 4(Op #1087·#1304)가 lag 4~6토큰 간격으로 읽어 열거 지속 대 종결을 조향합니다(홀드아웃 전체 2.92×·읽기 2.85×, 최소 쌍 12/12 전수 일치).",
+        ),
+        "RVF-09": (
+            "Multi-timescale (B128 + B4 + B1) 4-shard macro-discourse regime axis separating sustained expository prose and code docstrings (+z) from forum metadata headers and bibliography catalogs (-z). Six consensus L16 GDN Head-6 operators merge it into B1_delta#3842, driving the strongest next-layer gate control in the audit (4.98× random) plus 3.48× holdout and 4.64× span selectivity (12/12).",
+            "장기·중기·단기 대역(B128+B4+B1) 4개 샤드를 통합해 연속 설명 산문·코드 독스트링(+z)과 포럼 메타데이터·참고문헌 카탈로그(-z)를 가르는 거시 담화 레짐 축입니다. 16층 GDN Head 6의 6개 합의 연산자가 이를 읽어 B1_delta#3842로 수렴시키며, 12개 무작위 필드 중 가장 높은 직후 층 게이트 선택도(4.98×)와 홀드아웃 3.48×·구간 패칭 4.64×(12/12 일치)를 기록했습니다.",
+        ),
+        "RVF-10": (
+            "Irreducible 3-D timestamped forum/Q&A manifold built on slow 128-token carrier B128#122 × 5 fast context columns: z₀ separates post body prose vs. metadata headers (read by rank-1 Op #1238), z₁ encodes HH:MM clock times, and z₂ encodes DD Month YYYY dates (read by rank-3 Op #678). Full 3-D patching beats the strongest single 1-D axis by +49.9% (12.17×* conditioned read selectivity, 6.21× span, 12/12).",
+            "128토큰 저속 반송파(B128#122, 포럼·Q&A 스레드 문맥) 위에서 5개 고속 문맥 열과 결합해 작동하는 3차원 직교 상태 다양체입니다. z₀는 본문 산문 대 포스트 헤더 경계(랭크-1 Op #1238 판독), z₁은 HH:MM 시각, z₂는 DD Month YYYY 달력 날짜(랭크-3 Op #678 판독)를 직교 분리하며, 3차원 전체 패칭이 최강 단일 1차원 축 대비 +49.9% 큰 로짓 스윙(문맥 조건부 읽기 12.17×*, 구간 6.21×, 12/12)을 만듭니다.",
+        ),
+        "RVF-11": (
+            "Coalesces 3 fast B1 shards into a structural line/block-opener ('\\n', -z) → embedded numeral (0) → running prose stem (+z) ladder at L16. Eight L16 GDN Head-6 operators polarize 4:4 across two orthogonal Schur blocks while converging with macro-regime RVF-09 onto the exact same target chart B1_delta#3842 (4.13× L17 gate, 3.61× holdout, 5.73× span selectivity).",
+            "개행 블록 개시('\\n', -z) → 문장 내 숫자(0) → 일반 산문 어간(+z)의 3단계 구문 위상을 3개 고속 샤드 병합으로 복원한 사다리입니다. 16층 GDN Head 6의 8개 연산자가 두 슈어(Schur) 블록에 4:4로 정밀 분극화되어 판독한 뒤 거시 담화 축 RVF-09와 정확히 동일한 출력 차트 B1_delta#3842로 합류시키는 다중 타임스케일 허브입니다(직후 게이트 4.13×, 홀드아웃 3.61×, 구간 패칭 5.73×).",
+        ),
+        "RVF-12": (
+            "Irreducible 3-D BPE multi-digit emission state machine at L22 (effective rank 2.30) governing tokenized numerals (' about 500,' → [' about', ' ', '5', '0', '0', ',']): z₂ triggers standalone space ' ' (#2 of 248K vocab), z₀ opens all ten Arabic digits '0'..'9' into exact unembedding ranks #1–#10 with zero exceptions, and z₁ sustains multi-digit continuation vs. single-digit exit. Full 3-D patching beats the strongest 1-D axis by +78.4% (7.26× holdout, 12.47× span, 12/12).",
+            "토크나이저가 숫자를 한 자릿수씩 쪼개어 방출할 때(' about 500,' → [' about', ' ', '5', '0', '0', ',']) 작동하는 22층 3차원 BPE 숫자 방출 상태 머신(유효 랭크 2.30)입니다. z₂가 숫자 직전 단독 공백 ' '(24.8만 어휘 중 2위)을 호출하면, 직후 z₀가 직접 언임베딩 상위 1~10위 슬롯 전수를 아라비아 숫자 '0'..'9' 10개로 단 하나의 예외 없이 독점 개방하고, z₁이 다자리 연속 방출과 종결을 제어합니다. 3차원 전체 패칭이 최강 1차원 축 대비 +78.4% 큰 인과 스윙(홀드아웃 7.26×, 구간 12.47×, 12/12)을 달성합니다.",
+        ),
+    }
+
     units_rvf = []
     for v in rvf12["vfs"]:
         slot = v["slot"]
@@ -830,6 +1151,7 @@ def build_rvf(rvf12: dict, cvf08: dict, orda: dict, b2_32k: dict) -> tuple[dict,
         peak_x = max(v["effective_gate_sel_x"], h_full, h_read, v["best_patch_sel_x"])
         t_ko, p_ko = ko_titles[slot]
         t_en, p_en = en_titles[slot]
+        st_en, st_ko = rvf_stories[slot]
         units_rvf.append({
             "slot": slot,
             "uid": v["uid"],
@@ -855,6 +1177,8 @@ def build_rvf(rvf12: dict, cvf08: dict, orda: dict, b2_32k: dict) -> tuple[dict,
             "title_en": t_en,
             "path_ko": p_ko,
             "path_en": p_en,
+            "story_ko": st_ko,
+            "story_en": st_en,
         })
 
     # 3D vs 1D manifold advantage on RVF-12 (span) & RVF-10 (last_tok)
@@ -1099,10 +1423,16 @@ def main() -> None:
         d = load_tracked(p, sources)
         dossiers[d["unit_header"]["slot_id"]] = d
 
+    prereg_w2 = load_tracked(args.gt_root / "statescope" / "random_audit_s5_shared" / "preregistered_wave2_12_units_s20261203.json", sources)
+    dossiers_w2 = {}
+    for p in sorted((args.gt_root / "statescope" / "random_audit_s5_shared" / "dossiers_wave2").glob("U*.json")):
+        d = load_tracked(p, sources)
+        dossiers_w2[d["unit_header"]["slot_id"]] = d
+
     arch, atlas4b, m_b4 = build_architecture_and_4b(b4, mt, h2h)
     data_lc, m_lc = build_linecount(lc, h2h)
     data_poly, m_poly = build_polymorphic(pz, cc, ms, ca, t4, p2, z7f, orda, cvf08)
-    data_ctx, m_ctx = build_contextual(prereg, dossiers, sr, mt, p2)
+    data_ctx, m_ctx = build_contextual(prereg, dossiers, prereg_w2, dossiers_w2, sr, mt, p2)
     data_rvf, m_rvf = build_rvf(rvf12, cvf08, orda, b2_32k)
     data_bm, m_bm = build_benchmark(cn)
 

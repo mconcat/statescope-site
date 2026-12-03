@@ -5,7 +5,7 @@ Checks:
 - Zero console errors/warnings, zero page errors, zero failed requests, zero external host requests
 - Zero horizontal scroll before and after opening all expandable data tables
 - Full interactive state transitions across all 7 SVG figures and theme toggle
-- Graceful No-JavaScript degradation (all 6 tables visible, zero .js-only shells visible)
+- Graceful No-JavaScript degradation (all 7 tables visible, zero .js-only shells visible)
 - Print layout check + optional OG social card regeneration (--update-card)
 
 Usage:
@@ -84,18 +84,22 @@ async def exercise_interactions(page, label: str, problems: list[str]) -> None:
     await page.locator('#poly-op-seg button[data-value="both"]').click()
     await page.locator('#poly-domain-seg button[data-value="months"]').click()
 
-    # 4. Contextual & stack tabs
+    # 4. Contextual & stack tabs + Wave 1 / Wave 2 random-unit chips
+    await page.locator('#ctx-wave-seg button[data-value="w2"]').click()
+    await page.locator('#ctx-slot-strip button.slot-chip').nth(3).click()
+    await page.locator('#ctx-wave-seg button[data-value="w1"]').click()
+    await page.locator('#ctx-slot-strip button.slot-chip').nth(5).click()
     await page.locator('#ctx-tab-seg button[data-value="recoil"]').click()
     await page.locator('#ctx-tab-seg button[data-value="stack"]').click()
     await page.locator("#ctx-stack-slider").fill("20")
     await page.locator("#ctx-stack-slider").dispatch_event("input")
     await page.locator('#ctx-tab-seg button[data-value="audit"]').click()
 
-    # 5. RowScope-VF Random-12 explorer & 3D/fiber views
+    # 5. RowScope-VF Random-12 explorer, slot chips & 3D/fiber views
+    await page.locator('#rvf-slot-strip button.slot-chip').nth(11).click()
     await page.locator('#rvf-right-seg button[data-value="dim3d"]').click()
     await page.locator('#rvf-right-seg button[data-value="fibers"]').click()
     await page.locator('#rvf-right-seg button[data-value="channels"]').click()
-    await page.locator("#rvf-left-plot svg circle.pt-hit").nth(11).click()
     await page.locator("#rvf-left-plot svg circle.pt-hit").nth(4).click()
 
     # 6. 4B 32-layer atlas modes & slider
@@ -203,8 +207,8 @@ async def run_locale(browser, base_url: str, lang: str, shots_dir: Path | None, 
     for i in range(await folds.count()):
         await folds.nth(i).click()
     vis_tables = await page_nojs.locator("table.data-table:visible").count()
-    if vis_tables != 6:
-        problems.append(f"no-js-{lang}: expected 6 visible tables, got {vis_tables}")
+    if vis_tables != 7:
+        problems.append(f"no-js-{lang}: expected 7 visible tables, got {vis_tables}")
     print(f"no-js-{lang}: {vis_tables} tables visible, {vis_js} js-only visible")
     await ctx_nojs.close()
 

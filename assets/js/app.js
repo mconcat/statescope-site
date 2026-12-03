@@ -305,6 +305,57 @@ function setReadout(el, pairs) {
   }
 }
 
+const VERDICT_LBL = IS_KO
+  ? {
+      strong: "강한 종단 인과",
+      selective: "국면·선택적 인과",
+      buffered: "하위층 강 · L23 완충",
+      null: "귀무·중복 완충",
+    }
+  : {
+      strong: "Strong causal",
+      selective: "Regime-selective",
+      buffered: "Sublayer-strong / L23 buffered",
+      null: "Null / buffered",
+    };
+
+function renderSlotStrip(stripEl, units, selSlot, onPick) {
+  if (!stripEl) return;
+  clear(stripEl);
+  for (const u of units) {
+    const active = u.slot === selSlot;
+    const btn = h(
+      "button",
+      {
+        type: "button",
+        class: "slot-chip",
+        "aria-pressed": String(active),
+        "data-slot": u.slot,
+      },
+      h("span", { class: `chip-dot ${u.verdict}` }),
+      u.slot,
+    );
+    btn.addEventListener("click", () => onPick(u));
+    stripEl.append(btn);
+  }
+}
+
+function renderCircuitCard(cardEl, codeLabel, titleTxt, storyTxt, pathTxt, verdict) {
+  if (!cardEl) return;
+  cardEl.className = `circuit-card ${verdict}`;
+  clear(cardEl);
+  const head = h(
+    "div",
+    { class: "circuit-card-head" },
+    h("code", { text: codeLabel }),
+    h("span", { class: "circuit-card-title", text: titleTxt }),
+    h("span", { class: `badge ${verdict}`, text: VERDICT_LBL[verdict] || verdict }),
+  );
+  const story = h("p", { class: "circuit-card-story", text: storyTxt || "" });
+  const meta = h("div", { class: "circuit-card-meta", text: `${IS_KO ? "인과 배선 경로" : "Causal circuit path"}: ${pathTxt}` });
+  cardEl.append(head, story, meta);
+}
+
 /* =========================================================================
    Figure 1: Coupled Architecture & Sublayer Modality Explorer
    ========================================================================= */
@@ -1255,15 +1306,21 @@ function initContextualFigure(ctxData) {
   const leftHost = document.getElementById("ctx-left-plot");
   const rightHost = document.getElementById("ctx-right-plot");
   const readout = document.getElementById("ctx-readout");
+  const waveCtrl = document.getElementById("ctx-wave-ctrl");
+  const slotStrip = document.getElementById("ctx-slot-strip");
+  const circuitCard = document.getElementById("ctx-circuit-card");
   const stackCtrl = document.getElementById("ctx-stack-ctrl");
   const stackSlider = document.getElementById("ctx-stack-slider");
   const stackOut = document.getElementById("ctx-stack-out");
 
   let curTab = "audit";
+  let curWave = "w1";
   let selUnit = ctxData.units[9]; // default U10 (9.05x math router!)
   let tokIdx = 16; // deep inside nested parens (t3 + t4)
   let wLeft = 0;
   let wRight = 0;
+
+  const getActiveUnits = () => (curWave === "w2" && Array.isArray(ctxData.units_wave2) ? ctxData.units_wave2 : ctxData.units);
 
   if (stackSlider) {
     stackSlider.max = String(ctxData.stack_l12.tokens.length - 1);
@@ -1277,6 +1334,16 @@ function initContextualFigure(ctxData) {
   bindSeg(document.getElementById("ctx-tab-seg"), (v) => {
     curTab = v;
     if (stackCtrl) stackCtrl.hidden = curTab !== "stack";
+    if (waveCtrl) waveCtrl.hidden = curTab !== "audit";
+    if (slotStrip) slotStrip.hidden = curTab !== "audit";
+    if (circuitCard) circuitCard.hidden = curTab !== "audit";
+    drawAll();
+  });
+
+  bindSeg(document.getElementById("ctx-wave-seg"), (v) => {
+    curWave = v;
+    const list = getActiveUnits();
+    selUnit = curWave === "w2" ? list[1] || list[0] : list[9] || list[0];
     drawAll();
   });
 
@@ -1287,7 +1354,7 @@ function initContextualFigure(ctxData) {
       const M = { l: 42, r: 16, t: 18, b: 38 };
       // Log10 scale for run_len (1.0 .. 100.0)
       const xLog = (rl) => lin(0, 2.02, M.l, width - M.r)(Math.log10(Math.max(1, rl)));
-      const y = lin(0.8, 5.3, height - M.b, M.t);
+      const y = lin(0.8, 5.55, height - M.b, M.t);
       const root = svg("svg", { width, height, role: "img", "aria-label": L.ctxScatterY });
 
       for (const r of [1, 2, 3, 4, 5]) {
@@ -1306,7 +1373,7 @@ function initContextualFigure(ctxData) {
         slow_op: "var(--c-amber)",
         fast_op: "var(--c-teal)",
       };
-      for (const u of ctxData.units) {
+      for (const u of getActiveUnits()) {
         const cx = xLog(u.run_len);
         const cy = y(u.eff_rank);
         const chosen = u.slot === selUnit.slot;
@@ -1332,14 +1399,18 @@ function initContextualFigure(ctxData) {
         );
         dot.addEventListener("pointerleave", hideTip);
         root.append(dot);
-        let dx = u.run_len > 45 ? -8 : 7;
+        let dx = u.run_len > 30 ? -8 : 7;
         let dy = 3;
         if (u.slot === "U08") { dx = -2; dy = -8; }
         else if (u.slot === "U16") { dx = 8; dy = 2; }
         else if (u.slot === "U13") dy = 11;
         else if (u.slot === "U05") dy = -4;
         else if (u.slot === "U07") dy = 5;
-        root.append(svg("text", { x: cx + dx, y: cy + dy, "text-anchor": u.run_len > 45 ? "end" : "start", class: "mono-lbl" }, u.slot));
+        else if (u.slot === "U21") { dx = 8; dy = 11; }
+        else if (u.slot === "U24") { dx = 8; dy = 4; }
+        else if (u.slot === "U19") { dx = -8; dy = 12; }
+        else if (u.slot === "U17") { dx = -8; dy = -5; }
+        root.append(svg("text", { x: cx + dx, y: cy + dy, "text-anchor": u.run_len > 30 ? "end" : "start", class: chosen ? "mono-lbl strong-lbl" : "mono-lbl" }, u.slot));
       }
       clear(leftHost).append(root);
     }
@@ -1516,12 +1587,24 @@ function initContextualFigure(ctxData) {
 
   function drawAll() {
     if (curTab === "audit") {
+      const list = getActiveUnits();
+      renderSlotStrip(slotStrip, list, selUnit.slot, (picked) => {
+        selUnit = picked;
+        drawAll();
+      });
+      renderCircuitCard(
+        circuitCard,
+        `${selUnit.slot} · ${selUnit.node} #${selUnit.unit_id}`,
+        IS_KO ? selUnit.title_ko : selUnit.title_en,
+        IS_KO ? selUnit.story_ko : selUnit.story_en,
+        IS_KO ? selUnit.path_ko : selUnit.path_en,
+        selUnit.verdict,
+      );
       setReadout(readout, [
         [L.ctxSlot, `${selUnit.slot} (${selUnit.node} #${selUnit.unit_id})`],
         [L.ctxRank, `${selUnit.eff_rank}D / ${selUnit.dim}D`],
         [L.ctxRun, `${selUnit.run_len} ${L.ctxToks}`],
         [L.ctxKlRatio, `${selUnit.kl_ratio}×`],
-        [L.ctxPath, IS_KO ? selUnit.path_ko : selUnit.path_en],
       ]);
       drawAudit();
     } else if (curTab === "recoil") {
@@ -1565,6 +1648,8 @@ function initRvfFigure(rvfData) {
   const leftHost = document.getElementById("rvf-left-plot");
   const rightHost = document.getElementById("rvf-right-plot");
   const readout = document.getElementById("rvf-readout");
+  const slotStrip = document.getElementById("rvf-slot-strip");
+  const circuitCard = document.getElementById("rvf-circuit-card");
   const rightTitle = document.getElementById("rvf-right-title");
 
   let rightMode = "channels";
@@ -1774,13 +1859,33 @@ function initRvfFigure(rvfData) {
 
   function drawAll() {
     const u = selUnit;
+    renderSlotStrip(slotStrip, rvfData.units, u.slot, (picked) => {
+      selUnit = picked;
+      if (rightMode !== "channels") {
+        rightMode = "channels";
+        const seg = document.getElementById("rvf-right-seg");
+        if (seg) {
+          for (const b of seg.querySelectorAll("button[data-value]")) {
+            b.setAttribute("aria-pressed", String(b.dataset.value === "channels"));
+          }
+        }
+      }
+      drawAll();
+    });
+    renderCircuitCard(
+      circuitCard,
+      `${u.slot} · ${u.uid} (L${u.layer} ${u.type === "attn" ? "Full-Attn" : "GDN"}, ${u.dim}D)`,
+      IS_KO ? u.title_ko : u.title_en,
+      IS_KO ? u.story_ko : u.story_en,
+      IS_KO ? u.path_ko : u.path_en,
+      u.verdict,
+    );
     setReadout(readout, [
       [L.rvfSlot, `${u.slot} (${u.dim}D)`],
       [L.rvfSublayer, `L${u.layer} ${u.type === "attn" ? "Full-Attn" : "GDN"} · ${u.mode}`],
       [L.rvfMerge, `${u.n_shards} shards · ${u.n_ops} ops`],
       [L.rvfGate, `${u.gate_x.toFixed(2)}×`],
       [L.rvfPeak, `${u.peak_x.toFixed(2)}×`],
-      [L.rvfPath, IS_KO ? u.path_ko : u.path_en],
     ]);
     drawLeft();
     drawRight();
@@ -2034,7 +2139,8 @@ function initBenchmarkFigure(bmData) {
 
 async function boot() {
   initThemeToggle();
-  const dataUrl = new URL("../../data/statescope.json", import.meta.url);
+  const jsonVer = document.documentElement.dataset.jsonVer || "";
+  const dataUrl = new URL(`../../data/statescope.json${jsonVer ? `?v=${jsonVer}` : ""}`, import.meta.url);
   const resp = await fetch(dataUrl);
   if (!resp.ok) throw new Error(`Failed to load statescope.json: ${resp.status}`);
   const data = await resp.json();

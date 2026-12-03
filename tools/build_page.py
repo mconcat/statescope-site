@@ -6,6 +6,7 @@ Usage:
 """
 from __future__ import annotations
 
+import hashlib
 import html
 import json
 import re
@@ -78,20 +79,29 @@ def build_tables(data: dict, lang: str) -> dict[str, str]:
         if ko
         else [("Slot · Unit", False), ("Eff. rank", True), ("Mean run (tok)", True), ("KL vs. rand", True), ("Function & circuit path", False), ("Verdict", False)]
     )
-    ctx_rows = []
-    for u in data["contextual"]["units"]:
-        v_lbl = verdict_ko[u["verdict"]] if ko else verdict_en[u["verdict"]]
-        badge = f'<span class="badge {esc(u["verdict"])}">{esc(v_lbl)}</span>'
-        desc = f'<strong>{esc(u["title_ko" if ko else "title_en"])}</strong><br><span class="mono">{esc(u["path_ko" if ko else "path_en"])}</span>'
-        ctx_rows.append([
-            (f'<code>{esc(u["slot"])}</code> {esc(u["node"])} #{u["unit_id"]}', False),
-            (f'{u["eff_rank"]:.2f}D / {u["dim"]}D', True),
-            (f'{u["run_len"]:.2f}', True),
-            (f'{u["kl_ratio"]:.2f}×', True),
-            (desc, False),
-            (badge, False),
-        ])
-    tables["contextual"] = render_table(ctx_headers, ctx_rows)
+    def render_ctx_unit_rows(unit_list: list[dict]) -> list[list[tuple[str, bool]]]:
+        rows_out = []
+        for u in unit_list:
+            v_lbl = verdict_ko[u["verdict"]] if ko else verdict_en[u["verdict"]]
+            badge = f'<span class="badge {esc(u["verdict"])}">{esc(v_lbl)}</span>'
+            story = esc(u["story_ko" if ko else "story_en"])
+            desc = (
+                f'<strong>{esc(u["title_ko" if ko else "title_en"])}</strong>'
+                f'<span class="table-story">{story}</span>'
+                f'<span class="mono">{esc(u["path_ko" if ko else "path_en"])}</span>'
+            )
+            rows_out.append([
+                (f'<code>{esc(u["slot"])}</code> {esc(u["node"])} #{u["unit_id"]}', False),
+                (f'{u["eff_rank"]:.2f}D / {u["dim"]}D', True),
+                (f'{u["run_len"]:.2f}', True),
+                (f'{u["kl_ratio"]:.2f}×', True),
+                (desc, False),
+                (badge, False),
+            ])
+        return rows_out
+
+    tables["contextual"] = render_table(ctx_headers, render_ctx_unit_rows(data["contextual"]["units"]))
+    tables["contextual_w2"] = render_table(ctx_headers, render_ctx_unit_rows(data["contextual"]["units_wave2"]))
 
     # 3b. Preregistered Random-12 RowScope-VF Circuit Audit table (Qwen3.5-2B)
     rvf_verdict_ko = {"strong": "강한 종단 인과", "selective": "선택적 인과", "buffered": "하위층 강 · L23 완충"}
@@ -106,7 +116,12 @@ def build_tables(data: dict, lang: str) -> dict[str, str]:
         v_lbl = rvf_verdict_ko[u["verdict"]] if ko else rvf_verdict_en[u["verdict"]]
         badge = f'<span class="badge {esc(u["verdict"])}">{esc(v_lbl)}</span>'
         star = "*" if u["supp_star"] else ""
-        desc = f'<strong>{esc(u["title_ko" if ko else "title_en"])}</strong><br><span class="mono">{esc(u["path_ko" if ko else "path_en"])}</span>'
+        story = esc(u["story_ko" if ko else "story_en"])
+        desc = (
+            f'<strong>{esc(u["title_ko" if ko else "title_en"])}</strong>'
+            f'<span class="table-story">{story}</span>'
+            f'<span class="mono">{esc(u["path_ko" if ko else "path_en"])}</span>'
+        )
         tp_s = ("전체 어텐션" if u["type"] == "attn" else "GDN") if ko else ("Full-Attn" if u["type"] == "attn" else "GDN")
         rvf_rows.append([
             (f'<code>{esc(u["slot"])}</code> {esc(u["uid"])}<br><span class="mono">L{u["layer"]:02d} {esc(tp_s)}</span>', False),
@@ -191,17 +206,39 @@ def render_template(tpl_path: Path, data: dict, lang: str) -> tuple[str, int]:
     return rendered, count
 
 
+def short_sha(p: Path) -> str:
+    return hashlib.sha256(p.read_bytes()).hexdigest()[:8]
+
+
+def apply_cache_bust(html_str: str, css_ver: str, js_ver: str, json_ver: str) -> str:
+    html_str = html_str.replace('<html lang="en" class="no-js">', f'<html lang="en" class="no-js" data-json-ver="{json_ver}">', 1)
+    html_str = html_str.replace('<html lang="ko" class="no-js">', f'<html lang="ko" class="no-js" data-json-ver="{json_ver}">', 1)
+    html_str = html_str.replace('assets/css/site.css"', f'assets/css/site.css?v={css_ver}"')
+    html_str = html_str.replace('assets/js/app.js"', f'assets/js/app.js?v={js_ver}"')
+    return html_str
+
+
 def main() -> None:
-    data = json.loads((HERE / "data" / "statescope.json").read_text(encoding="utf-8"))
+    json_path = HERE / "data" / "statescope.json"
+    data = json.loads(json_path.read_text(encoding="utf-8"))
+    css_ver = short_sha(HERE / "assets" / "css" / "site.css")
+    js_ver = short_sha(HERE / "assets" / "js" / "app.js")
+    json_ver = short_sha(json_path)
+
     en_html, en_cnt = render_template(HERE / "tools" / "en.template.html", data, "en")
     ko_html, ko_cnt = render_template(HERE / "tools" / "ko.template.html", data, "ko")
+    en_html = apply_cache_bust(en_html, css_ver, js_ver, json_ver)
+    ko_html = apply_cache_bust(ko_html, css_ver, js_ver, json_ver)
 
     (HERE / "index.html").write_text(en_html, encoding="utf-8")
     ko_dir = HERE / "ko"
     ko_dir.mkdir(exist_ok=True)
     (ko_dir / "index.html").write_text(ko_html, encoding="utf-8")
 
-    print(f"Built index.html ({len(en_html):,} bytes, {en_cnt} tokens) and ko/index.html ({len(ko_html):,} bytes, {ko_cnt} tokens)")
+    print(
+        f"Built index.html ({len(en_html):,} bytes, {en_cnt} tokens) and ko/index.html ({len(ko_html):,} bytes, {ko_cnt} tokens) "
+        f"[v: css={css_ver}, js={js_ver}, json={json_ver}]"
+    )
 
 
 if __name__ == "__main__":

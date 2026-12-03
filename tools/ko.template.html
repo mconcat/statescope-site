@@ -309,7 +309,7 @@
         <span class="sec-num">04 · 느린 문맥 대역과 무편향 16개 유닛 감사</span>
         <h2 id="h-contextual">문맥 구간 적분으로 작동하는 느린 다양체가 쌍선형 라우터를 제어하며, 다중 타임스케일 분리는 경계 반동과 스택 오토마타를 드러낸다</h2>
         <p>
-          원하는 회로만 골라 보는 확증 편향을 배제하기 위해, 텍스트 의미를 전혀 열람하지 않은 상태에서 홀드아웃 토큰 {{m|ctx_screen_tokens}}개의 활성 통계만으로 {{m|ctx_sublayers}}개 하위 층에 걸쳐 <strong>{{m|ctx_n_units}}개의 유닛을 사전등록 시드(<code>{{m|ctx_seed}}</code>)로 무작위 추출</strong>해 전수 추적했습니다(느린 차트·빠른 차트·느린 문맥 게이팅 연산자·빠른 국소 연산자 각 4개씩 층화 추출). 사멸 유닛은 단 한 개도 없었으며({{m|ctx_dead_units}} / {{m|ctx_n_units}}), 4개의 노름 매칭 무작위 대조군과 비교했을 때 <strong>{{m|ctx_n_units}}개 중 {{m|ctx_verified_count}}개({{m|ctx_verified_pct}})</strong>가 인과적으로 작동하는 다차원 회로로 검증되었고 나머지 {{m|ctx_null_count}}개는 투명한 약효과·귀무 결과(<code>U07</code> 후기 어텐션 중복 재판독, <code>U14</code> 미세 노름 회상 쓰기)로 확인되었습니다.
+          원하는 회로만 골라 보는 확증 편향을 배제하기 위해, 텍스트 의미를 전혀 열람하지 않은 상태에서 홀드아웃 토큰 {{m|ctx_screen_tokens}}개의 활성 통계만으로 {{m|ctx_sublayers}}개 하위 층에 걸쳐 <strong>1차 {{m|ctx_n_units}}개 유닛(<code>U01–U16</code>, 사전등록 시드 <code>{{m|ctx_seed}}</code>)과 2차 {{m|ctx_w2_n_units}}개 독립 유닛(<code>U17–U28</code>, 시드 <code>{{m|ctx_seed_w2}}</code>)</strong>을 무작위 추출해 전수 추적했습니다(느린 차트·빠른 차트·느린 문맥 게이팅 연산자·빠른 국소 연산자 층화 추출). 사멸 유닛은 단 한 개도 없었으며({{m|ctx_dead_units}} / {{m|ctx_n_units}}), 4개의 노름 매칭 무작위 대조군과 비교했을 때 1차 감사에서 <strong>{{m|ctx_n_units}}개 중 {{m|ctx_verified_count}}개({{m|ctx_verified_pct}})</strong>, 2차 독립 감사에서 <strong>{{m|ctx_w2_n_units}}개 중 {{m|ctx_w2_verified}}개</strong>가 인과적으로 작동하는 다차원 회로로 검증되었고 나머지 약효과·완충 사례들(<code>U07</code>·<code>U22</code> 후기 어텐션 중복 재판독, <code>U14</code> 미세 노름 회상 쓰기, <code>U26–U28</code> 하위층 강·종단 완충)도 원인까지 투명하게 규명되었습니다. 아래 탐색기의 <code>U01–U28</code> 칩이나 산점도 점을 클릭하면 각 무작위 회로의 상세 작동 메커니즘이 즉시 표시됩니다.
         </p>
         <p>
           이 블라인드 감사는 왜 단일 토큰 패칭만으로는 장거리 문맥 회로를 볼 수 없었는지를 명확히 밝혔습니다. 상류 <code>GatedDeltaNet</code> 순환 믹서들이 70.4%~102.0%를 구축하는 4개의 {{m|slow_dim}}차원 <code>slow_bank</code> 차트(<code>U01–U04</code>) 모두에서, <strong>마지막 결정 토큰 단 한 개(<code>[-1]</code>)만 패칭하면 인과 점유율이 최대 {{m|ctx_last_tok_max}}에 그쳐</strong> 아무 변화가 나타나지 않습니다. 반면 앞선 15~45토큰 문맥 구간 전체에 똑같은 {{m|slow_dim}}차원 차트 하나만 패칭하면 하류 어텐션 K/V 헤드와 순환 믹서가 궤적을 적분하면서 <strong>{{m|ctx_span_2x_min}}에서 {{m|ctx_span_2x_max}}에 이르는 큰 인과 이동</strong>이 나타납니다. 나아가 느린 차트는 <code>" the kernel of"</code>나 <code>" yield"</code>처럼 마지막 단어들이 글자 하나 다르지 않은 문장에서도 거시 문맥 게이트 π<sub><i>a</i></sub>를 열어 두어, <strong>2단계 쌍선형 조건부 라우터</strong>(<code>U10</code> 무작위 대조 대비 {{m|ctx_u10_kl_ratio}} KL, <code>U11</code>, <code>U12</code>)가 국소 토큰들을 모드별 전용 빠른 변화량 차트로 1:1 분기 라우팅하게 만듭니다(<code>U16</code>의 단일 차트 쓰기 집중도 {{m|ctx_u16_anchor_pct}}).
@@ -330,6 +330,13 @@
                 <button type="button" data-value="stack" aria-pressed="false">중첩 괄호 스택 오토마타 (12층 #333)</button>
               </div>
             </div>
+            <div class="ctrl-group" id="ctx-wave-ctrl">
+              <span class="ctrl-label" id="ctx-w-lbl">무작위 표집군</span>
+              <div class="seg" role="group" aria-labelledby="ctx-w-lbl" id="ctx-wave-seg">
+                <button type="button" data-value="w1" aria-pressed="true">1차 16유닛 (U01–U16)</button>
+                <button type="button" data-value="w2" aria-pressed="false">2차 12유닛 (U17–U28)</button>
+              </div>
+            </div>
             <div class="ctrl-group slider-wrap" id="ctx-stack-ctrl" hidden>
               <label class="ctrl-label" for="ctx-stack-slider">토큰 위치</label>
               <input type="range" id="ctx-stack-slider" min="0" max="30" step="1" value="16">
@@ -338,6 +345,8 @@
           </div>
         </div>
         <div class="readout-bar" id="ctx-readout" aria-live="polite"></div>
+        <div class="slot-strip" id="ctx-slot-strip" role="group" aria-label="무작위 추출 유닛 선택"></div>
+        <div class="circuit-card" id="ctx-circuit-card" aria-live="polite"></div>
         <div class="viz-split">
           <div class="viz-panel">
             <h4>지속 길이 × 유효 차원 분포 / 경계 투영 궤적 / 2차원 스택 루프</h4>
@@ -352,8 +361,12 @@
       </figure>
 
       <details class="data-fold">
-        <summary>사전등록 블라인드 16개 유닛(U01–U16, 시드 {{m|ctx_seed}}) 전수 서킷 트레이싱 결과 표 보기</summary>
+        <summary>1차 사전등록 블라인드 16개 유닛(U01–U16, 시드 {{m|ctx_seed}}) 전수 서킷 설명 및 결과 표 보기</summary>
         {{table|contextual}}
+      </details>
+      <details class="data-fold">
+        <summary>2차 사전등록 블라인드 12개 유닛(U17–U28, 시드 {{m|ctx_seed_w2}}) 전수 서킷 설명 및 결과 표 보기</summary>
+        {{table|contextual_w2}}
       </details>
     </div>
   </section>
@@ -391,6 +404,8 @@
           </div>
         </div>
         <div class="readout-bar" id="rvf-readout" aria-live="polite"></div>
+        <div class="slot-strip" id="rvf-slot-strip" role="group" aria-label="무작위 추출 가상 필드 RVF-01–RVF-12 선택"></div>
+        <div class="circuit-card" id="rvf-circuit-card" aria-live="polite"></div>
         <div class="viz-split">
           <div class="viz-panel">
             <h4>사전등록 무작위 12개 RowScope-VF 심도 × 인과 선택도 지도 (Qwen3.5-2B)</h4>

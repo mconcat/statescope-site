@@ -309,7 +309,7 @@
         <span class="sec-num">04 · SLOW CONTEXTUAL CHANNEL &amp; BLIND 16-UNIT AUDIT</span>
         <h2 id="h-contextual">Span-integrated slow manifolds gate bilinear routers, while multi-timescale banks resolve boundary recoil and expose stack automata</h2>
         <p>
-          To audit StateScope without cherry-picking, we drew <strong>{{m|ctx_n_units}} units completely blind</strong> (preregistered seed <code>{{m|ctx_seed}}</code> over {{m|ctx_screen_tokens}} held-out tokens across {{m|ctx_sublayers}} sublayers, stratified across slow charts, fast charts, slow-context MOLT operators, and fast-local MOLT operators). Zero units were dead ({{m|ctx_dead_units}} / {{m|ctx_n_units}}), and <strong>{{m|ctx_verified_count}} of {{m|ctx_n_units}} ({{m|ctx_verified_pct}})</strong> proved to be causally active multi-dimensional circuits against four norm-matched random controls, alongside {{m|ctx_null_count}} transparent null/weak results (<code>U07</code>, redundant late-attention reread; <code>U14</code>, micro-norm recall write).
+          To audit StateScope without cherry-picking, we drew <strong>{{m|ctx_n_units}} Wave-1 units (<code>U01–U16</code>, preregistered seed <code>{{m|ctx_seed}}</code>) plus {{m|ctx_w2_n_units}} disjoint Wave-2 units (<code>U17–U28</code>, seed <code>{{m|ctx_seed_w2}}</code>)</strong> over {{m|ctx_screen_tokens}} held-out tokens across {{m|ctx_sublayers}} sublayers, stratified across slow charts, fast charts, slow-context MOLT operators, and fast-local MOLT operators. Zero units were dead ({{m|ctx_dead_units}} / {{m|ctx_n_units}}); against four norm-matched random controls per unit, <strong>{{m|ctx_verified_count}} of {{m|ctx_n_units}} ({{m|ctx_verified_pct}})</strong> in Wave 1 and <strong>{{m|ctx_w2_verified}} of {{m|ctx_w2_n_units}}</strong> in Wave 2 verified as causally active multi-dimensional circuits, with every remaining weak or buffered case (<code>U07</code>/<code>U22</code>, redundant late-attention rereads; <code>U14</code>, micro-norm recall write; <code>U26–U28</code>, sublayer-strong / L23-buffered) transparently diagnosed. Click any <code>U01–U28</code> chip or scatter point below to inspect its full mechanistic dossier.
         </p>
         <p>
           The blind audit immediately explained why single-token probing had previously missed long-range contextual representations. On every {{m|slow_dim}}-D <code>slow_bank</code> chart (<code>U01–U04</code>, built 70.4%–102.0% by upstream <code>GatedDeltaNet</code> recurrent mixers rather than token embeddings), patching coordinates at <strong>only the final prediction token <code>[-1]</code> yields at most {{m|ctx_last_tok_max}} causal effect</strong>. Yet patching the exact same {{m|slow_dim}}-D chart across the preceding 15–45 token span drives <strong>{{m|ctx_span_2x_min}} to {{m|ctx_span_2x_max}}</strong> of the full causal logit shift, because downstream attention K/V heads and recurrent mixers integrate the persistent slow trajectory across the clause. Furthermore, slow charts hold open the macro gates π<sub><i>a</i></sub> of downstream <strong>two-stage bilinear routers</strong> (<code>U10</code> at {{m|ctx_u10_kl_ratio}} random KL, <code>U11</code>, <code>U12</code>) on identical trailing words (such as <code>" the kernel of"</code> or <code>" yield"</code>), allowing rank-{{m|molt_rank}} linear maps to dispatch local operands 1-to-1 into distinct fast delta charts (reaching {{m|ctx_u16_anchor_pct}} single-chart concentration on <code>U16</code>).
@@ -330,6 +330,13 @@
                 <button type="button" data-value="stack" aria-pressed="false">Bracket Stack Automaton (L12 #333)</button>
               </div>
             </div>
+            <div class="ctrl-group" id="ctx-wave-ctrl">
+              <span class="ctrl-label" id="ctx-w-lbl">Audit wave</span>
+              <div class="seg" role="group" aria-labelledby="ctx-w-lbl" id="ctx-wave-seg">
+                <button type="button" data-value="w1" aria-pressed="true">Wave 1 (U01–U16)</button>
+                <button type="button" data-value="w2" aria-pressed="false">Wave 2 (U17–U28)</button>
+              </div>
+            </div>
             <div class="ctrl-group slider-wrap" id="ctx-stack-ctrl" hidden>
               <label class="ctrl-label" for="ctx-stack-slider">Token</label>
               <input type="range" id="ctx-stack-slider" min="0" max="30" step="1" value="16">
@@ -338,6 +345,8 @@
           </div>
         </div>
         <div class="readout-bar" id="ctx-readout" aria-live="polite"></div>
+        <div class="slot-strip" id="ctx-slot-strip" role="group" aria-label="Select preregistered random unit"></div>
+        <div class="circuit-card" id="ctx-circuit-card" aria-live="polite"></div>
         <div class="viz-split">
           <div class="viz-panel">
             <h4>Persistence × rank map / boundary trajectories / 2-D stack loop</h4>
@@ -352,8 +361,12 @@
       </figure>
 
       <details class="data-fold">
-        <summary>Complete preregistered 16-unit blind audit table (U01–U16, seed {{m|ctx_seed}})</summary>
+        <summary>Wave-1 preregistered blind 16-unit circuit dossiers &amp; audit table (U01–U16, seed {{m|ctx_seed}})</summary>
         {{table|contextual}}
+      </details>
+      <details class="data-fold">
+        <summary>Wave-2 preregistered blind 12-unit circuit dossiers &amp; audit table (U17–U28, seed {{m|ctx_seed_w2}})</summary>
+        {{table|contextual_w2}}
       </details>
     </div>
   </section>
@@ -391,6 +404,8 @@
           </div>
         </div>
         <div class="readout-bar" id="rvf-readout" aria-live="polite"></div>
+        <div class="slot-strip" id="rvf-slot-strip" role="group" aria-label="Select preregistered random Virtual Field RVF-01–RVF-12"></div>
+        <div class="circuit-card" id="rvf-circuit-card" aria-live="polite"></div>
         <div class="viz-split">
           <div class="viz-panel">
             <h4>Preregistered random-12 RowScope-VF depth × causal selectivity map (Qwen3.5-2B)</h4>

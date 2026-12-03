@@ -77,8 +77,9 @@ def check_built_page(rel: str, prefix: str) -> list[str]:
             if target[1:] not in id_set:
                 errs.append(f"{rel}: broken anchor {target}")
             continue
-        resolved = (p.parent / target).resolve()
-        if target.endswith("/"):
+        target_clean = target.split("?", 1)[0].split("#", 1)[0]
+        resolved = (p.parent / target_clean).resolve()
+        if target_clean.endswith("/"):
             resolved = resolved / "index.html"
         if not resolved.exists():
             errs.append(f"{rel}: broken relative {attr}={target!r}")
