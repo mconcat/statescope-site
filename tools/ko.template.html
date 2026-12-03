@@ -25,11 +25,12 @@
     <a class="brand" href="#top">StateScope</a>
     <nav class="nav-links" aria-label="본문 목차">
       <a href="#architecture">01 · 결합 아키텍처</a>
-      <a href="#line-counting">02 · 동적 줄바꿈 회로</a>
-      <a href="#polymorphic">03 · 다형성 원형 연산자</a>
-      <a href="#contextual">04 · 문맥 대역과 스택</a>
-      <a href="#scale-4b">05 · 4B 32층 심도 지도</a>
-      <a href="#neuron-benchmark">06 · 뉴런 기저 비교</a>
+      <a href="#line-counting">02 · 동적 줄바꿈</a>
+      <a href="#polymorphic">03 · 다형성 원형 연산</a>
+      <a href="#contextual">04 · 문맥 대역·스택</a>
+      <a href="#virtual-fields">05 · 가상 기하 필드</a>
+      <a href="#scale-4b">06 · 4B 32층 지도</a>
+      <a href="#neuron-benchmark">07 · 뉴런 기저 비교</a>
     </nav>
     <div class="top-actions">
       <a class="pill-btn" href="../" hreflang="en">English</a>
@@ -45,29 +46,29 @@
     <p class="eyebrow">하이브리드 언어 모델의 기하학적 메커니즘 해석</p>
     <h1>결합 부분공간 상태 차트와 전 서브레이어 희소 연산자를 통한 하이브리드 언어 모델 서킷 트레이싱</h1>
     <p class="hero-abstract">
-      최신 하이브리드 언어 모델은 선형 순환 시퀀스 믹서(<code>GatedDeltaNet</code>), 소프트맥스 전체 어텐션(<code>Full-Attention</code>), 그리고 게이트형 피드포워드 블록(<code>SwiGLU</code>)을 번갈아 쌓아 문맥을 처리합니다. 이러한 모델 내부에서 핵심 상태는 단일 좌표축이 아니라 원, 반평행 차이 평면, 중첩 스택처럼 회전된 다차원 잔차 다양체 위에 놓이며, 결정적인 상태 갱신 또한 MLP만이 아니라 시퀀스 믹서 내부에서 일어납니다. <strong>StateScope</strong>는 잔차 스트림을 분해하는 <strong>2-대역 부분공간 인식 희소 오토인코더(SASA)</strong>와 모든 믹서·MLP 하위 층을 분해하는 <strong>앵커 결합형 랭크-{{m|molt_rank}} 선형 변환 희소 혼합(MOLT)</strong>을 맞물려 학습함으로써, <code>Qwen3.5-0.8B</code>({{m|layers_08b}}개 층)와 <code>Qwen3.5-4B</code>({{m|layers_4b}}개 층) 전반에서 <code>상태 차트 → 희소 연산자 → 변화량 차트</code>로 닫히는 다층 인과 회로를 추적합니다.
+      최신 하이브리드 언어 모델은 선형 순환 시퀀스 믹서(<code>GatedDeltaNet</code>), 소프트맥스 전체 어텐션(<code>Full-Attention</code>), 그리고 게이트형 피드포워드 블록(<code>SwiGLU</code>)을 번갈아 쌓아 문맥을 처리합니다. 이러한 모델 내부에서 핵심 상태는 단일 좌표축이 아니라 원, 반평행 차이 평면, 중첩 스택, 다차원 방출 상태 머신처럼 회전된 잔차 다양체 위에 놓이며, 결정적인 상태 갱신 또한 MLP만이 아니라 시퀀스 믹서 내부에서 일어납니다. <strong>StateScope</strong>는 잔차 스트림을 다중 타임스케일로 분해하는 <strong>부분공간 인식 희소 오토인코더(SASA)</strong>, 모든 믹서·MLP 하위 층을 분해하는 <strong>앵커 결합형 랭크-{{m|molt_rank}} 선형 변환 희소 혼합(MOLT)</strong>, 그리고 연산자의 읽기 부분공간 합의로 파편화된 차트들을 비지도로 재결합하는 <strong>가상 기하 필드(RowScope-VF)</strong>를 결합해, <code>Qwen3.5-0.8B</code>({{m|layers_08b}}개 층)·<code>2B</code>(32K 4-대역)·<code>4B</code>({{m|layers_4b}}개 층) 전반에서 다층 인과 회로를 닫습니다.
     </p>
 
     <div class="stat-strip">
       <div class="stat-card">
         <span class="k">4B GatedDeltaNet 정확 리플레이 R²</span>
         <span class="v">{{m|gdn_write_r2_median}}</span>
-        <span class="s">{{m|gdn_layers_4b}}개 층 중앙값 · 사멸 차트 {{m|dead_chart_pct}}</span>
+        <span class="s">{{m|gdn_layers_4b}}개 층 중앙값 · 사멸 차트 {{m|dead_chart_pct}} (2B 32K: {{m|rvf_2b_wr_min}}–{{m|rvf_2b_wr_max}})</span>
       </div>
       <div class="stat-card">
-        <span class="k">동적 줄 폭 단일 차트 조향</span>
+        <span class="k">동적 줄 폭 1차원 행 타입 조향</span>
         <span class="v">{{m|lc_c44_delta_2x}} logit</span>
-        <span class="s">12층 {{m|fast_dim}}차원 차트 #{{m|lc_l12_chart}} 편집 (기울기 코사인 {{m|lc_l12_cos_cw}})</span>
+        <span class="s">12층 차트 #{{m|lc_l12_chart}} (단일 1D 축이 6D 효과의 {{m|lc_p2_1d_share}} 전달)</span>
       </div>
       <div class="stat-card">
-        <span class="k">다형성 원형 수송 집중도</span>
-        <span class="v">{{m|l23_gh_share}}</span>
-        <span class="s">4B 23층 단일 (g → h) 차트 쌍 경유 인과 비율</span>
+        <span class="k">무작위 RowScope-VF 인과 선택도</span>
+        <span class="v">{{m|rvf_rvf05_read_x}}</span>
+        <span class="s">2B 무작위 {{m|rvf_n_drawn}}개 중 {{m|rvf_e2e_cnt}}개 종단 인과 (L+1 게이트 평균 {{m|rvf_gate_mean}})</span>
       </div>
       <div class="stat-card">
         <span class="k">홀드아웃 부분 등거리 사상</span>
         <span class="v">{{m|iso_real}} 대 {{m|iso_shuf}}</span>
-        <span class="s">소스 셔플 귀무가설 대비 {{m|iso_snr}} ({{m|iso_hetero_pct}} 이형 g ≠ h)</span>
+        <span class="s">4B 셔플 대비 {{m|iso_snr}} ({{m|iso_hetero_pct}} g ≠ h · 2B {{m|rvf_2b_iso_hetero}}개)</span>
       </div>
     </div>
   </section>
@@ -145,7 +146,7 @@
           먼저 줄이 바뀐 직후 첫 토큰에서는 8층 MLP 연산자 <code>#{{m|lc_l8_op}}</code>가 게이트 {{m|lc_l8_first}}로 강하게 켜졌다가 줄 중간에서는 {{m|lc_l8_mid}}로 내려가며 순환 카운터의 시작점을 초기화합니다. 이어서 9층 <code>GatedDeltaNet</code> 직후인 <code>resid_mid.9</code>에서는 빠른 SASA 차트 <code>#{{m|lc_l9_chart}}</code>({{m|fast_dim}}방향)가 순수 글자 수 <i>c</i>를 교차 검증 <i>R</i>² = {{m|lc_l9_r2_c}}로 추적해 {{m|dim_08b}}차원 전체 선형 상한({{m|lc_l9_ceil_c}})을 100% 달성하면서도, 목표 폭 <i>W</i>에 따른 분산은 거의 담지 않습니다(<i>R</i>²(<i>W</i>) = {{m|lc_l9_r2_w}}). 이때 9층 <code>GatedDeltaNet</code>을 MOLT로 분해하면 전체 믹서 인과 재현 비율의 {{m|lc_l9_molt_share}}(상위 4개 랭크-{{m|molt_rank}} 연산자만으로 {{m|lc_l9_top4_share}})가 그대로 복원됩니다.
         </p>
         <p>
-          결정적인 결합은 12층 순환 헤드 13이 과거 줄 폭과 현재 글자 수를 합친 직후인 <code>resid_mid.12</code>에서 일어납니다. 빠른 SASA 차트 <code>#{{m|lc_l12_chart}}</code>는 {{m|fast_dim}}차원 프레임 안에서 글자 수 기울기 ∇<sub><i>c</i></sub>와 줄 폭 기울기 ∇<sub><i>W</i></sub>를 정반대 방향인 <strong>반평행</strong>(cos(∇<sub><i>c</i></sub>, ∇<sub><i>W</i></sub>) = {{m|lc_l12_cos_cw}})으로 정렬해 부호 있는 남은 거리 <i>c</i> − <i>W</i>를 교차 검증 <i>R</i>² = {{m|lc_l12_r2_cmw}}로 부호화합니다(차순위 차트 <code>#{{m|lc_l12_runner_chart}}</code> {{m|lc_l12_runner_r2}}의 {{m|lc_l12_ratio}}). 하류의 12층·21층 <code>GatedDeltaNet</code> 연산자들이 차트 <code>#{{m|lc_l12_chart}}</code> 위에서 고정 임계치를 읽으면, 물리적 글자 수 축에서는 줄 유지 억제 연산자(12층 <code>#{{m|lc_l12_op_supp}}</code>, 21층 <code>#{{m|lc_l21_op_supp}}</code>)와 개행 촉발 연산자(12층 <code>#{{m|lc_l12_op_trig}}</code>, 21층 <code>#{{m|lc_l21_op_trig}}</code>·<code>#{{m|lc_l21_op_aux}}</code>)의 <strong>게이트 X-교차점이 모델의 −2 logit 교차점({{m|lc_cross_40}}, {{m|lc_cross_60}}, {{m|lc_cross_80}}, {{m|lc_cross_100}}글자)과 나란히 오른쪽으로 이동</strong>합니다. 실제로 21층 촉발 연산자 <code>#{{m|lc_l21_op_trig}}</code>의 게이트는 폭 40의 34글자에서 {{m|lc_l21_w40_c34}}, 폭 60의 50글자에서 {{m|lc_l21_w60_c50}}, 폭 80의 74글자에서 {{m|lc_l21_w80_c74}}, 폭 100의 90글자에서 {{m|lc_l21_w100_c90}}에 도달합니다. 폭 100 텍스트를 그대로 둔 채 <strong>오직 12층 차트 <code>#{{m|lc_l12_chart}}</code>의 {{m|fast_dim}}개 좌표만</strong> 폭 40 방향으로 옮기면(편집 노름 {{m|lc_edit_norm}}) 44글자 위치의 개행 마진이 {{m|lc_c44_clean}}에서 {{m|lc_c44_2x}}로 <strong>{{m|lc_c44_delta_2x}} logit</strong> 치솟습니다(동일 노름 무작위 {{m|fast_dim}}방향 대조 {{m|lc_c44_rand_2x}}).
+          결정적인 결합은 12층 순환 헤드 13이 과거 줄 폭과 현재 글자 수를 합친 직후인 <code>resid_mid.12</code>에서 일어납니다. 빠른 SASA 차트 <code>#{{m|lc_l12_chart}}</code>는 {{m|fast_dim}}차원 프레임 안에서 글자 수 기울기 ∇<sub><i>c</i></sub>와 줄 폭 기울기 ∇<sub><i>W</i></sub>를 정반대 방향인 <strong>반평행</strong>(cos(∇<sub><i>c</i></sub>, ∇<sub><i>W</i></sub>) = {{m|lc_l12_cos_cw}})으로 정렬해 부호 있는 남은 거리 <i>c</i> − <i>W</i>를 교차 검증 <i>R</i>² = {{m|lc_l12_r2_cmw}}로 부호화합니다(차순위 차트 <code>#{{m|lc_l12_runner_chart}}</code> {{m|lc_l12_runner_r2}}의 {{m|lc_l12_ratio}}). 하류의 12층·21층 <code>GatedDeltaNet</code> 연산자들이 차트 <code>#{{m|lc_l12_chart}}</code> 위에서 고정 임계치를 읽으면, 물리적 글자 수 축에서는 줄 유지 억제 연산자(12층 <code>#{{m|lc_l12_op_supp}}</code>, 21층 <code>#{{m|lc_l21_op_supp}}</code>)와 개행 촉발 연산자(12층 <code>#{{m|lc_l12_op_trig}}</code>, 21층 <code>#{{m|lc_l21_op_trig}}</code>·<code>#{{m|lc_l21_op_aux}}</code>)의 <strong>게이트 X-교차점이 모델의 −2 logit 교차점({{m|lc_cross_40}}, {{m|lc_cross_60}}, {{m|lc_cross_80}}, {{m|lc_cross_100}}글자)과 나란히 오른쪽으로 이동</strong>합니다. 실제로 21층 촉발 연산자 <code>#{{m|lc_l21_op_trig}}</code>의 게이트는 폭 40의 34글자에서 {{m|lc_l21_w40_c34}}, 폭 60의 50글자에서 {{m|lc_l21_w60_c50}}, 폭 80의 74글자에서 {{m|lc_l21_w80_c74}}, 폭 100의 90글자에서 {{m|lc_l21_w100_c90}}에 도달합니다. 폭 100 텍스트를 그대로 둔 채 <strong>오직 12층 차트 <code>#{{m|lc_l12_chart}}</code>의 {{m|fast_dim}}개 좌표만</strong> 폭 40 방향으로 옮기면(편집 노름 {{m|lc_edit_norm}}) 44글자 위치의 개행 마진이 {{m|lc_c44_clean}}에서 {{m|lc_c44_2x}}로 <strong>{{m|lc_c44_delta_2x}} logit</strong> 치솟으며(동일 노름 무작위 대조 {{m|lc_c44_rand_2x}}), 나아가 사후 <i>SO</i>(6) 합의 행 타입 정렬을 적용하면 FVU 손실 증가 <code>0.0000</code>으로 추출된 <strong>단 1차원 몫공간 축 하나({{m|lc_p2_1d_shift}} nats)가 전체 6차원 차트 효과({{m|lc_p2_6d_shift}} nats)의 {{m|lc_p2_1d_share}}를 단독 전달</strong>합니다.
         </p>
       </div>
 
@@ -215,16 +216,16 @@
   <section class="band" id="polymorphic" aria-labelledby="h-polymorphic">
     <div class="wrap">
       <div class="prose">
-        <span class="sec-num">03 · 대표 서킷 II — 범용 다형성 원형 연산자</span>
-        <h2 id="h-polymorphic">단 하나의 길항 어텐션 연산자 쌍이 원소 수가 다른 여러 원형 다양체에서 다음 원소와 이전 원소를 계산한다</h2>
+        <span class="sec-num">03 · 대표 서킷 II — 도메인 타입 × 추상 서수 파편과 다형성 원형 연산자</span>
+        <h2 id="h-polymorphic">도메인 차트가 어휘 격자를 제한하고 공유 1차원 서수 파편들이 시계바늘을 세우면, 단 하나의 접선 연산자 쌍이 모든 주기의 고리를 회전시킨다</h2>
         <p>
-          언어 모델은 달 이름, 요일, 계절, 서수마다 다음 원소를 찾는 회로를 제각각 외울까요, 아니면 순서가 있는 다양체 전반에 걸친 범용 군(group) 전이 연산자를 공유할까요? <code>Qwen3.5-0.8B</code>의 {{m|poly_layer_08b}}층 전체 어텐션 하위 층을 분해해 보면, 순환 주기가 서로 다른 도메인 전반에서 <strong>연산자 <code>#{{m|poly_op_next}}</code>(<code>+1</code> 다음 원소)</strong>와 <strong>연산자 <code>#{{m|poly_op_prev}}</code>(<code>-1</code> 이전 원소)</strong>로 이루어진 단 한 쌍의 길항 랭크-{{m|molt_rank}} 연산자가 공통으로 작동합니다.
+          언어 모델은 달 이름, 요일, 계절, 서수마다 다음 원소를 찾는 회로를 제각각 외울까요, 아니면 순서가 있는 다양체 전반에 걸친 범용 군(group) 전이 연산자를 공유할까요? <code>Qwen3.5-0.8B</code>의 {{m|poly_layer_08b}}층 전체 어텐션 하위 층을 분해해 보면, 순환 주기가 서로 다른 도메인 전반에서 <strong>연산자 <code>#{{m|poly_op_next}}</code>(<code>+1</code> 다음 원소)</strong>와 <strong>연산자 <code>#{{m|poly_op_prev}}</code>(<code>-1</code> 이전 원소)</strong>로 이루어진 단 한 쌍의 길항 랭크-{{m|molt_rank}} 연산자가 공통으로 작동합니다. 그런데 실제로 런타임에 켜지는 <code>Top-{{m|fast_k}}</code> 희소 상태 코드를 정밀 해부하면, 입력 상태는 단일 차트 하나가 아니라 <strong>도메인 타입 차트(곱 타입 문맥)와 도메인 초월 서수 파편 차트들(합 타입 값)의 직교 결합</strong>으로 구성되어 있음이 드러납니다.
         </p>
         <p>
-          입력 원소 토큰 위에서 SASA는 12개의 달 이름을 {{m|fast_dim}}차원 차트 <code>#{{m|poly_months_g0}}</code> 안의 원으로 부호화하고(상위 2차원 주 평면 분산 비율 {{m|poly_months_plane}}; 6차원 전체는 5개 국어·계절·명절이 같은 <i>S</i>¹ 위상을 공유하는 원뿔 다양체 <i>C</i>(<i>S</i>¹) × ℝ²), 7개의 요일은 차트 <code>#{{m|poly_weekdays_g0}}</code> 안에 부호화합니다(주 평면 비율 {{m|poly_weekdays_plane}}). 요일 차트를 원시 주성분(PCA) 축으로만 그리면 주말·<code>'S'</code> 초성 섬유가 제1주성분을 차지해 순환 기본파(<i>k</i> = 1) 비중이 {{m|poly_weekdays_k1_pca}}에 머물며 지그재그로 접혀 보이지만, 다형성 연산자 <code>#{{m|poly_op_next}}</code>의 작업 공간으로 투영하는 순간 이 비순환 섬유가 영공간(nullspace)으로 소거되면서 주 작업 평면(<code>SV1–2</code>)에서 요일 {{m|poly_weekdays_k1_quot}}·달 이름 {{m|poly_months_k1_quot}}의 순수 <i>k</i> = 1 원형 몫공간(quotient) 고리가 복원되고(6×6 풀백 행렬의 {{m|poly_quotient_rank2}}가 랭크-2 몫 사상), 보조 평면(<code>SV3–4</code>)에는 내적 각도 해상도를 좁혀 인접 원소 간 간섭을 억제하는 고주파 배음(요일 <i>k</i> = 2 비중 {{m|poly_weekdays_k2_harm}}, 달 이름 <i>k</i> = 2, 3 비중 {{m|poly_months_k23_harm}})이 분리됩니다(예측 위치 변화량 차트 <code>#{{m|poly_months_h0}}</code>·<code>#{{m|poly_months_h1}}</code> 및 <code>#{{m|poly_weekdays_h0}}</code>·<code>#{{m|poly_weekdays_h1}}</code>). 한 칸의 각도가 {{m|poly_months_step}}인 12개월 고리와 {{m|poly_weekdays_step}}인 7요일 고리는 회전 각도가 다른데도, 연산자 <code>#{{m|poly_op_next}}</code>는 순방향 인과 이동의 {{m|poly_months_share_414}}와 {{m|poly_weekdays_share_414}}를, 연산자 <code>#{{m|poly_op_prev}}</code>는 역방향 이동의 {{m|poly_months_share_1368}}와 {{m|poly_weekdays_share_1368}}를 담당합니다. {{m|molt_ops}}개 중 <strong>오직 두 연산자 <code>#{{m|poly_op_next}}</code>와 <code>#{{m|poly_op_prev}}</code>만 맞바꿔도</strong> 이전 원소를 묻는 프롬프트가 다음 원소 예측으로 뒤집혀, 달 이름에서 {{m|poly_months_swap_deg}}(<code>+1</code> 1순위 정확도 {{m|poly_months_swap_acc}}), 요일에서 {{m|poly_weekdays_swap_deg}}({{m|poly_weekdays_swap_acc}})만큼 위상이 회전합니다.
+          먼저 12개월 토큰에서는 월 도메인 차트 <code>#{{m|poly_months_g0}}</code>이 켜져 어휘 격자와 거친 원형 위상(주 평면 분산 비율 {{m|poly_months_plane}})을 제공하고, 7요일 전체({{m|poly_weekdays_dom_fires}})에서는 공통 요일 도메인 차트 <code>#{{m|poly_weekdays_dom}}</code>(단독 <i>k</i> = 1 순도 {{m|poly_weekdays_dom_k1}})가 켜집니다. 반면 초기의 비희소 선형 투영에서 요일 대표처럼 보였던 차트 <code>#{{m|poly_weekdays_g0}}</code>(선형 평면 비율 {{m|poly_weekdays_plane}}, 원시 PCA <i>k</i> = 1 {{m|poly_weekdays_k1_pca}})은 실제 희소 게이트에서는 토·일요일({{m|poly_weekdays_s_fires}})에만 발화하는 주말·<code>'S'</code> 초성 번들 차트였습니다. 정작 회전 연산자 쌍(<code>#{{m|poly_op_next}}</code>·<code>#{{m|poly_op_prev}}</code>)이 바라보는 2차원 회전 평면(<code>P12 / Trait #0</code>) 내부의 진폭을 재어 보면, 도메인 차트(<code>#{{m|poly_weekdays_dom}}</code>·<code>#{{m|poly_months_g0}}</code>)의 투영 노름은 {{m|poly_dom_p12_min}}–{{m|poly_dom_p12_max}}에 머무는 반면 <strong>숫자·서수·월·요일이 공유하는 추상 <i>N</i>번째 서수 차트들</strong>—<code>#3687</code>(<code>1/Jan</code>), <code>#1264</code>(<code>2/two/second/Feb/Tue</code>), <code>#2454</code>(<code>3/three/third/Mar/Wed</code>, 그라스만 밀도 {{m|poly_ord2454_lift}}), <code>#2487</code>(<code>4/Thu/Apr</code>), <code>#1628</code>(<code>5/Fri/May</code>)—이 <strong>3~5배 큰 진폭({{m|poly_ord_p12_min}}–{{m|poly_ord_p12_max}})으로 정밀한 각도 바늘을 직접 공급</strong>합니다. 각 서수 차트는 6차원 에너지의 {{m|poly_ord_ray_min}}–{{m|poly_ord_ray_max}}가 단일 1차원 온오프 광선(부호 일관성 {{m|poly_ord_sign_min}}–{{m|poly_ord_sign_max}})에 집중되어 시계판의 <i>θ<sub>k</sub></i> 바늘 역할을 수행하며, 다형성 연산자 <code>#{{m|poly_op_next}}</code>의 작업 공간으로 사영하면 비순환 섬유들이 영공간으로 소거되면서 주 작업 평면(<code>SV1–2</code>)에서 요일 {{m|poly_weekdays_k1_quot}}(전체 S5 코드 {{m|poly_weekdays_trait_k1}})·달 이름 {{m|poly_months_k1_quot}}(전체 S5 코드 {{m|poly_months_trait_k1}})의 순수 <i>k</i> = 1 원형 고리가 복원되고(6×6 풀백의 {{m|poly_quotient_rank2}}가 랭크-2 몫 사상, 변화량 차트 <code>#{{m|poly_months_h0}}</code>·<code>#{{m|poly_months_h1}}</code> 및 <code>#{{m|poly_weekdays_h0}}</code>·<code>#{{m|poly_weekdays_h1}}</code>), 보조 평면(<code>SV3–4</code>)에는 인접 원소 간섭을 억제하는 고주파 배음(요일 <i>k</i> = 2 {{m|poly_weekdays_k2_harm}}, 달 이름 <i>k</i> = 2, 3 {{m|poly_months_k23_harm}})이 분리됩니다. 실제로 중립 문장 <code>"In the sequence, after Wednesday comes"</code>에서 <code>P12</code> 서수 각도(‘3번째’)는 <code>0.00°</code>도 건드리지 않고 직교 도메인 차트 부분공간만 <code>#{{m|poly_weekdays_dom}} → #{{m|poly_months_g0}}</code>으로 치환하면 4번째 달인 <code>" April"</code>이 곧바로 {{m|poly_swap_wed_apr}} logit 상승하며(<code>Thursday → May</code> {{m|poly_swap_thu_may}}, <code>Friday → June</code> {{m|poly_swap_fri_jun}}), 원형 가정 없이 서수 파편 5개를 합친 블라인드 가상 필드 <code>VF #0</code>(<i>k</i> = 1 {{m|poly_vf0_months_k1}} / {{m|poly_vf0_weekdays_k1}})의 2차원만 회전시켜도 다음 달 {{m|poly_vf0_months_nats}} nats(무작위 대비 {{m|poly_vf0_months_sel}}), 다음 요일 {{m|poly_vf0_weekdays_nats}} nats({{m|poly_vf0_weekdays_sel}}) 이동합니다.
         </p>
         <p>
-          선형 연산자 하나가 어떻게 12각형에서는 {{m|poly_months_step}}, 7각형에서는 {{m|poly_weekdays_step}}만큼 정확히 한 칸씩 원소를 옮길 수 있을까요? 하위 층이 원래 위치를 전달하는 반지름 방향 성분 <i>M</i><sub>0</sub>와 비교하면, 연산자 <code>#{{m|poly_op_next}}</code>의 쓰기 벡터는 원의 접선 방향에 거의 직교합니다(달 이름 코사인 {{m|poly_months_cos_m0}}, 요일 {{m|poly_weekdays_cos_m0}}). 즉 반지름 벡터에 배수 α의 접선 생성원을 더하면 θ(α) = arctan(α‖<i>W</i><sub>414</sub>‖ / ‖<i>M</i><sub>0</sub>‖)만큼 회전하므로(단위 배수에서 {{m|poly_months_atan}}, {{m|poly_weekdays_atan}}), 고리의 꼭짓점 수 <i>N</i>과 무관하게 모든 원소를 바로 옆 <code>+1</code> 보로노이 판독 구역으로 밀어 넣으면서도 배수가 커질 때 ±90° 점근선 아래에서 자연 포화됩니다(−4×~ +6× 구간에서 달 이름 {{m|poly_months_deg_m4}}~{{m|poly_months_deg_p6}}, 요일 {{m|poly_weekdays_deg_m4}}~{{m|poly_weekdays_deg_p6}}). 사전을 다시 학습하지 않고 연산자 <code>#{{m|poly_op_next}}</code>를 고정(+3×)하기만 해도 계절({{m|poly_seasons_base}} → {{m|poly_seasons_steered}}, {{m|poly_seasons_shift}} logit), 서수 단어({{m|poly_ord_base}} → {{m|poly_ord_steered}}, {{m|poly_ord_shift}} logit), 기수 단어({{m|poly_num_base}} → {{m|poly_num_steered}}, {{m|poly_num_shift}} logit; 2연산자 교체 비율 {{m|poly_num_2op_share}}), 합성 정5·8·10·16각형 고리({{m|poly_ngon_low}}–{{m|poly_ngon_high}} 일정 진폭)에서 곧바로 제로샷 <code>+1</code> 전이가 일어납니다.
+          그렇다면 선형 연산자 하나가 어떻게 12각형에서는 {{m|poly_months_step}}, 7각형에서는 {{m|poly_weekdays_step}}만큼 정확히 한 칸씩 원소를 옮길 수 있을까요? 연산자 <code>#{{m|poly_op_next}}</code>는 순방향 인과 이동의 {{m|poly_months_share_414}}와 {{m|poly_weekdays_share_414}}를, 연산자 <code>#{{m|poly_op_prev}}</code>는 역방향 이동의 {{m|poly_months_share_1368}}와 {{m|poly_weekdays_share_1368}}를 담당하며, {{m|molt_ops}}개 중 <strong>오직 두 연산자 <code>#{{m|poly_op_next}}</code>와 <code>#{{m|poly_op_prev}}</code>만 맞바꿔도</strong> 달 이름에서 {{m|poly_months_swap_deg}}(<code>+1</code> 정확도 {{m|poly_months_swap_acc}}), 요일에서 {{m|poly_weekdays_swap_deg}}({{m|poly_weekdays_swap_acc}})만큼 위상이 뒤집힙니다. 하위 층이 원래 위치를 전달하는 반지름 성분 <i>M</i><sub>0</sub>와 비교하면 연산자 <code>#{{m|poly_op_next}}</code>의 쓰기 벡터는 원의 접선 방향에 직교하므로(달 이름 코사인 {{m|poly_months_cos_m0}}, 요일 {{m|poly_weekdays_cos_m0}}), 배수 α의 접선 생성원을 더할 때 θ(α) = arctan(α‖<i>W</i><sub>414</sub>‖ / ‖<i>M</i><sub>0</sub>‖)만큼 아날로그 회전하고(단위 배수 {{m|poly_months_atan}}, {{m|poly_weekdays_atan}}; −4×~+6× 구간 달 이름 {{m|poly_months_deg_m4}}~{{m|poly_months_deg_p6}}, 요일 {{m|poly_weekdays_deg_m4}}~{{m|poly_weekdays_deg_p6}}) 도메인 차트가 제한한 어휘 격자의 <code>+1</code> 보로노이 구역으로 이산 스냅됩니다. 덕분에 재학습 없이 연산자 <code>#{{m|poly_op_next}}</code> 고정(+3×)만으로 계절({{m|poly_seasons_base}} → {{m|poly_seasons_steered}}, {{m|poly_seasons_shift}} logit), 서수 단어({{m|poly_ord_base}} → {{m|poly_ord_steered}}, {{m|poly_ord_shift}} logit), 기수 단어({{m|poly_num_base}} → {{m|poly_num_steered}}, {{m|poly_num_shift}} logit; 2연산자 비율 {{m|poly_num_2op_share}}), 합성 정5·8·10·16각형 고리({{m|poly_ngon_low}}–{{m|poly_ngon_high}})에서 제로샷 전이가 일어납니다.
         </p>
       </div>
 
@@ -242,7 +243,8 @@
               <span class="ctrl-label" id="poly-proj-lbl">투영 평면</span>
               <div class="seg" role="group" aria-labelledby="poly-proj-lbl" id="poly-proj-seg">
                 <button type="button" data-value="quotient" aria-pressed="true">MOLT 몫공간 (기본)</button>
-                <button type="button" data-value="pca" aria-pressed="false">원시 차트 PCA</button>
+                <button type="button" data-value="decomp" aria-pressed="false">도메인 × 서수 파편 (P12)</button>
+                <button type="button" data-value="pca" aria-pressed="false">단일 차트 선형 PCA</button>
                 <button type="button" data-value="harmonic" aria-pressed="false">고주파 배음 (SV3–4)</button>
               </div>
             </div>
@@ -259,7 +261,7 @@
         <div class="morph-bar" id="poly-morph-bar">
           <button type="button" class="pill-btn play-btn" id="poly-play-btn" aria-pressed="false">▶ 3단계 변환 재생</button>
           <div class="seg stage-seg" role="group" aria-labelledby="poly-stage-lbl" id="poly-stage-seg">
-            <button type="button" data-value="0" aria-pressed="false">① 원시 PCA</button>
+            <button type="button" data-value="0" aria-pressed="false">① 단일 차트 PCA</button>
             <button type="button" data-value="50" aria-pressed="true">② 영공간 소거 → 몫공간</button>
             <button type="button" data-value="100" aria-pressed="false">③ 접선 회전 (+1/−1)</button>
           </div>
@@ -274,8 +276,8 @@
           <div class="viz-panel">
             <h4 id="poly-left-title">MOLT 원형 몫공간 작업 평면과 직교 접선 쓰기 벡터</h4>
             <ul class="legend" aria-hidden="true">
-              <li><span class="swatch" style="background:var(--c-amber)"></span>연산자 #414 (+1 순방향 접선·회전)</li>
-              <li><span class="swatch" style="background:var(--c-plum)"></span>연산자 #1368 (−1 역방향 접선·회전)</li>
+              <li><span class="swatch" style="background:var(--c-amber)"></span>연산자 #414 (+1 접선) · 추상 서수 바늘</li>
+              <li><span class="swatch" style="background:var(--c-plum)"></span>연산자 #1368 (−1 접선) · 도메인 오프셋</li>
             </ul>
             <div class="plot-host" id="poly-circle-plot"></div>
           </div>
@@ -288,7 +290,7 @@
             <div class="plot-host" id="poly-dose-plot"></div>
           </div>
         </div>
-        <figcaption><b>그림 3.</b> 왼쪽: 19층 다형성 연산자의 2차원 원형 몫공간 작업 평면(기본값)과 원시 상태 차트 PCA(<code>#{{m|poly_months_g0}}</code>·<code>#{{m|poly_weekdays_g0}}</code>), 그리고 <code>SV3–4</code> 고주파 배음 평면을 전환하거나, ① 원시 PCA → ② 비순환 섬유 영공간 소거(몫공간 원형 사상) → ③ 연산자 <code>#{{m|poly_op_next}}</code>(<code>+1</code>)·<code>#{{m|poly_op_prev}}</code>(<code>-1</code>)의 접선 회전까지 3단계 기하학적 변환을 연속 재생할 수 있다. 오른쪽: −4×부터 +6×까지 접선 연산자 배수를 변화시킬 때 측정한 logit 위상 회전 곡선이다.</figcaption>
+        <figcaption><b>그림 3.</b> 왼쪽: 19층 다형성 연산자의 2차원 원형 몫공간 작업 평면(기본값), 실제 <code>Top-{{m|fast_k}}</code> 희소 코드에서 도메인 차트(<code>#{{m|poly_months_g0}}</code>·<code>#{{m|poly_weekdays_dom}}</code>)와 공유 추상 서수 차트(<code>#1264, #2454, #2487, #1628</code>)가 결합되는 <code>P12</code> 벡터 분해, 단일 차트 선형 PCA(<code>#{{m|poly_months_g0}}</code> 및 주말 전용 <code>#{{m|poly_weekdays_g0}}</code>), 그리고 <code>SV3–4</code> 고주파 배음 평면을 전환하거나 3단계 기하 변환을 연속 재생할 수 있다. 오른쪽: −4×부터 +6×까지 접선 연산자 배수에 따른 logit 위상 회전 곡선이다.</figcaption>
       </figure>
 
       <details class="data-fold">
@@ -313,7 +315,7 @@
           이 블라인드 감사는 왜 단일 토큰 패칭만으로는 장거리 문맥 회로를 볼 수 없었는지를 명확히 밝혔습니다. 상류 <code>GatedDeltaNet</code> 순환 믹서들이 70.4%~102.0%를 구축하는 4개의 {{m|slow_dim}}차원 <code>slow_bank</code> 차트(<code>U01–U04</code>) 모두에서, <strong>마지막 결정 토큰 단 한 개(<code>[-1]</code>)만 패칭하면 인과 점유율이 최대 {{m|ctx_last_tok_max}}에 그쳐</strong> 아무 변화가 나타나지 않습니다. 반면 앞선 15~45토큰 문맥 구간 전체에 똑같은 {{m|slow_dim}}차원 차트 하나만 패칭하면 하류 어텐션 K/V 헤드와 순환 믹서가 궤적을 적분하면서 <strong>{{m|ctx_span_2x_min}}에서 {{m|ctx_span_2x_max}}에 이르는 큰 인과 이동</strong>이 나타납니다. 나아가 느린 차트는 <code>" the kernel of"</code>나 <code>" yield"</code>처럼 마지막 단어들이 글자 하나 다르지 않은 문장에서도 거시 문맥 게이트 π<sub><i>a</i></sub>를 열어 두어, <strong>2단계 쌍선형 조건부 라우터</strong>(<code>U10</code> 무작위 대조 대비 {{m|ctx_u10_kl_ratio}} KL, <code>U11</code>, <code>U12</code>)가 국소 토큰들을 모드별 전용 빠른 변화량 차트로 1:1 분기 라우팅하게 만듭니다(<code>U16</code>의 단일 차트 쓰기 집중도 {{m|ctx_u16_anchor_pct}}).
         </p>
         <p>
-          또한 주제가 급격히 전환되는 경계를 기하학적으로 추적한 결과, 32토큰 고정 창을 쓰는 2-대역 구조에서는 이전 문맥의 느린 이력이 남을 때 빠른 잔차 <i>x<sub>t</sub></i> − <i>ŝ<sub>t</sub></i>가 정반대 방향(cos 최소 −0.520)으로 회전해 낡은 문맥을 능동적으로 상쇄하는 반동(recoil)이 일어남을 확인했습니다. 이를 4-대역 다중 타임스케일 계층(<i>W</i> ∈ {1, 4, 16, 64})으로 세분화하면 활성 대역 간 평균 코사인이 {{m|ctx_recoil_cos_2band}}에서 {{m|ctx_recoil_cos_4band}}로 사라지면서 지속 시간별 상태가 각 대역에 자동 정렬되며, 12층 <i>W</i> = 16 차트 <code>#{{m|ctx_stack_chart}}</code> 안에서 여는 괄호와 닫는 괄호에 따라 연속적으로 밀고 빼는 <strong>중첩 괄호 스택 오토마타</strong>(교차 검증 <i>R</i>² = {{m|ctx_stack_r2}}, 6차원 깊이 조향 시 닫는 괄호 마진 {{m|ctx_stack_push}} 및 {{m|ctx_stack_pop}} 이동)가 선명히 분리됩니다.
+          또한 주제가 급격히 전환되는 경계를 기하학적으로 추적한 결과, 32토큰 고정 창을 쓰는 2-대역 구조에서는 이전 문맥의 느린 이력이 남을 때 빠른 잔차 <i>x<sub>t</sub></i> − <i>ŝ<sub>t</sub></i>가 정반대 방향(cos 최소 −0.520)으로 회전해 낡은 문맥을 능동적으로 상쇄하는 반동(recoil)이 일어남을 확인했습니다. 이를 4-대역 다중 타임스케일 계층(<i>W</i> ∈ {1, 4, 16, 64/128})으로 세분화하면 활성 대역 간 평균 코사인이 {{m|ctx_recoil_cos_2band}}에서 {{m|ctx_recoil_cos_4band}}로 사라지면서 지속 시간별 상태가 각 대역에 자동 정렬되며, 12층 <i>W</i> = 16 차트 <code>#{{m|ctx_stack_chart}}</code> 안에서 여는 괄호와 닫는 괄호에 따라 연속적으로 밀고 빼는 <strong>중첩 괄호 스택 오토마타</strong>(교차 검증 <i>R</i>² = {{m|ctx_stack_r2}}, 6차원 깊이 조향 시 닫는 괄호 마진 {{m|ctx_stack_push}} 및 {{m|ctx_stack_pop}} 이동)가 선명히 분리됩니다. 특히 무절단 3-도메인 문서(활성 {{m|ctx_b16_152_toks}}토큰)에서 교차 층 연산자 풀백으로 국소 괄호 임펄스와 순수 깊이 1차원 축을 분리해 조향하면, <strong>단일 1차원 상태 축 편집({{m|ctx_b16_1d_pop}} nats)이 미분리 6차원 전체 차트 편집({{m|ctx_b16_6d_pop}} nats)의 {{m|ctx_b16_1d_ratio}}에 달하는 더 큰 효과</strong>를 내는데, 이는 같은 6차원 차트의 나머지 5개 축에 실린 반대 부호 간섭({{m|ctx_b16_5d_opp}} nats)이 제거되기 때문입니다.
         </p>
       </div>
 
@@ -357,12 +359,70 @@
   </section>
 
   <!-- ====================================================================
-       SECTION 05: QWEN3.5-4B ALL-32-LAYER DEPTH ATLAS
+       SECTION 05: VIRTUAL GEOMETRIC FIELDS (ROWSCOPE-VF)
        ==================================================================== -->
-  <section class="band" id="scale-4b" aria-labelledby="h-scale4b">
+  <section class="band" id="virtual-fields" aria-labelledby="h-rvf">
     <div class="wrap">
       <div class="prose">
-        <span class="sec-num">05 · QWEN3.5-4B 전 {{m|layers_4b}}개 층 스케일업 심도 지도</span>
+        <span class="sec-num">05 · 가상 기하 필드 (ROWSCOPE-VF) 와 2B 무작위 12개 서킷 감사</span>
+        <h2 id="h-rvf">연산자 읽기 부분공간 합의가 1차원 차트 파편들을 다차원 가상 필드로 응집시키고 의존 타입 딜레마를 해소한다</h2>
+        <p>
+          다차원 SASA를 학습하더라도 <code>"1"</code>, <code>"2"</code>, <code>"3"</code> 같은 고빈도 서수나 파이썬 들여쓰기·구문 경계들은 개별 토큰 빈도가 높기 때문에 하나의 차트에 모이지 않고 에너지의 {{m|poly_ord_ray_min}}–{{m|poly_ord_ray_max}}를 1차원 온오프 광선에 쓰는 별개의 물리적 차트들로 쪼개집니다(나머지 5개 직교 차원은 수식 지수 대 수사 스케일, 영단어 대 디지트열, 달력 대 비율 같은 구문 수식자를 부호화). 만약 물리적 차트 번호 하나하나를 별개의 타입으로 취급하면 전이 연산자가 <code>Chart(2) → Chart(3)</code>처럼 입력 값에 따라 출력 타입이 바뀌는 복잡한 의존 타입(dependent type) 추론에 빠지며, 반대로 전통적인 1차원 SAE만 학습해서는 서로 절대 동시에 켜지지 않는 배타적 대안들을 무엇을 기준으로 하나의 상태 변수로 묶어야 할지 알 수 없습니다. <strong>RowScope-VF</strong>는 원형·푸리에·도메인 템플릿 가정을 전혀 쓰지 않고 <strong>MOLT 연산자들의 저랭크 읽기 투영자(<i>V<sub>a</sub>W</i><sub><i>v</i>,pull</sub>)를 인과적 렌즈로 삼아</strong> 이 문제를 해결합니다. 특화 연산자들의 읽기 부분공간을 그라스만 중첩도로 군집화해 공통 인터페이스 Π<sub>𝒯</sub>를 얻은 뒤, 같은 토큰에서 동시에 켜지지 않는 상호배타 파편들(<code>Jaccard ≤ 0.065</code>)을 분기한정 최대 가중치 클리크로 병합하면 파편화된 차트들이 하나의 다차원 <strong>가상 기하 필드(합 타입)</strong>로 복원되고, 함께 켜지는 상위 차트들(<code>PMI ≥ 0.40</code>)은 <strong>곱 타입 문맥 열</strong>로 자동 분리됩니다. 이때 가상 필드는 하위 차트와 연산자를 감추는 블랙박스가 아니라, 어떤 물리적 상태 차트 파편들과 어떤 연산자 길드가 맞물리는지를 정확히 인덱싱하는 상위 배선 지도입니다(예: <code>0.8B L12_mlp VF #27</code> 의문사 대 소유격 1차원 극성축 조향 선택도 {{m|rvf_vf27_sel}}).
+        </p>
+        <p>
+          무절단 32,768토큰 4-대역(<code>B128 + B16 + B4 + B1</code>)으로 학습된 <code>Qwen3.5-2B</code> 전 24개 층(리플레이 <i>R</i>² {{m|rvf_2b_wr_min}}–{{m|rvf_2b_wr_max}}, 중·장기 대역 비중이 <code>L00</code> {{m|rvf_2b_l0_slow}}에서 <code>L19</code> {{m|rvf_2b_l19_slow}}로 3배 성장, 이형 부분 등거리 사상 {{m|rvf_2b_iso_hetero}}개)에서 추출한 {{m|rvf_catalog}}개 가상 필드 카탈로그로부터 <strong>고정 시드(<code>{{m|rvf_seed}}</code>)로 무작위 표집한 {{m|rvf_n_drawn}}개 가상 필드(<code>RVF-01</code>~<code>RVF-12</code>) 전수 감사</strong>는 세 가지 구조적 법칙을 입증했습니다. 첫째, <strong>{{m|rvf_n_drawn}}개 전수(100%)</strong>가 접미사 일치 최소 쌍 마지막 토큰 임베딩 오염 <code>0.00%</code> 상태에서 직후 층(<code>L+1</code>) 연산자 게이트를 노름 매칭 무작위 부분공간 대비 <strong>{{m|rvf_gate_min}}–{{m|rvf_gate_max}}(평균 {{m|rvf_gate_mean}})</strong>로 유의미하게 제어했고, 최종 <code>L23</code> 로짓 기준 <strong>{{m|rvf_n_drawn}}개 중 {{m|rvf_e2e_cnt}}개({{m|rvf_e2e_pct}} — 강한 인과 {{m|rvf_strong_cnt}}개·선택적 {{m|rvf_sel_cnt}}개, 중·후기 <code>L07–L22</code>는 8/8 전수)</strong>가 종단간 인과 제어력을 행사했습니다(나머지 초기 층 1~2연산자 미소 회로 {{m|rvf_buf_cnt}}개는 후속 전체 어텐션의 원문 재참조로 <code>L23</code>에서 완충).
+        </p>
+        <p>
+          둘째, 줄바꿈 정보를 전혀 주지 않은 무작위 추출에서 서로 다른 발견 모드로 뽑힌 <code>L09 GDN</code>의 <code>RVF-05</code>(Python <code>B4#727</code> ⊕ 산문 <code>B1#3595</code> 줄바꿈 압력 축, 순수 GDN 읽기 구간 패칭 <strong>{{m|rvf_rvf05_read_x}}</strong>)와 <code>RVF-07</code>(개행 직후 리셋-앤-드레인 적분기, 홀드아웃 순수 읽기 <strong>{{m|rvf_rvf07_read_x}}</strong>)이 독립적으로 수평 줄바꿈 회로의 양면으로 수렴했으며, GDN 가상 필드들이 예외 없이 중앙값 <code>lag = 1~5</code>토큰의 근거리 재귀 적분을 수행하는 반면 <code>L07 Full-Attention</code>의 <code>RVF-06</code>은 <code>lag = 44~58</code>토큰 장거리 점프로 <code>__init__</code> 속성 정의를 직접 조회했습니다. 셋째, 무작위로 뽑힌 3차원 가상 필드 <code>RVF-12</code>(<code>L22</code> BPE 다자리 숫자 방출 머신: 직전 공백 <code>z₂</code> → 아라비아 숫자 <code>'0'..'9'</code> 10개 전수 Top-10 개방 <code>z₀</code> → 다자리 지속 <code>z₁</code>, 패칭 선택도 {{m|rvf_rvf12_patch_x}})와 <code>RVF-10</code>(<code>L20</code> 포럼 시각·날짜 다양체)은 <strong>3차원 전체 다양체 패칭이 가장 강력한 단일 1차원 축 대비 각각 {{m|rvf_rvf12_gain}}, {{m|rvf_rvf10_gain}} 더 큰 인과 로짓 스윙</strong>을 만들어내어 다차원 가상 필드의 필연성을 수치로 증명했습니다.
+        </p>
+      </div>
+
+      <figure class="viz-card js-only" id="fig-rvf">
+        <div class="viz-toolbar">
+          <div class="controls">
+            <div class="ctrl-group">
+              <span class="ctrl-label" id="rvf-r-lbl">오른쪽 분석 보기</span>
+              <div class="seg" role="group" aria-labelledby="rvf-r-lbl" id="rvf-right-seg">
+                <button type="button" data-value="channels" aria-pressed="true">선택 RVF 채널별 선택도</button>
+                <button type="button" data-value="dim3d" aria-pressed="false">3차원 대 단일 1차원 축 (RVF-12·10)</button>
+                <button type="button" data-value="fibers" aria-pressed="false">서수 차트 #2454 6차원 내부 해부</button>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="readout-bar" id="rvf-readout" aria-live="polite"></div>
+        <div class="viz-split">
+          <div class="viz-panel">
+            <h4>사전등록 무작위 12개 RowScope-VF 심도 × 인과 선택도 지도 (Qwen3.5-2B)</h4>
+            <ul class="legend" aria-hidden="true">
+              <li><span class="swatch dot" style="background:var(--c-teal)"></span>강한 종단 인과 (7)</li>
+              <li><span class="swatch dot" style="background:var(--c-amber)"></span>선택적 인과 (2)</li>
+              <li><span class="swatch dot" style="background:var(--c-plum)"></span>하위층 강 · L23 완충 (3)</li>
+            </ul>
+            <div class="plot-host" id="rvf-left-plot"></div>
+          </div>
+          <div class="viz-panel">
+            <h4 id="rvf-right-title">선택 가상 필드의 개입 채널별 노름 매칭 무작위 대비 선택도 (×)</h4>
+            <div class="plot-host" id="rvf-right-plot"></div>
+          </div>
+        </div>
+        <figcaption><b>그림 5.</b> 왼쪽: <code>Qwen3.5-2B</code> 4-대역 카탈로그에서 사전등록 시드 <code>{{m|rvf_seed}}</code>로 무작위 추출한 <code>RVF-01</code>~<code>RVF-12</code>의 층 깊이 대 최대 인과 선택도(로그 눈금)다. 각 점을 클릭하면 병합된 물리 차트 샤드 수, 합의 연산자 길드 규모, <code>L+1</code> 게이트·홀드아웃·최소 쌍 패칭 수치를 오른쪽에서 비교할 수 있으며, 상단 버튼으로 3차원 가상 필드의 초가산적 우위({{m|rvf_rvf12_gain}}, {{m|rvf_rvf10_gain}})와 서수 차트 <code>#2454("3")</code>의 6차원 내부 파이버 구성도 확인할 수 있다.</figcaption>
+      </figure>
+
+      <details class="data-fold">
+        <summary>Qwen3.5-2B 무작위 사전등록 12개 가상 필드(RVF-01–RVF-12, 시드 {{m|rvf_seed}}) 전수 감사 표 보기</summary>
+        {{table|rvf}}
+      </details>
+    </div>
+  </section>
+
+  <!-- ====================================================================
+       SECTION 06: QWEN3.5-4B ALL-32-LAYER DEPTH ATLAS
+       ==================================================================== -->
+  <section class="band alt" id="scale-4b" aria-labelledby="h-scale4b">
+    <div class="wrap">
+      <div class="prose">
+        <span class="sec-num">06 · QWEN3.5-4B 전 {{m|layers_4b}}개 층 스케일업 심도 지도</span>
         <h2 id="h-scale4b">Qwen3.5-4B의 {{m|layers_4b}}개 전 층에서 GatedDeltaNet은 1:1 레지스터 갱신기로, 전체 어텐션은 다중 차트 문맥 수집기로 분업한다</h2>
         <p>
           잔차 차원이 <i>d</i> = {{m|dim_4b}}(믹서 내부 차원 <i>d</i><sub>ô</sub> = {{m|dim_ohat_4b}})으로 커진 <code>Qwen3.5-4B</code>의 {{m|layers_4b}}개 전 층({{m|gdn_layers_4b}}개 <code>GatedDeltaNet</code> 층 + {{m|attn_layers_4b}}개 <code>Full-Attention</code> 층, 듀얼 GPU에서 {{m|wall_min_4b}}분 소요·피크 VRAM {{m|peak_vram_gb_4b}} GiB)에 StateScope를 학습한 결과, <strong>32개 전 층 모두에서 입력 차트 사멸률 {{m|dead_chart_pct}}</strong>와 함께 <code>0.8B</code>에서 발견한 모든 기하 법칙이 그대로 확증되었습니다. {{m|gdn_layers_4b}}개 <code>GatedDeltaNet</code> 층에서 정확한 순환 리플레이 후 희소 차트 쓰기 설명력은 중앙값 <i>R</i>² = {{m|gdn_write_r2_median}}(평균 {{m|gdn_write_r2_mean}}, 17층 최고 {{m|l17_write_r2}})에 달하며, 종단간 회로 KL 발산 중앙값은 {{m|gdn_kl_median}} nats(전 {{m|layers_4b}}개 층 중앙값 {{m|all_kl_median}} nats)에 불과합니다.
@@ -399,7 +459,7 @@
           <ul class="legend" id="b4-legend" aria-hidden="true"></ul>
           <div class="plot-host" id="b4-atlas-plot"></div>
         </div>
-        <figcaption><b>그림 5.</b> <code>Qwen3.5-4B</code> 전체 {{m|layers_4b}}개 층의 심도 지도다. 세로 음영 기둥은 4층 간격으로 배치된 {{m|attn_layers_4b}}개 <code>Full-Attention</code> 층(<code>L3..L31</code>)이며 나머지 기둥은 {{m|gdn_layers_4b}}개 <code>GatedDeltaNet</code> 층이다. 그래프의 점을 클릭하거나 슬라이더를 움직여 각 층의 정밀 지표를 확인할 수 있다.</figcaption>
+        <figcaption><b>그림 6.</b> <code>Qwen3.5-4B</code> 전체 {{m|layers_4b}}개 층의 심도 지도다. 세로 음영 기둥은 4층 간격으로 배치된 {{m|attn_layers_4b}}개 <code>Full-Attention</code> 층(<code>L3..L31</code>)이며 나머지 기둥은 {{m|gdn_layers_4b}}개 <code>GatedDeltaNet</code> 층이다. 그래프의 점을 클릭하거나 슬라이더를 움직여 각 층의 정밀 지표를 확인할 수 있다.</figcaption>
       </figure>
 
       <details class="data-fold">
@@ -410,12 +470,12 @@
   </section>
 
   <!-- ====================================================================
-       SECTION 06: TABULA RASA NEURON BENCHMARK
+       SECTION 07: TABULA RASA NEURON BENCHMARK
        ==================================================================== -->
-  <section class="band alt" id="neuron-benchmark" aria-labelledby="h-benchmark">
+  <section class="band" id="neuron-benchmark" aria-labelledby="h-benchmark">
     <div class="wrap">
       <div class="prose">
-        <span class="sec-num">06 · 통제된 블라인드 대조 실험 — STATESCOPE 대 네이티브 뉴런 기저</span>
+        <span class="sec-num">07 · 통제된 블라인드 대조 실험 — STATESCOPE 대 네이티브 뉴런 기저</span>
         <h2 id="h-benchmark">하위 층 내부 게이트 뉴런은 오라클 묶음 뒤 국소적으로 읽히지만, 네이티브 뉴런 기저만으로는 다층 서킷이 닫히지 않는 이유</h2>
         <p>
           SASA나 MOLT 없이 모델 본래의 뉴런 좌표만 자율 에이전트에게 똑같이 던져 주면 이 복잡한 회로들을 스스로 복구할 수 있을까요? 프롬프트 편향을 완전히 배제한 공정 검증을 위해, 완전히 격리된 {{m|bm_n_agents}}기의 <em>타뷸라 라사(Tabula Rasa)</em> 조사 에이전트로 2 × 2 × 2 대조 실험을 수행했습니다. 네 에이전트에게는 익명화된 StateScope 6차원 유닛을, 다른 네 에이전트에게는 각 6차원 차트 및 랭크-6 연산자와 실제 공분산 기여도가 가장 높은 <strong>오라클 상위 6개 네이티브 뉴런 묶음</strong>을 제공하고 동일한 기본 프롬프트 및 기하학 우선 프롬프트로 조사하게 했습니다(외부 파일 참조 0건 검증).
@@ -437,7 +497,7 @@
           </ul>
           <div class="plot-host" id="bm-bars-plot"></div>
         </div>
-        <figcaption><b>그림 6.</b> 동일한 블라인드 프롬프트 조건에서 수행한 StateScope 6차원 유닛 대 오라클 상위 6개 네이티브 뉴런 묶음의 정량 비교다. 각 행을 클릭하면 잔차 에너지 포착률, 실제 자연어 교차 검증 <i>R</i>², 반평행 기울기 정렬, 변화량 인과 전달력, 연산자 묶음 순도의 격차를 확인할 수 있다.</figcaption>
+        <figcaption><b>그림 7.</b> 동일한 블라인드 프롬프트 조건에서 수행한 StateScope 6차원 유닛 대 오라클 상위 6개 네이티브 뉴런 묶음의 정량 비교다. 각 행을 클릭하면 잔차 에너지 포착률, 실제 자연어 교차 검증 <i>R</i>², 반평행 기울기 정렬, 변화량 인과 전달력, 연산자 묶음 순도의 격차를 확인할 수 있다.</figcaption>
       </figure>
 
       <details class="data-fold">
@@ -453,7 +513,7 @@
     <div>
       <strong>재현성 및 공개 자료</strong>
       <p>
-        영문판과 한국어판에 수록된 모든 수치, 곡선, 표 셀은 SHA-256 해시로 추적되는 28개 실험 결과 JSON으로부터 <code>tools/build_data.py</code>를 통해 <a href="../data/statescope.json"><code>data/statescope.json</code></a>으로 컴파일되며, <code>tools/lint_site.py</code>와 <code>tools/verify_site.py</code>로 영·한 수치 일치 및 브라우저 무결성을 전수 검증합니다. 코드와 사전 가중치는 MIT 라이선스로 공개됩니다(<a href="https://github.com/mconcat/statescope">github.com/mconcat/statescope</a>). 본문과 수식 조판에는 SIL 오픈 폰트 라이선스의 Pretendard 및 Geist Mono 자체 호스팅 서브셋을 사용합니다(<a href="../assets/fonts/LICENSE-Pretendard.txt">Pretendard</a> · <a href="../assets/fonts/LICENSE-Geist.txt">Geist</a>).
+        영문판과 한국어판에 수록된 모든 수치, 곡선, 표 셀은 SHA-256 해시로 추적되는 {{m|n_tracked_sources}}개 실험 결과 JSON으로부터 <code>tools/build_data.py</code>를 통해 <a href="../data/statescope.json"><code>data/statescope.json</code></a>으로 컴파일되며, <code>tools/lint_site.py</code>와 <code>tools/verify_site.py</code>로 영·한 수치 일치 및 브라우저 무결성을 전수 검증합니다. 코드와 사전 가중치는 MIT 라이선스로 공개됩니다(<a href="https://github.com/mconcat/statescope">github.com/mconcat/statescope</a>). 본문과 수식 조판에는 SIL 오픈 폰트 라이선스의 Pretendard 및 Geist Mono 자체 호스팅 서브셋을 사용합니다(<a href="../assets/fonts/LICENSE-Pretendard.txt">Pretendard</a> · <a href="../assets/fonts/LICENSE-Geist.txt">Geist</a>).
       </p>
     </div>
     <div>

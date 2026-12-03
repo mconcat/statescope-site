@@ -49,6 +49,30 @@
       "sha256": "b95af457e8b45fc3"
     },
     {
+      "file": "poc_phase2_polymorphic_row_types_results.json",
+      "sha256": "788e55dbc313d29b"
+    },
+    {
+      "file": "z7_sum_type_forensics.json",
+      "sha256": "a33bbbc237c27926"
+    },
+    {
+      "file": "ordinal_6d_anatomy.json",
+      "sha256": "307682b3466d0c0e"
+    },
+    {
+      "file": "causal_0p8b_vf_results.json",
+      "sha256": "1f0a36bef1f2599e"
+    },
+    {
+      "file": "s5_2b_4band_32k_all24_gt.json",
+      "sha256": "e573b0e794e52949"
+    },
+    {
+      "file": "rvf_random12_master_audit.json",
+      "sha256": "893192ca3916b901"
+    },
+    {
       "file": "U01_L3_attn_slow_chart_111.json",
       "sha256": "609a75862c193fdd"
     },
@@ -114,6 +138,7 @@
     }
   ],
   "metrics": {
+    "n_tracked_sources": "34",
     "layers_08b": "24",
     "dim_08b": "1,024",
     "slow_charts": "512",
@@ -212,6 +237,30 @@
     "poly_months_h1": "1749",
     "poly_months_plane": "0.886",
     "poly_weekdays_g0": "1911",
+    "poly_weekdays_dom": "1272",
+    "poly_weekdays_dom_fires": "28/28",
+    "poly_weekdays_s_fires": "8/28",
+    "poly_weekdays_dom_k1": "89.7%",
+    "poly_ord2454_lift": "27.5×",
+    "poly_weekdays_trait_k1": "96.8%",
+    "poly_months_trait_k1": "93.7%",
+    "poly_ord_ray_min": "83.0%",
+    "poly_ord_ray_max": "86.6%",
+    "poly_ord_sign_min": "98.6%",
+    "poly_ord_sign_max": "99.4%",
+    "poly_dom_p12_min": "0.08",
+    "poly_dom_p12_max": "0.20",
+    "poly_ord_p12_min": "0.28",
+    "poly_ord_p12_max": "0.62",
+    "poly_swap_wed_apr": "+3.26",
+    "poly_swap_thu_may": "+3.33",
+    "poly_swap_fri_jun": "+3.48",
+    "poly_vf0_months_k1": "95.1%",
+    "poly_vf0_weekdays_k1": "99.2%",
+    "poly_vf0_months_sel": "34.6×",
+    "poly_vf0_weekdays_sel": "16.7×",
+    "poly_vf0_months_nats": "+4.21",
+    "poly_vf0_weekdays_nats": "+2.91",
     "poly_weekdays_h0": "1319",
     "poly_weekdays_h1": "1749",
     "poly_weekdays_plane": "0.944",
@@ -270,6 +319,36 @@
     "ctx_stack_r2": "0.706",
     "ctx_stack_push": "+0.57",
     "ctx_stack_pop": "-1.38",
+    "ctx_b16_152_toks": "4,982",
+    "ctx_b16_1d_pop": "+1.08",
+    "ctx_b16_6d_pop": "+0.58",
+    "ctx_b16_5d_opp": "-0.35",
+    "ctx_b16_1d_ratio": "186.4%",
+    "lc_p2_1d_shift": "+1.16",
+    "lc_p2_6d_shift": "+1.27",
+    "lc_p2_1d_share": "91.5%",
+    "rvf_seed": "20261204",
+    "rvf_catalog": "100",
+    "rvf_n_drawn": "12",
+    "rvf_gate_min": "1.58×",
+    "rvf_gate_max": "4.98×",
+    "rvf_gate_mean": "2.41×",
+    "rvf_strong_cnt": "7",
+    "rvf_sel_cnt": "2",
+    "rvf_e2e_cnt": "9",
+    "rvf_e2e_pct": "75.0%",
+    "rvf_buf_cnt": "3",
+    "rvf_rvf05_read_x": "31.89×",
+    "rvf_rvf07_read_x": "13.80×",
+    "rvf_rvf12_gain": "+78.4%",
+    "rvf_rvf10_gain": "+49.9%",
+    "rvf_rvf12_patch_x": "12.47×",
+    "rvf_2b_wr_min": "0.842",
+    "rvf_2b_wr_max": "0.985",
+    "rvf_2b_iso_hetero": "154",
+    "rvf_2b_l0_slow": "10%",
+    "rvf_2b_l19_slow": "33%",
+    "rvf_vf27_sel": "2.38×",
     "bm_n_agents": "8",
     "bm_sa_share": "8.15%",
     "bm_da_share": "8.00%",
@@ -1519,6 +1598,92 @@
           0.0,
           0.0,
           0.0
+        ],
+        "decomp_p12": [
+          {
+            "val": "February",
+            "domain_chart": 3933,
+            "ordinal_chart": 1264,
+            "r1024_energy_share_domain_chart": 0.2314,
+            "r1024_energy_share_ordinal_chart": 0.0855,
+            "p12_2d_vec_total": [
+              0.6591,
+              0.4832
+            ],
+            "p12_2d_vec_domain": [
+              0.1357,
+              0.0711
+            ],
+            "p12_2d_vec_ordinal": [
+              0.5118,
+              0.352
+            ],
+            "p12_norm_domain": 0.1532,
+            "p12_norm_ordinal": 0.6212
+          },
+          {
+            "val": "March",
+            "domain_chart": 3933,
+            "ordinal_chart": 2454,
+            "r1024_energy_share_domain_chart": 0.2414,
+            "r1024_energy_share_ordinal_chart": 0.0509,
+            "p12_2d_vec_total": [
+              0.9066,
+              -0.2191
+            ],
+            "p12_2d_vec_domain": [
+              0.1737,
+              -0.0374
+            ],
+            "p12_2d_vec_ordinal": [
+              0.5314,
+              -0.0993
+            ],
+            "p12_norm_domain": 0.1777,
+            "p12_norm_ordinal": 0.5406
+          },
+          {
+            "val": "April",
+            "domain_chart": 3933,
+            "ordinal_chart": 2487,
+            "r1024_energy_share_domain_chart": 0.2305,
+            "r1024_energy_share_ordinal_chart": 0.095,
+            "p12_2d_vec_total": [
+              0.5123,
+              -0.6249
+            ],
+            "p12_2d_vec_domain": [
+              0.1339,
+              -0.1294
+            ],
+            "p12_2d_vec_ordinal": [
+              0.3218,
+              -0.5212
+            ],
+            "p12_norm_domain": 0.1862,
+            "p12_norm_ordinal": 0.6125
+          },
+          {
+            "val": "May",
+            "domain_chart": 3933,
+            "ordinal_chart": 1628,
+            "r1024_energy_share_domain_chart": 0.2062,
+            "r1024_energy_share_ordinal_chart": 0.05,
+            "p12_2d_vec_total": [
+              0.1322,
+              -0.8518
+            ],
+            "p12_2d_vec_domain": [
+              0.1261,
+              -0.1527
+            ],
+            "p12_2d_vec_ordinal": [
+              -0.0102,
+              -0.4223
+            ],
+            "p12_norm_domain": 0.198,
+            "p12_norm_ordinal": 0.4224
+          }
         ]
       },
       "weekdays": {
@@ -1918,6 +2083,92 @@
           0.0,
           0.0,
           0.0
+        ],
+        "decomp_p12": [
+          {
+            "val": "Tuesday",
+            "domain_chart": 1272,
+            "ordinal_chart": 1264,
+            "r1024_energy_share_domain_chart": 0.1592,
+            "r1024_energy_share_ordinal_chart": 0.0411,
+            "p12_2d_vec_total": [
+              0.2313,
+              0.3818
+            ],
+            "p12_2d_vec_domain": [
+              -0.0607,
+              0.0459
+            ],
+            "p12_2d_vec_ordinal": [
+              0.3373,
+              0.2374
+            ],
+            "p12_norm_domain": 0.0761,
+            "p12_norm_ordinal": 0.4125
+          },
+          {
+            "val": "Wednesday",
+            "domain_chart": 1272,
+            "ordinal_chart": 2454,
+            "r1024_energy_share_domain_chart": 0.1468,
+            "r1024_energy_share_ordinal_chart": 0.0374,
+            "p12_2d_vec_total": [
+              0.4593,
+              -0.0169
+            ],
+            "p12_2d_vec_domain": [
+              -0.0755,
+              0.0322
+            ],
+            "p12_2d_vec_ordinal": [
+              0.4335,
+              -0.0831
+            ],
+            "p12_norm_domain": 0.082,
+            "p12_norm_ordinal": 0.4414
+          },
+          {
+            "val": "Thursday",
+            "domain_chart": 1272,
+            "ordinal_chart": 2487,
+            "r1024_energy_share_domain_chart": 0.1329,
+            "r1024_energy_share_ordinal_chart": 0.0459,
+            "p12_2d_vec_total": [
+              0.111,
+              -0.2772
+            ],
+            "p12_2d_vec_domain": [
+              -0.0831,
+              0.0334
+            ],
+            "p12_2d_vec_ordinal": [
+              0.2033,
+              -0.3261
+            ],
+            "p12_norm_domain": 0.0895,
+            "p12_norm_ordinal": 0.3843
+          },
+          {
+            "val": "Friday",
+            "domain_chart": 1272,
+            "ordinal_chart": 1628,
+            "r1024_energy_share_domain_chart": 0.1564,
+            "r1024_energy_share_ordinal_chart": 0.0259,
+            "p12_2d_vec_total": [
+              -0.1196,
+              -0.348
+            ],
+            "p12_2d_vec_domain": [
+              -0.1193,
+              0.0312
+            ],
+            "p12_2d_vec_ordinal": [
+              -0.0071,
+              -0.2835
+            ],
+            "p12_norm_domain": 0.1233,
+            "p12_norm_ordinal": 0.2836
+          }
         ]
       }
     },
@@ -1966,6 +2217,24 @@
         "base_acc": "0.0%",
         "steered_acc": "85.7%",
         "effect": "+6.81 logits"
+      },
+      {
+        "domain_en": "Domain-chart swap: Wednesday + #3933 (0° P12 edit)",
+        "domain_ko": "도메인 차트 단독 치환: Wednesday + #3933 (P12 각도 불변)",
+        "intervention_en": "Swap #1272 → #3933 orthogonal to P12",
+        "intervention_ko": "P12에 직교하는 도메인 부분공간만 #1272 → #3933 치환",
+        "base_acc": "Thursday #1",
+        "steered_acc": "April Top-3",
+        "effect": "+3.26 logits"
+      },
+      {
+        "domain_en": "Blind RowScope-VF #0 (5 ordinal shards, 2-D / 1,024-D)",
+        "domain_ko": "블라인드 RowScope-VF #0 (5개 서수 파편 합 타입, 2차원)",
+        "intervention_en": "2-D input state rotation (Months / Weekdays)",
+        "intervention_ko": "2차원 입력 가상 필드 회전 (12개월 / 7요일)",
+        "base_acc": "0 inv. (95.1% / 99.2%)",
+        "steered_acc": "34.6× / 16.7× rand",
+        "effect": "+4.21 / +2.91 nats"
       },
       {
         "domain_en": "Synthetic N-gons (N = 5, 8, 10, 16)",
@@ -2834,6 +3103,413 @@
       "pop_rand": -0.4
     }
   },
+  "rvf": {
+    "units": [
+      {
+        "slot": "RVF-01",
+        "uid": "L01_4Band_VF5",
+        "layer": 1,
+        "type": "gdn",
+        "mode": "4Band",
+        "dim": 1,
+        "n_shards": 2,
+        "n_ops": 1,
+        "gate_x": 1.63,
+        "hold_full_x": 1.07,
+        "hold_read_x": 0.99,
+        "span_x": 0.17,
+        "read_span_x": 0.39,
+        "last_tok_x": 0.46,
+        "best_patch_x": 0.46,
+        "best_mode": "last_tok",
+        "best_sign": "5/12",
+        "peak_x": 1.63,
+        "supp_star": false,
+        "verdict": "buffered",
+        "title_ko": "다자리 숫자 내부 자릿수 진행 사다리",
+        "title_en": "Intra-numeral digit-place progression ladder",
+        "path_ko": "L00_mlp (80.8%) 작성 → L01 GDN Op#65 (Head 11, lag=1)",
+        "path_en": "L00_mlp (80.8%) write → L01 GDN Op#65 (Head 11, lag=1)"
+      },
+      {
+        "slot": "RVF-02",
+        "uid": "L02_4Band_VF2",
+        "layer": 2,
+        "type": "gdn",
+        "mode": "4Band",
+        "dim": 1,
+        "n_shards": 2,
+        "n_ops": 1,
+        "gate_x": 1.75,
+        "hold_full_x": 1.01,
+        "hold_read_x": 1.02,
+        "span_x": 1.14,
+        "read_span_x": 0.18,
+        "last_tok_x": 0.7,
+        "best_patch_x": 1.14,
+        "best_mode": "span",
+        "best_sign": "9/12",
+        "peak_x": 1.75,
+        "supp_star": false,
+        "verdict": "buffered",
+        "title_ko": "시공간 포함('in'+연도) 대 표면·요일('on') 2단계 중계",
+        "title_en": "Spatiotemporal ('in'+year) vs. surface/day ('on') relay",
+        "path_ko": "L00 극성 → L01 GDN이 뒤따르는 ' the'로 수송 → Op#1030 (lag=2)",
+        "path_en": "L00 polarity → L01 GDN transports onto ' the' → Op#1030 (lag=2)"
+      },
+      {
+        "slot": "RVF-03",
+        "uid": "L02_FastB1_VF0",
+        "layer": 2,
+        "type": "gdn",
+        "mode": "FastB1",
+        "dim": 1,
+        "n_shards": 6,
+        "n_ops": 17,
+        "gate_x": 3.63,
+        "hold_full_x": 2.77,
+        "hold_read_x": 1.84,
+        "span_x": 3.57,
+        "read_span_x": 1.9,
+        "last_tok_x": 0.47,
+        "best_patch_x": 3.57,
+        "best_mode": "span",
+        "best_sign": "11/12",
+        "peak_x": 3.63,
+        "supp_star": false,
+        "verdict": "strong",
+        "title_ko": "정량·수치 인자 척추(+z) 대 기호·절 개시(-z) 17-연산자 허브",
+        "title_en": "Quantitative argument spine (+z) vs. clause/symbol opener (-z)",
+        "path_ko": "6개 샤드 · 17개 합의 연산자 4개 길드 분업 → L23 관통",
+        "path_en": "6 shards · 17 consensus GDN operators in 4 guilds → penetrates L23"
+      },
+      {
+        "slot": "RVF-04",
+        "uid": "L04_FastB1_VF5",
+        "layer": 4,
+        "type": "gdn",
+        "mode": "FastB1",
+        "dim": 1,
+        "n_shards": 1,
+        "n_ops": 2,
+        "gate_x": 2.05,
+        "hold_full_x": 1.14,
+        "hold_read_x": 1.1,
+        "span_x": 0.18,
+        "read_span_x": 0.21,
+        "last_tok_x": 0.29,
+        "best_patch_x": 0.29,
+        "best_mode": "last_tok",
+        "best_sign": "7/12",
+        "peak_x": 2.05,
+        "supp_star": false,
+        "verdict": "buffered",
+        "title_ko": "닫힌 정수 구절 경계(+z) 대 열린 소수점·다자리 내부(-z)",
+        "title_en": "Closed integer boundary (+z) vs. open decimal interior (-z)",
+        "path_ko": "L03_mlp + L02_gdn 작성 → Op#540/#1520 (Head 1, lag=1)",
+        "path_en": "L03_mlp + L02_gdn write → Op#540/#1520 (Head 1, lag=1)"
+      },
+      {
+        "slot": "RVF-05",
+        "uid": "L09_4Band_VF1",
+        "layer": 9,
+        "type": "gdn",
+        "mode": "4Band",
+        "dim": 1,
+        "n_shards": 2,
+        "n_ops": 3,
+        "gate_x": 1.71,
+        "hold_full_x": 1.93,
+        "hold_read_x": 2.18,
+        "span_x": 14.35,
+        "read_span_x": 31.89,
+        "last_tok_x": 2.73,
+        "best_patch_x": 31.89,
+        "best_mode": "mixer_read_span",
+        "best_sign": "12/12",
+        "peak_x": 31.89,
+        "supp_star": false,
+        "verdict": "strong",
+        "title_ko": "교차 도메인 수평 행 진행 · 줄바꿈 압력 몫공간 축",
+        "title_en": "Cross-domain horizontal line-progress & wrap-pressure axis",
+        "path_ko": "Python B4#727 ⊕ 산문 B1#3595 병합 → B1_delta#285 (읽기 31.89×)",
+        "path_en": "Coalesces Python B4#727 ⊕ prose B1#3595 → B1_delta#285 (31.89× read)"
+      },
+      {
+        "slot": "RVF-06",
+        "uid": "L07_4Band_VF0",
+        "layer": 7,
+        "type": "attn",
+        "mode": "4Band",
+        "dim": 1,
+        "n_shards": 1,
+        "n_ops": 2,
+        "gate_x": 1.83,
+        "hold_full_x": 1.12,
+        "hold_read_x": 1.04,
+        "span_x": 2.43,
+        "read_span_x": 1.12,
+        "last_tok_x": 1.16,
+        "best_patch_x": 2.43,
+        "best_mode": "span",
+        "best_sign": "11/12",
+        "peak_x": 2.43,
+        "supp_star": false,
+        "verdict": "selective",
+        "title_ko": "객체 핸들 속성(self.attr) 대 중첩 버퍼 장거리 역참조",
+        "title_en": "Object-handle attribute (self.attr) long-range lookup",
+        "path_ko": "L07 Full-Attn Head 2가 중앙값 lag 44~58토큰으로 __init__ 조회",
+        "path_en": "L07 Full-Attn Head 2 jumps median lag 44–58 tokens to __init__"
+      },
+      {
+        "slot": "RVF-07",
+        "uid": "L09_FastB1_VF0",
+        "layer": 9,
+        "type": "gdn",
+        "mode": "FastB1",
+        "dim": 1,
+        "n_shards": 4,
+        "n_ops": 8,
+        "gate_x": 1.67,
+        "hold_full_x": 6.24,
+        "hold_read_x": 13.8,
+        "span_x": 12.81,
+        "read_span_x": 13.75,
+        "last_tok_x": 0.92,
+        "best_patch_x": 13.75,
+        "best_mode": "mixer_read_span",
+        "best_sign": "10/12",
+        "peak_x": 13.8,
+        "supp_star": false,
+        "verdict": "strong",
+        "title_ko": "수평 ~72–80열 하드 줄바꿈 리셋-앤-드레인 적분기",
+        "title_en": "Horizontal ~72–80 col reset-and-drain line-wrap integrator",
+        "path_ko": "개행 직후 3개 샤드 +z 임펄스 · 우측 감쇠 → 8개 GDN 연산자 합의",
+        "path_en": "3 post-newline impulse shards + intra-line drain → 8 GDN ops"
+      },
+      {
+        "slot": "RVF-08",
+        "uid": "L07_FastB1_VF0",
+        "layer": 7,
+        "type": "attn",
+        "mode": "FastB1",
+        "dim": 1,
+        "n_shards": 1,
+        "n_ops": 2,
+        "gate_x": 1.84,
+        "hold_full_x": 2.92,
+        "hold_read_x": 2.85,
+        "span_x": 0.73,
+        "read_span_x": 0.14,
+        "last_tok_x": 2.09,
+        "best_patch_x": 2.09,
+        "best_mode": "last_tok",
+        "best_sign": "12/12",
+        "peak_x": 2.92,
+        "supp_star": false,
+        "verdict": "strong",
+        "title_ko": "동질 다원소(≥3 항목) 열거 다중도 스칼라 (복사 루프 억제)",
+        "title_en": "Homogeneous ≥3-item list multiplicity scalar (anti-loop)",
+        "path_ko": "L02→L04→L06 GDN 누적(82.9%) → L07 Attn Head 4 (lag 4–6) 판독",
+        "path_en": "L02→L04→L06 GDN builds 82.9% → L07 Attn Head 4 reads at lag 4–6"
+      },
+      {
+        "slot": "RVF-09",
+        "uid": "L16_4Band_VF3",
+        "layer": 16,
+        "type": "gdn",
+        "mode": "4Band",
+        "dim": 1,
+        "n_shards": 4,
+        "n_ops": 6,
+        "gate_x": 4.98,
+        "hold_full_x": 3.48,
+        "hold_read_x": 1.39,
+        "span_x": 4.64,
+        "read_span_x": 3.01,
+        "last_tok_x": 3.14,
+        "best_patch_x": 4.64,
+        "best_mode": "span",
+        "best_sign": "12/12",
+        "peak_x": 4.98,
+        "supp_star": false,
+        "verdict": "strong",
+        "title_ko": "다중 시간 척도(B128+B4+B1) 거시 설명 산문 대 메타데이터 축",
+        "title_en": "Multi-timescale (B128+B4+B1) expository vs. catalog regime",
+        "path_ko": "4개 샤드 · L16 GDN Head 6 연산자 6개 합의 → B1_delta#3842",
+        "path_en": "4 shards · 6 L16 GDN Head-6 operators → shared target B1_delta#3842"
+      },
+      {
+        "slot": "RVF-10",
+        "uid": "L20_4Band_VF1",
+        "layer": 20,
+        "type": "gdn",
+        "mode": "4Band",
+        "dim": 3,
+        "n_shards": 1,
+        "n_ops": 2,
+        "gate_x": 2.13,
+        "hold_full_x": 3.4,
+        "hold_read_x": 12.17,
+        "span_x": 6.21,
+        "read_span_x": 4.69,
+        "last_tok_x": 4.67,
+        "best_patch_x": 6.21,
+        "best_mode": "span",
+        "best_sign": "12/12",
+        "peak_x": 12.17,
+        "supp_star": true,
+        "verdict": "selective",
+        "title_ko": "3차원 포럼·Q&A 타임스탬프 상태 다양체 (산문·시각·날짜 직교)",
+        "title_en": "3-D timestamped forum/Q&A manifold (header · HH:MM · date)",
+        "path_ko": "저속 B128#122 반송파 × 5개 고속 문맥 열 (3D가 1D 대비 +49.9%)",
+        "path_en": "Slow B128#122 carrier × 5 fast columns (3-D beats best 1-D by +49.9%)"
+      },
+      {
+        "slot": "RVF-11",
+        "uid": "L16_FastB1_VF0",
+        "layer": 16,
+        "type": "gdn",
+        "mode": "FastB1",
+        "dim": 1,
+        "n_shards": 3,
+        "n_ops": 8,
+        "gate_x": 4.13,
+        "hold_full_x": 3.61,
+        "hold_read_x": 1.76,
+        "span_x": 5.73,
+        "read_span_x": 2.94,
+        "last_tok_x": 5.73,
+        "best_patch_x": 5.73,
+        "best_mode": "span",
+        "best_sign": "11/12",
+        "peak_x": 5.73,
+        "supp_star": false,
+        "verdict": "strong",
+        "title_ko": "3-샤드 구조 경계(\\n) → 내장 숫자 → 산문 어간 사다리",
+        "title_en": "3-shard block-opener (\\n) → numeral → running-prose ladder",
+        "path_ko": "L16 GDN Head 6 연산자 8개가 슈어 블록 4:4 분극화 → B1_delta#3842",
+        "path_en": "8 L16 GDN Head-6 ops polarized 4:4 across Schur blocks → B1_delta#3842"
+      },
+      {
+        "slot": "RVF-12",
+        "uid": "L22_FastB1_VF6",
+        "layer": 22,
+        "type": "gdn",
+        "mode": "FastB1",
+        "dim": 3,
+        "n_shards": 2,
+        "n_ops": 2,
+        "gate_x": 1.58,
+        "hold_full_x": 7.26,
+        "hold_read_x": 3.75,
+        "span_x": 12.47,
+        "read_span_x": 4.19,
+        "last_tok_x": 11.12,
+        "best_patch_x": 12.47,
+        "best_mode": "span",
+        "best_sign": "12/12",
+        "peak_x": 12.47,
+        "supp_star": false,
+        "verdict": "strong",
+        "title_ko": "3차원 BPE 다자리 숫자 방출 상태 머신 (' ' → '0'..'9' → 지속)",
+        "title_en": "3-D BPE multi-digit emission state machine (' ' → '0'..'9')",
+        "path_ko": "z2 공백 호출 → z0 0..9 전수 개방 → z1 다자리 지속 (3D +78.4%)",
+        "path_en": "z2 space trigger → z0 opens all '0'..'9' top-10 → z1 continuation (+78.4%)"
+      }
+    ],
+    "manifold_3d": {
+      "rvf12": {
+        "title_en": "RVF-12 (L22 3-D Digit State Machine, span)",
+        "title_ko": "RVF-12 (22층 3차원 숫자 방출 머신, 구간 패칭)",
+        "gain_pct": "+78.4%",
+        "bars": [
+          {
+            "lbl_en": "Full 3-D VF",
+            "lbl_ko": "3차원 전체 VF",
+            "nats": 0.597,
+            "sel": 12.14
+          },
+          {
+            "lbl_en": "z₀ ('0'..'9' gate)",
+            "lbl_ko": "z₀ ('0'..'9' 개방)",
+            "nats": 0.335,
+            "sel": 8.46
+          },
+          {
+            "lbl_en": "z₂ (pre-num ' ')",
+            "lbl_ko": "z₂ (직전 공백 ' ')",
+            "nats": 0.21,
+            "sel": 7.49
+          },
+          {
+            "lbl_en": "z₁ (multi-digit)",
+            "lbl_ko": "z₁ (다자리 지속)",
+            "nats": 0.066,
+            "sel": 2.22
+          }
+        ]
+      },
+      "rvf10": {
+        "title_en": "RVF-10 (L20 3-D Forum Timestamp Manifold, [-1])",
+        "title_ko": "RVF-10 (20층 3차원 포럼 시각·날짜 다양체, [-1])",
+        "gain_pct": "+49.9%",
+        "bars": [
+          {
+            "lbl_en": "Full 3-D VF",
+            "lbl_ko": "3차원 전체 VF",
+            "nats": 1.734,
+            "sel": 4.1
+          },
+          {
+            "lbl_en": "z₀ (prose vs hdr)",
+            "lbl_ko": "z₀ (본문 대 헤더)",
+            "nats": 1.157,
+            "sel": 5.43
+          },
+          {
+            "lbl_en": "z₂ (DD Mon YYYY)",
+            "lbl_ko": "z₂ (달력 날짜)",
+            "nats": 0.481,
+            "sel": 3.83
+          },
+          {
+            "lbl_en": "z₁ (HH:MM clock)",
+            "lbl_ko": "z₁ (HH:MM 시각)",
+            "nats": 0.146,
+            "sel": 1.31
+          }
+        ]
+      }
+    },
+    "ordinal_fibers_2454": [
+      {
+        "label_en": "Axis 0: u_on (ON/OFF & θ₃ ray)",
+        "label_ko": "제0축: u_on (온오프 · θ₃ 시계바늘)",
+        "share": 86.6
+      },
+      {
+        "label_en": "Perp 1: Algebraic exp vs. cardinal scale",
+        "label_ko": "직교1축: 수식 지수(x³) 대 수사 스케일",
+        "share": 6.0
+      },
+      {
+        "label_en": "Perp 2: Word/Roman vs. digit string",
+        "label_ko": "직교2축: 영단어·로마자 대 숫자열 디지트",
+        "share": 3.3
+      },
+      {
+        "label_en": "Perp 3: Calendar/year vs. math ratio",
+        "label_ko": "직교3축: 달력·연도(March) 대 대수 비율",
+        "share": 2.2
+      },
+      {
+        "label_en": "Perp 4–5: Code index vs. idiom",
+        "label_ko": "직교4–5축: 배열 인덱싱 대 배수 관용구",
+        "share": 1.9
+      }
+    ]
+  },
   "atlas4b": {
     "summary": {
       "all": {
@@ -3700,8 +4376,8 @@
       {
         "dim_en": "Residual 6-coordinate subspace capture",
         "dim_ko": "잔차 스트림 6개 좌표의 에너지 포착률",
-        "s5_en": "100.0% of learned 6-D chart (#3933: 88.6% 2-D circle; #1911: 94.4% 2-D circle)",
-        "s5_ko": "학습된 6차원 차트 전체 포착 (#3933: 주 평면 88.6%, #1911: 주 평면 94.4%)",
+        "s5_en": "100.0% of learned 6-D chart (#3933: 88.6% 2-D circle; #1272 + ordinal shards Trait #0: 96.8% k=1 ring)",
+        "s5_ko": "학습된 6차원 차트 전체 포착 (#3933: 주 평면 88.6%, #1272 + 서수 파편 Trait #0: 순환 순도 96.8%)",
         "nr_en": "S_A: 8.15%, D_A: 8.00% (1.23% of ||W_out[:,O_A]||²), S_B1: 6.03%, S_B2: 7.30%",
         "nr_ko": "S_A: 8.15%, D_A: 8.00% (출력 가중치 노름의 1.23%), S_B1: 6.03%, S_B2: 7.30%"
       },

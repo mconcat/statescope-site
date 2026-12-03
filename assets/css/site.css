@@ -830,6 +830,11 @@ table.data-table tr:last-child td {
   color: var(--c-amber);
 }
 
+.badge.buffered {
+  background: var(--c-plum-soft);
+  color: var(--c-plum);
+}
+
 .badge.null {
   background: var(--surface-sunk);
   color: var(--muted);

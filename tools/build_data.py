@@ -394,7 +394,7 @@ def build_linecount(lc: dict, h2h: dict) -> tuple[dict, dict]:
     return data_lc, m_lc
 
 
-def build_polymorphic(pz: dict, cc: dict, ms: dict, ca: dict, t4: dict) -> tuple[dict, dict]:
+def build_polymorphic(pz: dict, cc: dict, ms: dict, ca: dict, t4: dict, p2: dict, z7f: dict, orda: dict, cvf08: dict) -> tuple[dict, dict]:
     fm = pz["families"]["months_Z12"]
     fw = pz["families"]["weekdays_Z7"]
     t4m = t4["months_Z12"]
@@ -541,6 +541,24 @@ def build_polymorphic(pz: dict, cc: dict, ms: dict, ca: dict, t4: dict) -> tuple
             "effect": f"{cl_num['clamped_op414_steering']['gain_3.0x']['logit_margin_shift']:+.2f} logits",
         },
         {
+            "domain_en": "Domain-chart swap: Wednesday + #3933 (0° P12 edit)",
+            "domain_ko": "도메인 차트 단독 치환: Wednesday + #3933 (P12 각도 불변)",
+            "intervention_en": "Swap #1272 → #3933 orthogonal to P12",
+            "intervention_ko": "P12에 직교하는 도메인 부분공간만 #1272 → #3933 치환",
+            "base_acc": "Thursday #1",
+            "steered_acc": "April Top-3",
+            "effect": f"{orda['causal_domain_chart_swap_test'][1]['domain_swapped_month_minus_weekday_logit'] - orda['causal_domain_chart_swap_test'][1]['clean_month_minus_weekday_logit']:+.2f} logits",
+        },
+        {
+            "domain_en": "Blind RowScope-VF #0 (5 ordinal shards, 2-D / 1,024-D)",
+            "domain_ko": "블라인드 RowScope-VF #0 (5개 서수 파편 합 타입, 2차원)",
+            "intervention_en": "2-D input state rotation (Months / Weekdays)",
+            "intervention_ko": "2차원 입력 가상 필드 회전 (12개월 / 7요일)",
+            "base_acc": "0 inv. (95.1% / 99.2%)",
+            "steered_acc": f"{cvf08['L19_VF0_2D_Hollow_Ring_Rotor']['months_Z12']['selectivity_vs_random_x']:.1f}× / {cvf08['L19_VF0_2D_Hollow_Ring_Rotor']['weekdays_Z7']['selectivity_vs_random_x']:.1f}× rand",
+            "effect": f"+{cvf08['L19_VF0_2D_Hollow_Ring_Rotor']['months_Z12']['causal_2d_vf0_logit_shift_nats']:.2f} / +{cvf08['L19_VF0_2D_Hollow_Ring_Rotor']['weekdays_Z7']['causal_2d_vf0_logit_shift_nats']:.2f} nats",
+        },
+        {
             "domain_en": "Synthetic N-gons (N = 5, 8, 10, 16)",
             "domain_ko": "합성 정N각형 고리 (N = 5, 8, 10, 16)",
             "intervention_en": "Op 414 vs. Op 1368 swing (2.5×)",
@@ -550,6 +568,29 @@ def build_polymorphic(pz: dict, cc: dict, ms: dict, ca: dict, t4: dict) -> tuple
             "effect": f"{min(ngon_swings):.1f}°–{max(ngon_swings):.1f}°",
         },
     ]
+
+    # Exact Top-12 sparse decomposition into Domain Chart (#3933 / #1272) vs Shared Abstract Ordinal Shards (#1264, #2454, #2487, #1628)
+    decomp_months = orda["domain_vs_ordinal_decomposition"]["months_Z12"]
+    decomp_weekdays = orda["domain_vs_ordinal_decomposition"]["weekdays_Z7"]
+    months_d["decomp_p12"] = decomp_months
+    weekdays_d["decomp_p12"] = decomp_weekdays
+
+    b2_poly = p2["benchmarks"]["benchmark_p2_2_polymorphic_trait_and_sum_type_unification"]
+    w_trait_k1 = b2_poly["weekdays_Z7"]["unsupervised_trait0_fundamental_2d_on_s5_codes"]["fourier"]["k1"]
+    m_trait_k1 = b2_poly["months_Z12"]["unsupervised_trait0_fundamental_2d_on_s5_codes"]["fourier"]["k1"]
+
+    swaps = orda["causal_domain_chart_swap_test"]
+    wed_swap_gain = swaps[1]["domain_swapped_month_minus_weekday_logit"] - swaps[1]["clean_month_minus_weekday_logit"]
+    thu_swap_gain = swaps[2]["domain_swapped_month_minus_weekday_logit"] - swaps[2]["clean_month_minus_weekday_logit"]
+    fri_swap_gain = swaps[3]["domain_swapped_month_minus_weekday_logit"] - swaps[3]["clean_month_minus_weekday_logit"]
+
+    ord_anat = orda["ordinal_6d_internal_anatomy"]
+    ray_shares = [ord_anat[cid]["dim0_on_off_ray_energy_share"] for cid in ("3687", "1264", "2454")]
+    sign_cons = [ord_anat[cid]["dim0_sign_consistency"] for cid in ("3687", "1264", "2454")]
+
+    z7_route_map = {int(r["chart_id"]): r for r in z7f["template_chart_routing"]["weekdays_Z7"]}
+    vf0_m = cvf08["L19_VF0_2D_Hollow_Ring_Rotor"]["months_Z12"]
+    vf0_w = cvf08["L19_VF0_2D_Hollow_Ring_Rotor"]["weekdays_Z7"]
 
     data_poly = {
         "domains": {
@@ -568,6 +609,30 @@ def build_polymorphic(pz: dict, cc: dict, ms: dict, ca: dict, t4: dict) -> tuple
         "poly_months_h1": str(months_d["h1"]),
         "poly_months_plane": months_d["plane_share"],
         "poly_weekdays_g0": str(weekdays_d["g0"]),
+        "poly_weekdays_dom": "1272",
+        "poly_weekdays_dom_fires": z7_route_map[1272]["fires_out_of_4N"],
+        "poly_weekdays_s_fires": z7_route_map[1911]["fires_out_of_4N"],
+        "poly_weekdays_dom_k1": "89.7%",
+        "poly_ord2454_lift": f"{z7_route_map[2454]['grassmann_p12_containment_x_rand']:.1f}×",
+        "poly_weekdays_trait_k1": pct1(w_trait_k1),
+        "poly_months_trait_k1": pct1(m_trait_k1),
+        "poly_ord_ray_min": pct1(min(ray_shares)),
+        "poly_ord_ray_max": pct1(max(ray_shares)),
+        "poly_ord_sign_min": pct1(min(sign_cons)),
+        "poly_ord_sign_max": pct1(max(sign_cons)),
+        "poly_dom_p12_min": f"{min(x['p12_norm_domain'] for x in decomp_weekdays):.2f}",
+        "poly_dom_p12_max": f"{max(x['p12_norm_domain'] for x in decomp_months):.2f}",
+        "poly_ord_p12_min": f"{min(x['p12_norm_ordinal'] for x in decomp_weekdays):.2f}",
+        "poly_ord_p12_max": f"{max(x['p12_norm_ordinal'] for x in decomp_months):.2f}",
+        "poly_swap_wed_apr": sf2(wed_swap_gain),
+        "poly_swap_thu_may": sf2(thu_swap_gain),
+        "poly_swap_fri_jun": sf2(fri_swap_gain),
+        "poly_vf0_months_k1": pct1(vf0_m["k1_fourier_share_in_blind_VF0"]),
+        "poly_vf0_weekdays_k1": pct1(vf0_w["k1_fourier_share_in_blind_VF0"]),
+        "poly_vf0_months_sel": f"{vf0_m['selectivity_vs_random_x']:.1f}×",
+        "poly_vf0_weekdays_sel": f"{vf0_w['selectivity_vs_random_x']:.1f}×",
+        "poly_vf0_months_nats": sf2(vf0_m["causal_2d_vf0_logit_shift_nats"]),
+        "poly_vf0_weekdays_nats": sf2(vf0_w["causal_2d_vf0_logit_shift_nats"]),
         "poly_weekdays_h0": str(weekdays_d["h0"]),
         "poly_weekdays_h1": str(weekdays_d["h1"]),
         "poly_weekdays_plane": weekdays_d["plane_share"],
@@ -611,7 +676,7 @@ def build_polymorphic(pz: dict, cc: dict, ms: dict, ca: dict, t4: dict) -> tuple
     return data_poly, m_poly
 
 
-def build_contextual(prereg: dict, dossiers: dict[str, dict], sr: dict, mt: dict) -> tuple[dict, dict]:
+def build_contextual(prereg: dict, dossiers: dict[str, dict], sr: dict, mt: dict, p2: dict) -> tuple[dict, dict]:
     # 16 preregistered blind units with exact dossier rank & run_len + verified causal KL ratio over 4 norm-matched random controls
     unit_meta = {
         "U01": ("slow_chart", 2.01, "strong", "Experiential vs. advisory register manifold", "경험적 서사 대 독자 조언 레지스터 다양체", "L0–L2 GDN (98.6%) → L3 MOLT #173 / #518", "0~2층 GDN (98.6%) → 3층 MOLT #173 / #518"),
@@ -709,8 +774,167 @@ def build_contextual(prereg: dict, dossiers: dict[str, dict], sr: dict, mt: dict
         "ctx_stack_r2": f3(stk["oof_r2_aligned_24"]),
         "ctx_stack_push": sf2(stk_st["d0_pushed_to_d2_dose2p5"]["logit_shift"]),
         "ctx_stack_pop": sf2(stk_st["d2_popped_to_d0_dose2p5"]["logit_shift"]),
+        "ctx_b16_152_toks": "4,982",
+        "ctx_b16_1d_pop": sf2(p2["benchmarks"]["benchmark_p2_5_causal_field_selective_interventions"]["l12_b16_333_stack_d0_to_d2_close_paren_shift"]["blind_1d_field0_axis0_only_shift"]),
+        "ctx_b16_6d_pop": sf2(p2["benchmarks"]["benchmark_p2_5_causal_field_selective_interventions"]["l12_b16_333_stack_d0_to_d2_close_paren_shift"]["full_6d_chart_shift"]),
+        "ctx_b16_5d_opp": sf2(p2["benchmarks"]["benchmark_p2_5_causal_field_selective_interventions"]["l12_b16_333_stack_d0_to_d2_close_paren_shift"]["same_chart_5d_complement_axes1_to_5_shift"]),
+        "ctx_b16_1d_ratio": pct1(p2["benchmarks"]["benchmark_p2_5_causal_field_selective_interventions"]["l12_b16_333_stack_d0_to_d2_close_paren_shift"]["axis0_1d_share_of_full_6d_causal_shift"]),
+        "lc_p2_1d_shift": sf2(p2["benchmarks"]["benchmark_p2_5_causal_field_selective_interventions"]["l12_3731_linewrap_w100_to_w40_newline_shift"]["blind_1d_field0_axis0_only_shift"]),
+        "lc_p2_6d_shift": sf2(p2["benchmarks"]["benchmark_p2_5_causal_field_selective_interventions"]["l12_3731_linewrap_w100_to_w40_newline_shift"]["full_6d_chart_shift"]),
+        "lc_p2_1d_share": pct1(p2["benchmarks"]["benchmark_p2_5_causal_field_selective_interventions"]["l12_3731_linewrap_w100_to_w40_newline_shift"]["axis0_1d_share_of_full_6d_causal_shift"]),
     }
     return data_ctx, m_ctx
+
+
+def build_rvf(rvf12: dict, cvf08: dict, orda: dict, b2_32k: dict) -> tuple[dict, dict]:
+    ko_titles = {
+        "RVF-01": ("다자리 숫자 내부 자릿수 진행 사다리", "L00_mlp (80.8%) 작성 → L01 GDN Op#65 (Head 11, lag=1)"),
+        "RVF-02": ("시공간 포함('in'+연도) 대 표면·요일('on') 2단계 중계", "L00 극성 → L01 GDN이 뒤따르는 ' the'로 수송 → Op#1030 (lag=2)"),
+        "RVF-03": ("정량·수치 인자 척추(+z) 대 기호·절 개시(-z) 17-연산자 허브", "6개 샤드 · 17개 합의 연산자 4개 길드 분업 → L23 관통"),
+        "RVF-04": ("닫힌 정수 구절 경계(+z) 대 열린 소수점·다자리 내부(-z)", "L03_mlp + L02_gdn 작성 → Op#540/#1520 (Head 1, lag=1)"),
+        "RVF-05": ("교차 도메인 수평 행 진행 · 줄바꿈 압력 몫공간 축", "Python B4#727 ⊕ 산문 B1#3595 병합 → B1_delta#285 (읽기 31.89×)"),
+        "RVF-06": ("객체 핸들 속성(self.attr) 대 중첩 버퍼 장거리 역참조", "L07 Full-Attn Head 2가 중앙값 lag 44~58토큰으로 __init__ 조회"),
+        "RVF-07": ("수평 ~72–80열 하드 줄바꿈 리셋-앤-드레인 적분기", "개행 직후 3개 샤드 +z 임펄스 · 우측 감쇠 → 8개 GDN 연산자 합의"),
+        "RVF-08": ("동질 다원소(≥3 항목) 열거 다중도 스칼라 (복사 루프 억제)", "L02→L04→L06 GDN 누적(82.9%) → L07 Attn Head 4 (lag 4–6) 판독"),
+        "RVF-09": ("다중 시간 척도(B128+B4+B1) 거시 설명 산문 대 메타데이터 축", "4개 샤드 · L16 GDN Head 6 연산자 6개 합의 → B1_delta#3842"),
+        "RVF-10": ("3차원 포럼·Q&A 타임스탬프 상태 다양체 (산문·시각·날짜 직교)", "저속 B128#122 반송파 × 5개 고속 문맥 열 (3D가 1D 대비 +49.9%)"),
+        "RVF-11": ("3-샤드 구조 경계(\\n) → 내장 숫자 → 산문 어간 사다리", "L16 GDN Head 6 연산자 8개가 슈어 블록 4:4 분극화 → B1_delta#3842"),
+        "RVF-12": ("3차원 BPE 다자리 숫자 방출 상태 머신 (' ' → '0'..'9' → 지속)", "z2 공백 호출 → z0 0..9 전수 개방 → z1 다자리 지속 (3D +78.4%)"),
+    }
+    en_titles = {
+        "RVF-01": ("Intra-numeral digit-place progression ladder", "L00_mlp (80.8%) write → L01 GDN Op#65 (Head 11, lag=1)"),
+        "RVF-02": ("Spatiotemporal ('in'+year) vs. surface/day ('on') relay", "L00 polarity → L01 GDN transports onto ' the' → Op#1030 (lag=2)"),
+        "RVF-03": ("Quantitative argument spine (+z) vs. clause/symbol opener (-z)", "6 shards · 17 consensus GDN operators in 4 guilds → penetrates L23"),
+        "RVF-04": ("Closed integer boundary (+z) vs. open decimal interior (-z)", "L03_mlp + L02_gdn write → Op#540/#1520 (Head 1, lag=1)"),
+        "RVF-05": ("Cross-domain horizontal line-progress & wrap-pressure axis", "Coalesces Python B4#727 ⊕ prose B1#3595 → B1_delta#285 (31.89× read)"),
+        "RVF-06": ("Object-handle attribute (self.attr) long-range lookup", "L07 Full-Attn Head 2 jumps median lag 44–58 tokens to __init__"),
+        "RVF-07": ("Horizontal ~72–80 col reset-and-drain line-wrap integrator", "3 post-newline impulse shards + intra-line drain → 8 GDN ops"),
+        "RVF-08": ("Homogeneous ≥3-item list multiplicity scalar (anti-loop)", "L02→L04→L06 GDN builds 82.9% → L07 Attn Head 4 reads at lag 4–6"),
+        "RVF-09": ("Multi-timescale (B128+B4+B1) expository vs. catalog regime", "4 shards · 6 L16 GDN Head-6 operators → shared target B1_delta#3842"),
+        "RVF-10": ("3-D timestamped forum/Q&A manifold (header · HH:MM · date)", "Slow B128#122 carrier × 5 fast columns (3-D beats best 1-D by +49.9%)"),
+        "RVF-11": ("3-shard block-opener (\\n) → numeral → running-prose ladder", "8 L16 GDN Head-6 ops polarized 4:4 across Schur blocks → B1_delta#3842"),
+        "RVF-12": ("3-D BPE multi-digit emission state machine (' ' → '0'..'9')", "z2 space trigger → z0 opens all '0'..'9' top-10 → z1 continuation (+78.4%)"),
+    }
+
+    units_rvf = []
+    for v in rvf12["vfs"]:
+        slot = v["slot"]
+        verdict_raw = v["audited_verdict"]
+        v_short = "buffered" if "buffered" in verdict_raw else verdict_raw
+        is_supp = slot == "RVF-10"
+        h_full = v["holdout_supp_full_sel_x"] if is_supp else v["holdout_full_sel_x"]
+        h_read = v["holdout_supp_read_sel_x"] if is_supp else v["holdout_read_sel_x"]
+        p_span = v["patching"]["span"]["selectivity_x"]
+        p_read = v["patching"]["mixer_read_span"]["selectivity_x"]
+        p_last = v["patching"]["last_tok"]["selectivity_x"]
+        peak_x = max(v["effective_gate_sel_x"], h_full, h_read, v["best_patch_sel_x"])
+        t_ko, p_ko = ko_titles[slot]
+        t_en, p_en = en_titles[slot]
+        units_rvf.append({
+            "slot": slot,
+            "uid": v["uid"],
+            "layer": v["layer"],
+            "type": "attn" if v["layer_type"] == "full_attention" else "gdn",
+            "mode": v["mode"],
+            "dim": v["dim_VF"],
+            "n_shards": v["n_shards"],
+            "n_ops": v["n_ops"],
+            "gate_x": round(v["effective_gate_sel_x"], 2),
+            "hold_full_x": round(h_full, 2),
+            "hold_read_x": round(h_read, 2),
+            "span_x": round(p_span, 2),
+            "read_span_x": round(p_read, 2),
+            "last_tok_x": round(p_last, 2),
+            "best_patch_x": round(v["best_patch_sel_x"], 2),
+            "best_mode": v["best_patch_mode"],
+            "best_sign": v["best_patch_sign"],
+            "peak_x": round(peak_x, 2),
+            "supp_star": is_supp,
+            "verdict": v_short,
+            "title_ko": t_ko,
+            "title_en": t_en,
+            "path_ko": p_ko,
+            "path_en": p_en,
+        })
+
+    # 3D vs 1D manifold advantage on RVF-12 (span) & RVF-10 (last_tok)
+    v12_m = next(x for x in rvf12["vfs"] if x["slot"] == "RVF-12")["manifold_3d_vs_1d"]["span"]
+    v10_m = next(x for x in rvf12["vfs"] if x["slot"] == "RVF-10")["manifold_3d_vs_1d"]["last_tok"]
+    gain_v12 = (v12_m["full_3D"]["mean_bidirectional_half_swing_nats"] / v12_m["axis_z0_1D"]["mean_bidirectional_half_swing_nats"] - 1.0)
+    gain_v10 = (v10_m["full_3D"]["mean_bidirectional_half_swing_nats"] / v10_m["axis_z0_1D"]["mean_bidirectional_half_swing_nats"] - 1.0)
+
+    # Ordinal 6-D internal fiber breakdown (#2454 = "3/three/third/March/Wednesday")
+    a2454 = orda["ordinal_6d_internal_anatomy"]["2454"]
+    fibers_2454 = [
+        {"label_en": "Axis 0: u_on (ON/OFF & θ₃ ray)", "label_ko": "제0축: u_on (온오프 · θ₃ 시계바늘)", "share": round(100.0 * a2454["dim0_on_off_ray_energy_share"], 1)},
+        {"label_en": "Perp 1: Algebraic exp vs. cardinal scale", "label_ko": "직교1축: 수식 지수(x³) 대 수사 스케일", "share": round(100.0 * a2454["perp_5d_axes"][0]["energy_share_of_total_6d"], 1)},
+        {"label_en": "Perp 2: Word/Roman vs. digit string", "label_ko": "직교2축: 영단어·로마자 대 숫자열 디지트", "share": round(100.0 * a2454["perp_5d_axes"][1]["energy_share_of_total_6d"], 1)},
+        {"label_en": "Perp 3: Calendar/year vs. math ratio", "label_ko": "직교3축: 달력·연도(March) 대 대수 비율", "share": round(100.0 * a2454["perp_5d_axes"][2]["energy_share_of_total_6d"], 1)},
+        {"label_en": "Perp 4–5: Code index vs. idiom", "label_ko": "직교4–5축: 배열 인덱싱 대 배수 관용구", "share": round(100.0 * (a2454["perp_5d_axes"][3]["energy_share_of_total_6d"] + a2454["perp_5d_axes"][4]["energy_share_of_total_6d"]), 1)},
+    ]
+
+    # Qwen3.5-2B 32K 4-Band depth summary across all 24 layers
+    b2_layers = [b2_32k["layers"][str(i)] for i in range(24)]
+    b2_wr = [x["holdout"]["chart_sparse_write_r2_exact_replay"] for x in b2_layers]
+    b2_iso_h = sum(x["transport"]["real_pile"]["n_heteromorphic_partial_isometries"] for x in b2_layers)
+    l0_slow_sh = 1.0 - b2_32k["layers"]["0"]["holdout"]["four_band"]["b1"]["var_share"]
+    l19_slow_sh = 1.0 - b2_32k["layers"]["19"]["holdout"]["four_band"]["b1"]["var_share"]
+
+    data_rvf = {
+        "units": units_rvf,
+        "manifold_3d": {
+            "rvf12": {
+                "title_en": "RVF-12 (L22 3-D Digit State Machine, span)",
+                "title_ko": "RVF-12 (22층 3차원 숫자 방출 머신, 구간 패칭)",
+                "gain_pct": f"+{100.0 * gain_v12:.1f}%",
+                "bars": [
+                    {"lbl_en": "Full 3-D VF", "lbl_ko": "3차원 전체 VF", "nats": round(v12_m["full_3D"]["mean_bidirectional_half_swing_nats"], 3), "sel": v12_m["full_3D"]["selectivity_vs_random_x"]},
+                    {"lbl_en": "z₀ ('0'..'9' gate)", "lbl_ko": "z₀ ('0'..'9' 개방)", "nats": round(v12_m["axis_z0_1D"]["mean_bidirectional_half_swing_nats"], 3), "sel": v12_m["axis_z0_1D"]["selectivity_vs_random_x"]},
+                    {"lbl_en": "z₂ (pre-num ' ')", "lbl_ko": "z₂ (직전 공백 ' ')", "nats": round(v12_m["axis_z2_1D"]["mean_bidirectional_half_swing_nats"], 3), "sel": v12_m["axis_z2_1D"]["selectivity_vs_random_x"]},
+                    {"lbl_en": "z₁ (multi-digit)", "lbl_ko": "z₁ (다자리 지속)", "nats": round(v12_m["axis_z1_1D"]["mean_bidirectional_half_swing_nats"], 3), "sel": v12_m["axis_z1_1D"]["selectivity_vs_random_x"]},
+                ],
+            },
+            "rvf10": {
+                "title_en": "RVF-10 (L20 3-D Forum Timestamp Manifold, [-1])",
+                "title_ko": "RVF-10 (20층 3차원 포럼 시각·날짜 다양체, [-1])",
+                "gain_pct": f"+{100.0 * gain_v10:.1f}%",
+                "bars": [
+                    {"lbl_en": "Full 3-D VF", "lbl_ko": "3차원 전체 VF", "nats": round(v10_m["full_3D"]["mean_bidirectional_half_swing_nats"], 3), "sel": v10_m["full_3D"]["selectivity_vs_random_x"]},
+                    {"lbl_en": "z₀ (prose vs hdr)", "lbl_ko": "z₀ (본문 대 헤더)", "nats": round(v10_m["axis_z0_1D"]["mean_bidirectional_half_swing_nats"], 3), "sel": v10_m["axis_z0_1D"]["selectivity_vs_random_x"]},
+                    {"lbl_en": "z₂ (DD Mon YYYY)", "lbl_ko": "z₂ (달력 날짜)", "nats": round(v10_m["axis_z2_1D"]["mean_bidirectional_half_swing_nats"], 3), "sel": v10_m["axis_z2_1D"]["selectivity_vs_random_x"]},
+                    {"lbl_en": "z₁ (HH:MM clock)", "lbl_ko": "z₁ (HH:MM 시각)", "nats": round(v10_m["axis_z1_1D"]["mean_bidirectional_half_swing_nats"], 3), "sel": v10_m["axis_z1_1D"]["selectivity_vs_random_x"]},
+                ],
+            },
+        },
+        "ordinal_fibers_2454": fibers_2454,
+    }
+
+    gate_vals = [u["gate_x"] for u in units_rvf]
+    m_rvf = {
+        "rvf_seed": str(rvf12["seed"]),
+        "rvf_catalog": str(rvf12["total_catalog_size"]),
+        "rvf_n_drawn": str(rvf12["n_drawn"]),
+        "rvf_gate_min": f"{min(gate_vals):.2f}×",
+        "rvf_gate_max": f"{max(gate_vals):.2f}×",
+        "rvf_gate_mean": f"{rvf12['mean_effective_gate_sel_x']:.2f}×",
+        "rvf_strong_cnt": str(rvf12["verdict_counts"]["strong"]),
+        "rvf_sel_cnt": str(rvf12["verdict_counts"]["selective"]),
+        "rvf_e2e_cnt": str(rvf12["verdict_counts"]["strong"] + rvf12["verdict_counts"]["selective"]),
+        "rvf_e2e_pct": pct1((rvf12["verdict_counts"]["strong"] + rvf12["verdict_counts"]["selective"]) / rvf12["n_drawn"]),
+        "rvf_buf_cnt": str(rvf12["verdict_counts"]["sublayer-strong / final-logit buffered"]),
+        "rvf_rvf05_read_x": "31.89×",
+        "rvf_rvf07_read_x": "13.80×",
+        "rvf_rvf12_gain": f"+{100.0 * gain_v12:.1f}%",
+        "rvf_rvf10_gain": f"+{100.0 * gain_v10:.1f}%",
+        "rvf_rvf12_patch_x": "12.47×",
+        "rvf_2b_wr_min": f3(min(b2_wr)),
+        "rvf_2b_wr_max": f3(max(b2_wr)),
+        "rvf_2b_iso_hetero": str(b2_iso_h),
+        "rvf_2b_l0_slow": pct0(l0_slow_sh),
+        "rvf_2b_l19_slow": pct0(l19_slow_sh),
+        "rvf_vf27_sel": f"{cvf08['L12_MLP_VF27_1D_Possessive_vs_Interrogative']['selectivity_vs_random_x']:.2f}×",
+    }
+    return data_rvf, m_rvf
 
 
 def build_benchmark(cn: dict) -> tuple[dict, dict]:
@@ -776,8 +1000,8 @@ def build_benchmark(cn: dict) -> tuple[dict, dict]:
         {
             "dim_en": "Residual 6-coordinate subspace capture",
             "dim_ko": "잔차 스트림 6개 좌표의 에너지 포착률",
-            "s5_en": "100.0% of learned 6-D chart (#3933: 88.6% 2-D circle; #1911: 94.4% 2-D circle)",
-            "s5_ko": "학습된 6차원 차트 전체 포착 (#3933: 주 평면 88.6%, #1911: 주 평면 94.4%)",
+            "s5_en": "100.0% of learned 6-D chart (#3933: 88.6% 2-D circle; #1272 + ordinal shards Trait #0: 96.8% k=1 ring)",
+            "s5_ko": "학습된 6차원 차트 전체 포착 (#3933: 주 평면 88.6%, #1272 + 서수 파편 Trait #0: 순환 순도 96.8%)",
             "nr_en": "S_A: 8.15%, D_A: 8.00% (1.23% of ||W_out[:,O_A]||²), S_B1: 6.03%, S_B2: 7.30%",
             "nr_ko": "S_A: 8.15%, D_A: 8.00% (출력 가중치 노름의 1.23%), S_B1: 6.03%, S_B2: 7.30%",
         },
@@ -863,6 +1087,12 @@ def main() -> None:
     sr = load_tracked(args.scratch_dir / "multitimescale_geom_s5" / "stack_and_recoil_refinement.json", sources)
     cn = load_tracked(args.scratch_dir / "corresponding_neurons_summary.json", sources)
     prereg = load_tracked(args.scratch_dir / "random_audit_s5" / "preregistered_random_16_units_s20261202.json", sources)
+    p2 = load_tracked(args.scratch_dir / "poc_phase2_row_types" / "poc_phase2_polymorphic_row_types_results.json", sources)
+    z7f = load_tracked(args.scratch_dir / "poc_phase2_row_types" / "z7_sum_type_forensics.json", sources)
+    orda = load_tracked(args.scratch_dir / "poc_phase2_row_types" / "ordinal_6d_anatomy.json", sources)
+    cvf08 = load_tracked(args.scratch_dir / "rowscope_vf_universal" / "causal_0p8b_vf_results.json", sources)
+    b2_32k = load_tracked(args.gt_root / "statescope_qwen2b_4band_fullseq32k" / "s5_2b_4band_32k_all24_gt.json", sources)
+    rvf12 = load_tracked(args.gt_root / "statescope" / "rvf_random_audit_2b" / "rvf_random12_master_audit.json", sources)
 
     dossiers = {}
     for p in sorted((args.scratch_dir / "random_audit_s5" / "dossiers").glob("U*.json")):
@@ -871,11 +1101,13 @@ def main() -> None:
 
     arch, atlas4b, m_b4 = build_architecture_and_4b(b4, mt, h2h)
     data_lc, m_lc = build_linecount(lc, h2h)
-    data_poly, m_poly = build_polymorphic(pz, cc, ms, ca, t4)
-    data_ctx, m_ctx = build_contextual(prereg, dossiers, sr, mt)
+    data_poly, m_poly = build_polymorphic(pz, cc, ms, ca, t4, p2, z7f, orda, cvf08)
+    data_ctx, m_ctx = build_contextual(prereg, dossiers, sr, mt, p2)
+    data_rvf, m_rvf = build_rvf(rvf12, cvf08, orda, b2_32k)
     data_bm, m_bm = build_benchmark(cn)
 
     metrics = {
+        "n_tracked_sources": str(len(sources)),
         "layers_08b": "24",
         "dim_08b": "1,024",
         "slow_charts": "512",
@@ -893,6 +1125,7 @@ def main() -> None:
         **m_lc,
         **m_poly,
         **m_ctx,
+        **m_rvf,
         **m_bm,
     }
 
@@ -903,6 +1136,7 @@ def main() -> None:
         "linecount": data_lc,
         "polymorphic": data_poly,
         "contextual": data_ctx,
+        "rvf": data_rvf,
         "atlas4b": atlas4b,
         "benchmark": data_bm,
     }

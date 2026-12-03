@@ -4,8 +4,8 @@ Checks:
 - Desktop (1280x900), Tablet (820x1100), and Mobile (375x800) in Light and Dark schemes
 - Zero console errors/warnings, zero page errors, zero failed requests, zero external host requests
 - Zero horizontal scroll before and after opening all expandable data tables
-- Full interactive state transitions across all 6 SVG figures and theme toggle
-- Graceful No-JavaScript degradation (all 5 tables visible, zero .js-only shells visible)
+- Full interactive state transitions across all 7 SVG figures and theme toggle
+- Graceful No-JavaScript degradation (all 6 tables visible, zero .js-only shells visible)
 - Print layout check + optional OG social card regeneration (--update-card)
 
 Usage:
@@ -36,7 +36,7 @@ VIEWS = [
 
 
 async def exercise_interactions(page, label: str, problems: list[str]) -> None:
-    # Wait for all 6 SVG figures to mount
+    # Wait for all 7 SVG figures to mount
     for sel in (
         "#arch-diagram-plot svg",
         "#arch-metrics-plot svg",
@@ -46,6 +46,8 @@ async def exercise_interactions(page, label: str, problems: list[str]) -> None:
         "#poly-dose-plot svg",
         "#ctx-left-plot svg",
         "#ctx-right-plot svg",
+        "#rvf-left-plot svg",
+        "#rvf-right-plot svg",
         "#b4-atlas-plot svg",
         "#bm-bars-plot svg",
     ):
@@ -65,6 +67,7 @@ async def exercise_interactions(page, label: str, problems: list[str]) -> None:
 
     # 3. Polymorphic cyclic operator controls, projections & 3-stage morph
     await page.locator('#poly-domain-seg button[data-value="weekdays"]').click()
+    await page.locator('#poly-proj-seg button[data-value="decomp"]').click()
     await page.locator('#poly-proj-seg button[data-value="pca"]').click()
     await page.locator('#poly-proj-seg button[data-value="harmonic"]').click()
     await page.locator('#poly-proj-seg button[data-value="quotient"]').click()
@@ -88,7 +91,14 @@ async def exercise_interactions(page, label: str, problems: list[str]) -> None:
     await page.locator("#ctx-stack-slider").dispatch_event("input")
     await page.locator('#ctx-tab-seg button[data-value="audit"]').click()
 
-    # 5. 4B 32-layer atlas modes & slider
+    # 5. RowScope-VF Random-12 explorer & 3D/fiber views
+    await page.locator('#rvf-right-seg button[data-value="dim3d"]').click()
+    await page.locator('#rvf-right-seg button[data-value="fibers"]').click()
+    await page.locator('#rvf-right-seg button[data-value="channels"]').click()
+    await page.locator("#rvf-left-plot svg circle.pt-hit").nth(11).click()
+    await page.locator("#rvf-left-plot svg circle.pt-hit").nth(4).click()
+
+    # 6. 4B 32-layer atlas modes & slider
     for m in ("replay", "cyclic", "iso", "rw"):
         await page.locator(f'#b4-metric-seg button[data-value="{m}"]').click()
     await page.locator("#b4-layer-slider").fill("9")
@@ -133,10 +143,20 @@ async def run_locale(browser, base_url: str, lang: str, shots_dir: Path | None, 
             shots_dir.mkdir(parents=True, exist_ok=True)
             await page.screenshot(path=str(shots_dir / f"{label}-full.png"), full_page=True)
             if view_name == "desktop-light":
-                for fig_id in ("fig-arch", "fig-linecount", "fig-polymorphic", "fig-contextual", "fig-atlas4b", "fig-benchmark"):
+                for fig_id in ("fig-arch", "fig-linecount", "fig-polymorphic", "fig-contextual", "fig-rvf", "fig-atlas4b", "fig-benchmark"):
                     await page.locator(f"#{fig_id}").screenshot(path=str(shots_dir / f"{label}-{fig_id}.png"))
-                # Capture all 4 polymorphic states on weekdays for visual inspection
+                # Capture RowScope-VF 3D and fiber sub-views
+                await page.locator('#rvf-right-seg button[data-value="dim3d"]').click()
+                await page.locator("#fig-rvf").screenshot(path=str(shots_dir / f"{label}-fig-rvf-dim3d.png"))
+                await page.locator('#rvf-right-seg button[data-value="fibers"]').click()
+                await page.locator("#fig-rvf").screenshot(path=str(shots_dir / f"{label}-fig-rvf-fibers.png"))
+                await page.locator('#rvf-right-seg button[data-value="channels"]').click()
+                # Capture all 5 polymorphic states on weekdays & months decomp for visual inspection
+                await page.locator('#poly-proj-seg button[data-value="decomp"]').click()
+                await page.locator("#fig-polymorphic").screenshot(path=str(shots_dir / f"{label}-poly-months-decomp.png"))
                 await page.locator('#poly-domain-seg button[data-value="weekdays"]').click()
+                await page.locator('#poly-proj-seg button[data-value="decomp"]').click()
+                await page.locator("#fig-polymorphic").screenshot(path=str(shots_dir / f"{label}-poly-weekdays-decomp.png"))
                 await page.locator('#poly-stage-seg button[data-value="0"]').click()
                 await page.locator("#fig-polymorphic").screenshot(path=str(shots_dir / f"{label}-poly-weekdays-stage1-pca.png"))
                 await page.locator('#poly-stage-seg button[data-value="50"]').click()
@@ -183,8 +203,8 @@ async def run_locale(browser, base_url: str, lang: str, shots_dir: Path | None, 
     for i in range(await folds.count()):
         await folds.nth(i).click()
     vis_tables = await page_nojs.locator("table.data-table:visible").count()
-    if vis_tables != 5:
-        problems.append(f"no-js-{lang}: expected 5 visible tables, got {vis_tables}")
+    if vis_tables != 6:
+        problems.append(f"no-js-{lang}: expected 6 visible tables, got {vis_tables}")
     print(f"no-js-{lang}: {vis_tables} tables visible, {vis_js} js-only visible")
     await ctx_nojs.close()
 

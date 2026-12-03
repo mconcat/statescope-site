@@ -26,10 +26,11 @@
     <nav class="nav-links" aria-label="Sections">
       <a href="#architecture">01 · Architecture</a>
       <a href="#line-counting">02 · Line Counting</a>
-      <a href="#polymorphic">03 · Polymorphic Operators</a>
-      <a href="#contextual">04 · Contextual &amp; Stack</a>
-      <a href="#scale-4b">05 · 4B Depth Atlas</a>
-      <a href="#neuron-benchmark">06 · Neuron Benchmark</a>
+      <a href="#polymorphic">03 · Polymorphic Ops</a>
+      <a href="#contextual">04 · Context &amp; Stack</a>
+      <a href="#virtual-fields">05 · Virtual Fields</a>
+      <a href="#scale-4b">06 · 4B Depth Atlas</a>
+      <a href="#neuron-benchmark">07 · Neuron Benchmark</a>
     </nav>
     <div class="top-actions">
       <a class="pill-btn" href="ko/" hreflang="ko">한국어</a>
@@ -45,29 +46,29 @@
     <p class="eyebrow">Mechanistic Interpretability of Hybrid Language Models</p>
     <h1>Coupled Subspace State Charts and All-Sublayer Sparse Operators for Geometric Circuit Tracing</h1>
     <p class="hero-abstract">
-      Modern hybrid language models interleave recurrent linear-attention sequence mixers (<code>GatedDeltaNet</code>), softmax <code>Full-Attention</code>, and gated feedforward blocks (<code>SwiGLU</code>). Inside these architectures, task state lives on multi-dimensional, non-axis-aligned residual manifolds—circles, antiparallel difference planes, and push–pop stacks—while decisive state transitions happen inside sequence mixers rather than MLPs alone. <strong>StateScope</strong> couples a <strong>Two-Band Subspace-Aware Sparse Autoencoder (SASA)</strong> over the residual stream with <strong>Anchored Rank-{{m|molt_rank}} Sparse Mixtures of Linear Transforms (MOLT)</strong> across every mixer and MLP sublayer, closing multi-layer <code>State Chart → Sparse Operator → Delta Chart</code> circuits across <code>Qwen3.5-0.8B</code> ({{m|layers_08b}} layers) and <code>Qwen3.5-4B</code> ({{m|layers_4b}} layers).
+      Modern hybrid language models interleave recurrent linear-attention sequence mixers (<code>GatedDeltaNet</code>), softmax <code>Full-Attention</code>, and gated feedforward blocks (<code>SwiGLU</code>). Inside these architectures, task state lives on multi-dimensional, non-axis-aligned residual manifolds—circles, antiparallel difference planes, push–pop stacks, and multi-axis emission state machines—while decisive state transitions happen inside sequence mixers rather than MLPs alone. <strong>StateScope</strong> couples multi-timescale <strong>Subspace-Aware Sparse Autoencoders (SASA)</strong> over the residual stream with <strong>Anchored Rank-{{m|molt_rank}} Sparse Mixtures of Linear Transforms (MOLT)</strong> across every mixer and MLP sublayer and <strong>Virtual Geometric Fields (RowScope-VF)</strong> inferred via Grassmannian operator read consensus, closing multi-layer causal circuits across <code>Qwen3.5-0.8B</code> ({{m|layers_08b}} layers), <code>2B</code> (32K 4-Band), and <code>4B</code> ({{m|layers_4b}} layers).
     </p>
 
     <div class="stat-strip">
       <div class="stat-card">
         <span class="k">4B GatedDeltaNet Exact Replay R²</span>
         <span class="v">{{m|gdn_write_r2_median}}</span>
-        <span class="s">Median across {{m|gdn_layers_4b}} layers · {{m|dead_chart_pct}} dead charts</span>
+        <span class="s">Median across {{m|gdn_layers_4b}} layers · {{m|dead_chart_pct}} dead (2B 32K: {{m|rvf_2b_wr_min}}–{{m|rvf_2b_wr_max}})</span>
       </div>
       <div class="stat-card">
-        <span class="k">Dynamic Line-Wrap Steering</span>
+        <span class="k">1-D Row-Type Line-Wrap Steering</span>
         <span class="v">{{m|lc_c44_delta_2x}} logits</span>
-        <span class="s">Single {{m|fast_dim}}-D chart #{{m|lc_l12_chart}} edit at c = 44 (cos = {{m|lc_l12_cos_cw}})</span>
+        <span class="s">L12 chart #{{m|lc_l12_chart}} (single 1-D axis carries {{m|lc_p2_1d_share}} of 6-D shift)</span>
       </div>
       <div class="stat-card">
-        <span class="k">Polymorphic Cyclic Transport</span>
-        <span class="v">{{m|l23_gh_share}}</span>
-        <span class="s">Mediated by one (g → h) chart pair at 4B L23</span>
+        <span class="k">Blind RowScope-VF Read Selectivity</span>
+        <span class="v">{{m|rvf_rvf05_read_x}}</span>
+        <span class="s">{{m|rvf_e2e_cnt}} / {{m|rvf_n_drawn}} random 2B VFs end-to-end causal (L+1 gate mean {{m|rvf_gate_mean}})</span>
       </div>
       <div class="stat-card">
         <span class="k">Held-Out Partial Isometries</span>
         <span class="v">{{m|iso_real}} vs. {{m|iso_shuf}}</span>
-        <span class="s">{{m|iso_snr}} over source-shuffled null ({{m|iso_hetero_pct}} g ≠ h)</span>
+        <span class="s">4B {{m|iso_snr}} over shuffled ({{m|iso_hetero_pct}} g ≠ h · 2B {{m|rvf_2b_iso_hetero}})</span>
       </div>
     </div>
   </section>
@@ -145,7 +146,7 @@
           At the start of each line, 8th-layer MLP operator <code>#{{m|lc_l8_op}}</code> fires with gate {{m|lc_l8_first}} on the first token after a newline and drops to {{m|lc_l8_mid}} mid-line, resetting the recurrent column state. At <code>resid_mid.9</code> (immediately after the 9th-layer <code>GatedDeltaNet</code> mixer), fast SASA chart <code>#{{m|lc_l9_chart}}</code> ({{m|fast_dim}} directions) tracks pure character count <i>c</i> at out-of-fold <i>R</i>² = {{m|lc_l9_r2_c}}—matching 100% of the full {{m|dim_08b}}-dimensional residual linear ceiling ({{m|lc_l9_ceil_c}})—while carrying almost zero width variance (<i>R</i>²(<i>W</i>) = {{m|lc_l9_r2_w}}). Decomposing the 9th-layer <code>GatedDeltaNet</code> mixer with MOLT recovers {{m|lc_l9_molt_share}} of the full mixer's causal count-swap effect ({{m|lc_l9_top4_share}} from the top four rank-{{m|molt_rank}} operators alone).
         </p>
         <p>
-          At layer 12, after recurrent head 13 integrates historical line length, <code>resid_mid.12</code> fast SASA chart <code>#{{m|lc_l12_chart}}</code> merges <i>c</i> and <i>W</i> inside a single {{m|fast_dim}}-D frame by aligning their readouts nearly <strong>antiparallel</strong> (cos(∇<sub><i>c</i></sub>, ∇<sub><i>W</i></sub>) = {{m|lc_l12_cos_cw}}), predicting signed remaining budget <i>c</i> − <i>W</i> at out-of-fold <i>R</i>² = {{m|lc_l12_r2_cmw}} ({{m|lc_l12_ratio}} the runner-up chart <code>#{{m|lc_l12_runner_chart}}</code> at {{m|lc_l12_runner_r2}}). Downstream <code>GatedDeltaNet</code> operators read a fixed threshold along chart <code>#{{m|lc_l12_chart}}</code>'s difference axis, which translates in character space into a <strong>rightward-shifting gate X-crossing</strong> between line-continuation suppressors (L12 <code>#{{m|lc_l12_op_supp}}</code>, L21 <code>#{{m|lc_l21_op_supp}}</code>) and newline triggers (L12 <code>#{{m|lc_l12_op_trig}}</code>, L21 <code>#{{m|lc_l21_op_trig}}</code> and <code>#{{m|lc_l21_op_aux}}</code>) tracking the model's −2 logit crossings at {{m|lc_cross_40}}, {{m|lc_cross_60}}, {{m|lc_cross_80}}, and {{m|lc_cross_100}} characters: L21 operator <code>#{{m|lc_l21_op_trig}}</code> reaches {{m|lc_l21_w40_c34}} at <i>c</i> = 34 (<i>W</i> = 40), {{m|lc_l21_w60_c50}} at <i>c</i> = 50 (<i>W</i> = 60), {{m|lc_l21_w80_c74}} at <i>c</i> = 74 (<i>W</i> = 80), and {{m|lc_l21_w100_c90}} at <i>c</i> = 90 (<i>W</i> = 100). Translating <strong>only the {{m|fast_dim}} coordinates of L12 chart <code>#{{m|lc_l12_chart}}</code></strong> toward width 40 on width-100 text (edit norm {{m|lc_edit_norm}}) boosts the newline margin at <i>c</i> = 44 by <strong>{{m|lc_c44_delta_2x}} logits</strong> ({{m|lc_c44_clean}} to {{m|lc_c44_2x}}, versus {{m|lc_c44_rand_2x}} for a norm-matched random {{m|fast_dim}}-D edit).
+          At layer 12, after recurrent head 13 integrates historical line length, <code>resid_mid.12</code> fast SASA chart <code>#{{m|lc_l12_chart}}</code> merges <i>c</i> and <i>W</i> inside a single {{m|fast_dim}}-D frame by aligning their readouts nearly <strong>antiparallel</strong> (cos(∇<sub><i>c</i></sub>, ∇<sub><i>W</i></sub>) = {{m|lc_l12_cos_cw}}), predicting signed remaining budget <i>c</i> − <i>W</i> at out-of-fold <i>R</i>² = {{m|lc_l12_r2_cmw}} ({{m|lc_l12_ratio}} the runner-up chart <code>#{{m|lc_l12_runner_chart}}</code> at {{m|lc_l12_runner_r2}}). Downstream <code>GatedDeltaNet</code> operators read a fixed threshold along chart <code>#{{m|lc_l12_chart}}</code>'s difference axis, which translates in character space into a <strong>rightward-shifting gate X-crossing</strong> between line-continuation suppressors (L12 <code>#{{m|lc_l12_op_supp}}</code>, L21 <code>#{{m|lc_l21_op_supp}}</code>) and newline triggers (L12 <code>#{{m|lc_l12_op_trig}}</code>, L21 <code>#{{m|lc_l21_op_trig}}</code> and <code>#{{m|lc_l21_op_aux}}</code>) tracking the model's −2 logit crossings at {{m|lc_cross_40}}, {{m|lc_cross_60}}, {{m|lc_cross_80}}, and {{m|lc_cross_100}} characters: L21 operator <code>#{{m|lc_l21_op_trig}}</code> reaches {{m|lc_l21_w40_c34}} at <i>c</i> = 34 (<i>W</i> = 40), {{m|lc_l21_w60_c50}} at <i>c</i> = 50 (<i>W</i> = 60), {{m|lc_l21_w80_c74}} at <i>c</i> = 74 (<i>W</i> = 80), and {{m|lc_l21_w100_c90}} at <i>c</i> = 90 (<i>W</i> = 100). Translating <strong>only the {{m|fast_dim}} coordinates of L12 chart <code>#{{m|lc_l12_chart}}</code></strong> toward width 40 on width-100 text (edit norm {{m|lc_edit_norm}}) boosts the newline margin at <i>c</i> = 44 by <strong>{{m|lc_c44_delta_2x}} logits</strong> ({{m|lc_c44_clean}} to {{m|lc_c44_2x}}, versus {{m|lc_c44_rand_2x}} for a norm-matched random control), and applying post-hoc <i>SO</i>(6) consensus row-type unification (<code>0.0000</code> FVU delta) isolates <strong>a single 1-D quotient axis ({{m|lc_p2_1d_shift}} nats) carrying {{m|lc_p2_1d_share}} of the full 6-D causal shift ({{m|lc_p2_6d_shift}} nats)</strong>.
         </p>
       </div>
 
@@ -215,16 +216,16 @@
   <section class="band" id="polymorphic" aria-labelledby="h-polymorphic">
     <div class="wrap">
       <div class="prose">
-        <span class="sec-num">03 · CIRCUIT II — GENERIC POLYMORPHIC CYCLIC OPERATORS</span>
-        <h2 id="h-polymorphic">One antagonistic pair of attention operators steps forward and backward across cyclic manifolds of different orders</h2>
+        <span class="sec-num">03 · CIRCUIT II — DOMAIN TYPES × ABSTRACT ORDINAL SHARDS &amp; POLYMORPHIC CYCLIC OPERATORS</span>
+        <h2 id="h-polymorphic">Domain charts constrain the vocabulary lattice while shared 1-D ordinal shards plant angular needles rotated by one antagonistic operator pair</h2>
         <p>
-          Does a transformer learn separate lookup tables to advance months, weekdays, seasons, and numerals, or does it share a generic group-transition operator across ordered manifolds? Decomposing layer {{m|poly_layer_08b}}'s output-gated <code>Full-Attention</code> sublayer in <code>Qwen3.5-0.8B</code> reveals a single antagonistic pair of rank-{{m|molt_rank}} operators—<strong>operator <code>#{{m|poly_op_next}}</code> (<code>+1</code> successor)</strong> and <strong>operator <code>#{{m|poly_op_prev}}</code> (<code>-1</code> predecessor)</strong>—driving cyclic transitions across domains with distinct group orders.
+          Does a transformer learn separate lookup tables to advance months, weekdays, seasons, and numerals, or does it share a generic group-transition operator across ordered manifolds? Decomposing layer {{m|poly_layer_08b}}'s output-gated <code>Full-Attention</code> sublayer in <code>Qwen3.5-0.8B</code> reveals a single antagonistic pair of rank-{{m|molt_rank}} operators—<strong>operator <code>#{{m|poly_op_next}}</code> (<code>+1</code> successor)</strong> and <strong>operator <code>#{{m|poly_op_prev}}</code> (<code>-1</code> predecessor)</strong>—driving cyclic transitions across domains with distinct group orders. Dissecting the actual runtime <code>Top-{{m|fast_k}}</code> sparse SASA activations reveals that entity states are structured not inside one isolated chart, but as an <strong>orthogonal composition of a domain-type chart (product context) and shared abstract ordinal shards (sum-type values)</strong>.
         </p>
         <p>
-          On entity tokens, SASA embeds the 12 months inside {{m|fast_dim}}-D chart <code>#{{m|poly_months_g0}}</code> (top 2-D plane capturing {{m|poly_months_plane}} of variance; full 6-D geometry forming a fibered calendar cone <i>C</i>(<i>S</i>¹) × ℝ² that shares its <i>S</i>¹ phase across five languages, seasons, and holidays) and the 7 weekdays inside chart <code>#{{m|poly_weekdays_g0}}</code> (2-D plane share {{m|poly_weekdays_plane}}). Viewed along raw state-chart PCA axes, weekday PC1 is dominated by a non-cyclic weekend / <code>'S'</code>-initial fiber (leaving fundamental <i>k</i> = 1 Fourier purity at {{m|poly_weekdays_k1_pca}}), yet projecting into operator <code>#{{m|poly_op_next}}</code>'s workspace annihilates that fiber into the nullspace: its primary 2-D quotient plane (<code>SV1–2</code>) recovers a {{m|poly_weekdays_k1_quot}} (weekdays) and {{m|poly_months_k1_quot}} (months) pure <i>k</i> = 1 cyclic ring ({{m|poly_quotient_rank2}} rank-2 quotient pullback into delta charts <code>#{{m|poly_months_h0}}</code>·<code>#{{m|poly_months_h1}}</code> and <code>#{{m|poly_weekdays_h0}}</code>·<code>#{{m|poly_weekdays_h1}}</code>), while its secondary plane (<code>SV3–4</code>) carries high-frequency harmonics ({{m|poly_weekdays_k2_harm}} <i>k</i> = 2 on weekdays; {{m|poly_months_k23_harm}} <i>k</i> = 2, 3 on months) that narrow the cosine readout lobe against adjacent-step interference. Even though a 12-cycle steps by {{m|poly_months_step}} and a 7-cycle steps by {{m|poly_weekdays_step}}, operator <code>#{{m|poly_op_next}}</code> carries {{m|poly_months_share_414}} and {{m|poly_weekdays_share_414}} of the forward causal shift while operator <code>#{{m|poly_op_prev}}</code> carries {{m|poly_months_share_1368}} and {{m|poly_weekdays_share_1368}} of the backward shift. Swapping <strong>only operators <code>#{{m|poly_op_next}}</code> and <code>#{{m|poly_op_prev}}</code></strong> out of {{m|molt_ops}} flips predecessor prompts into successor predictions, rotating logit phase by {{m|poly_months_swap_deg}} ({{m|poly_months_swap_acc}} top-1 <code>+1</code> accuracy) on months and {{m|poly_weekdays_swap_deg}} ({{m|poly_weekdays_swap_acc}}) on weekdays.
+          Specifically, the 12 months activate month domain chart <code>#{{m|poly_months_g0}}</code> (constraining the readout vocabulary ring with coarse 2-D plane share {{m|poly_months_plane}}), while all 7 weekdays ({{m|poly_weekdays_dom_fires}}) activate universal weekday domain chart <code>#{{m|poly_weekdays_dom}}</code> (standalone <i>k</i> = 1 purity {{m|poly_weekdays_dom_k1}}); by contrast, chart <code>#{{m|poly_weekdays_g0}}</code>—which appeared to span the weekday ring ({{m|poly_weekdays_plane}} linear plane share, {{m|poly_weekdays_k1_pca}} raw PCA <i>k</i> = 1) under ungated linear projection—actually fires under hard sparse gating only on Saturday and Sunday ({{m|poly_weekdays_s_fires}}) as a weekend / <code>'S'</code>-initial bundle. Inside the 2-D rotation plane (<code>P12 / Trait #0</code>) read by operators <code>#{{m|poly_op_next}}</code> and <code>#{{m|poly_op_prev}}</code>, the domain charts (<code>#{{m|poly_weekdays_dom}}</code>, <code>#{{m|poly_months_g0}}</code>) contribute only small offsets ({{m|poly_dom_p12_min}}–{{m|poly_dom_p12_max}} norm), whereas <strong>cross-domain abstract <i>N</i>-th ordinal shards</strong>—<code>#3687</code> (<code>1/Jan</code>), <code>#1264</code> (<code>2/two/second/Feb/Tue</code>), <code>#2454</code> (<code>3/three/third/Mar/Wed</code>, {{m|poly_ord2454_lift}} Grassmann lift), <code>#2487</code> (<code>4/Thu/Apr</code>), and <code>#1628</code> (<code>5/Fri/May</code>)—supply <strong>3–5× larger angular needles ({{m|poly_ord_p12_min}}–{{m|poly_ord_p12_max}})</strong>. Each ordinal shard concentrates {{m|poly_ord_ray_min}}–{{m|poly_ord_ray_max}} of its 6-D energy along a single 1-D ON/OFF ray ({{m|poly_ord_sign_min}}–{{m|poly_ord_sign_max}} sign consistency) planted at angle <i>θ<sub>k</sub></i>; projecting into operator <code>#{{m|poly_op_next}}</code>'s workspace annihilates non-cyclic fibers into the nullspace so <code>SV1–2</code> recovers a {{m|poly_weekdays_k1_quot}} (full S5 code {{m|poly_weekdays_trait_k1}}) weekday and {{m|poly_months_k1_quot}} (full S5 code {{m|poly_months_trait_k1}}) month <i>k</i> = 1 quotient ring ({{m|poly_quotient_rank2}} rank-2 pullback into delta charts <code>#{{m|poly_months_h0}}</code>·<code>#{{m|poly_months_h1}}</code> and <code>#{{m|poly_weekdays_h0}}</code>·<code>#{{m|poly_weekdays_h1}}</code>), while <code>SV3–4</code> isolates beam-sharpening harmonics ({{m|poly_weekdays_k2_harm}} <i>k</i> = 2; {{m|poly_months_k23_harm}} <i>k</i> = 2, 3). On neutral prompts (<code>"In the sequence, after Wednesday comes"</code>), leaving the <code>P12</code> ordinal angle ("3rd") completely untouched (<code>0.00°</code>) while swapping only the orthogonal domain subspace <code>#{{m|poly_weekdays_dom}} → #{{m|poly_months_g0}}</code> surges the 4th month <code>" April"</code> by {{m|poly_swap_wed_apr}} logits (<code>Thursday → May</code> {{m|poly_swap_thu_may}}, <code>Friday → June</code> {{m|poly_swap_fri_jun}}); conversely, rotating only the 2-D blind virtual field <code>VF #0</code> coalesced from five ordinal shards (<i>k</i> = 1 {{m|poly_vf0_months_k1}} / {{m|poly_vf0_weekdays_k1}}) shifts next-month logits by {{m|poly_vf0_months_nats}} nats ({{m|poly_vf0_months_sel}} vs. random) and next-weekday logits by {{m|poly_vf0_weekdays_nats}} nats ({{m|poly_vf0_weekdays_sel}}).
         </p>
         <p>
-          Geometrically, a single linear operator steps both a 12-gon and a 7-gon by acting as a <strong>90° Lie-algebra tangent generator</strong>: relative to the sublayer's radial identity transport <i>M</i><sub>0</sub>, operator <code>#{{m|poly_op_next}}</code> writes nearly orthogonally along the circle tangent (cos(<i>W</i><sub>414</sub>, <i>M</i><sub>0</sub>) = {{m|poly_months_cos_m0}} on months, {{m|poly_weekdays_cos_m0}} on weekdays). Adding α<i>W</i><sub>414</sub> to <i>M</i><sub>0</sub> rotates phase by θ(α) = arctan(α‖<i>W</i><sub>414</sub>‖ / ‖<i>M</i><sub>0</sub>‖) ({{m|poly_months_atan}} and {{m|poly_weekdays_atan}} at unit dose), pushing every vertex into its immediate <code>+1</code> Voronoi readout wedge regardless of <i>N</i> while saturating smoothly below ±90° ({{m|poly_months_deg_m4}} to {{m|poly_months_deg_p6}} on months and {{m|poly_weekdays_deg_m4}} to {{m|poly_weekdays_deg_p6}} on weekdays across −4× to +6×). Clamping operator <code>#{{m|poly_op_next}}</code> (+3×) transfers zero-shot without retraining to seasons ({{m|poly_seasons_base}} → {{m|poly_seasons_steered}}, {{m|poly_seasons_shift}} logits), ordinal words ({{m|poly_ord_base}} → {{m|poly_ord_steered}}, {{m|poly_ord_shift}} logits), cardinal number words ({{m|poly_num_base}} → {{m|poly_num_steered}}, {{m|poly_num_shift}} logits; 2-op swap share {{m|poly_num_2op_share}}), and synthetic 5, 8, 10, 16-gon rings ({{m|poly_ngon_low}}–{{m|poly_ngon_high}} invariant angular swing).
+          How does one linear operator step both a {{m|poly_months_step}} 12-gon and a {{m|poly_weekdays_step}} 7-gon? Operator <code>#{{m|poly_op_next}}</code> carries {{m|poly_months_share_414}} and {{m|poly_weekdays_share_414}} of the forward causal shift while operator <code>#{{m|poly_op_prev}}</code> carries {{m|poly_months_share_1368}} and {{m|poly_weekdays_share_1368}} of the backward shift; swapping <strong>only <code>#{{m|poly_op_next}}</code> and <code>#{{m|poly_op_prev}}</code></strong> out of {{m|molt_ops}} rotates logit phase by {{m|poly_months_swap_deg}} ({{m|poly_months_swap_acc}} top-1 <code>+1</code>) on months and {{m|poly_weekdays_swap_deg}} ({{m|poly_weekdays_swap_acc}}) on weekdays. Relative to radial identity transport <i>M</i><sub>0</sub>, operator <code>#{{m|poly_op_next}}</code> writes orthogonally along the circle tangent (cos = {{m|poly_months_cos_m0}}, {{m|poly_weekdays_cos_m0}}), rotating phase by θ(α) = arctan(α‖<i>W</i><sub>414</sub>‖ / ‖<i>M</i><sub>0</sub>‖) ({{m|poly_months_atan}} and {{m|poly_weekdays_atan}} at unit dose; {{m|poly_months_deg_m4}} to {{m|poly_months_deg_p6}} and {{m|poly_weekdays_deg_m4}} to {{m|poly_weekdays_deg_p6}} across −4× to +6×) so the domain-constrained unembedding ring snaps cleanly into the <code>+1</code> Voronoi cell. Clamping <code>#{{m|poly_op_next}}</code> (+3×) transfers zero-shot to seasons ({{m|poly_seasons_base}} → {{m|poly_seasons_steered}}, {{m|poly_seasons_shift}} logits), ordinal words ({{m|poly_ord_base}} → {{m|poly_ord_steered}}, {{m|poly_ord_shift}} logits), cardinal number words ({{m|poly_num_base}} → {{m|poly_num_steered}}, {{m|poly_num_shift}} logits; 2-op share {{m|poly_num_2op_share}}), and synthetic 5, 8, 10, 16-gon rings ({{m|poly_ngon_low}}–{{m|poly_ngon_high}}).
         </p>
       </div>
 
@@ -242,7 +243,8 @@
               <span class="ctrl-label" id="poly-proj-lbl">Projection</span>
               <div class="seg" role="group" aria-labelledby="poly-proj-lbl" id="poly-proj-seg">
                 <button type="button" data-value="quotient" aria-pressed="true">MOLT Quotient (Default)</button>
-                <button type="button" data-value="pca" aria-pressed="false">Raw Chart PCA</button>
+                <button type="button" data-value="decomp" aria-pressed="false">Domain × Ordinal (P12)</button>
+                <button type="button" data-value="pca" aria-pressed="false">Single-Chart Linear PCA</button>
                 <button type="button" data-value="harmonic" aria-pressed="false">k=2 Harmonic (SV3–4)</button>
               </div>
             </div>
@@ -259,7 +261,7 @@
         <div class="morph-bar" id="poly-morph-bar">
           <button type="button" class="pill-btn play-btn" id="poly-play-btn" aria-pressed="false">▶ Play 3-Stage Morph</button>
           <div class="seg stage-seg" role="group" aria-labelledby="poly-stage-lbl" id="poly-stage-seg">
-            <button type="button" data-value="0" aria-pressed="false">① Raw PCA</button>
+            <button type="button" data-value="0" aria-pressed="false">① Single-Chart PCA</button>
             <button type="button" data-value="50" aria-pressed="true">② Nullspace → Quotient</button>
             <button type="button" data-value="100" aria-pressed="false">③ Tangent Rotate (+1/−1)</button>
           </div>
@@ -274,8 +276,8 @@
           <div class="viz-panel">
             <h4 id="poly-left-title">MOLT cyclic quotient workspace &amp; orthogonal tangent writes</h4>
             <ul class="legend" aria-hidden="true">
-              <li><span class="swatch" style="background:var(--c-amber)"></span>Op #414 (+1 successor tangent / rotation)</li>
-              <li><span class="swatch" style="background:var(--c-plum)"></span>Op #1368 (−1 predecessor tangent / rotation)</li>
+              <li><span class="swatch" style="background:var(--c-amber)"></span>Op #414 (+1 tangent) · Ordinal needle</li>
+              <li><span class="swatch" style="background:var(--c-plum)"></span>Op #1368 (−1 tangent) · Domain offset</li>
             </ul>
             <div class="plot-host" id="poly-circle-plot"></div>
           </div>
@@ -288,7 +290,7 @@
             <div class="plot-host" id="poly-dose-plot"></div>
           </div>
         </div>
-        <figcaption><b>Figure 3.</b> Left: Toggle between the 2-D MOLT cyclic quotient workspace (default), raw state-chart PCA (<code>#{{m|poly_months_g0}}</code> / <code>#{{m|poly_weekdays_g0}}</code>), and the <code>SV3–4</code> high-frequency harmonic plane, or animate the three-stage transformation from ① raw PCA through ② nullspace collapse into the quotient ring to ③ tangent rotation by operators <code>#{{m|poly_op_next}}</code> (<code>+1</code>) and <code>#{{m|poly_op_prev}}</code> (<code>-1</code>). Right: Measured logit phase rotation across multiplier doses −4× to +6×, bounded by ±90° tangent saturation.</figcaption>
+        <figcaption><b>Figure 3.</b> Left: Toggle between the 2-D MOLT cyclic quotient workspace (default), the runtime <code>Top-{{m|fast_k}}</code> <code>P12</code> decomposition into domain chart (<code>#{{m|poly_months_g0}}</code> / <code>#{{m|poly_weekdays_dom}}</code>) plus shared abstract ordinal shards (<code>#1264, #2454, #2487, #1628</code>), single-chart linear PCA (<code>#{{m|poly_months_g0}}</code> and weekend-gated <code>#{{m|poly_weekdays_g0}}</code>), and the <code>SV3–4</code> harmonic plane, or animate the three-stage quotient-and-tangent transformation. Right: Measured logit phase rotation across doses −4× to +6×.</figcaption>
       </figure>
 
       <details class="data-fold">
@@ -313,7 +315,7 @@
           The blind audit immediately explained why single-token probing had previously missed long-range contextual representations. On every {{m|slow_dim}}-D <code>slow_bank</code> chart (<code>U01–U04</code>, built 70.4%–102.0% by upstream <code>GatedDeltaNet</code> recurrent mixers rather than token embeddings), patching coordinates at <strong>only the final prediction token <code>[-1]</code> yields at most {{m|ctx_last_tok_max}} causal effect</strong>. Yet patching the exact same {{m|slow_dim}}-D chart across the preceding 15–45 token span drives <strong>{{m|ctx_span_2x_min}} to {{m|ctx_span_2x_max}}</strong> of the full causal logit shift, because downstream attention K/V heads and recurrent mixers integrate the persistent slow trajectory across the clause. Furthermore, slow charts hold open the macro gates π<sub><i>a</i></sub> of downstream <strong>two-stage bilinear routers</strong> (<code>U10</code> at {{m|ctx_u10_kl_ratio}} random KL, <code>U11</code>, <code>U12</code>) on identical trailing words (such as <code>" the kernel of"</code> or <code>" yield"</code>), allowing rank-{{m|molt_rank}} linear maps to dispatch local operands 1-to-1 into distinct fast delta charts (reaching {{m|ctx_u16_anchor_pct}} single-chart concentration on <code>U16</code>).
         </p>
         <p>
-          Tracing abrupt topic transitions geometrically also answered whether fast-bank cancellation is intrinsic or a two-timescale recoil effect: when a fixed 32-token slow EMA lingers across a sharp topic switch, the fast residual <i>x<sub>t</sub></i> − <i>ŝ<sub>t</sub></i> rotates antiparallel (cos plunging to −0.520) to actively cancel stale slow history. Splitting into a 4-bank multi-timescale hierarchy (<i>W</i> ∈ {1, 4, 16, 64}) drops active cross-band cosine from {{m|ctx_recoil_cos_2band}} to {{m|ctx_recoil_cos_4band}} and automatically isolates intermediate-horizon automata—including a continuous <strong>nested parenthesis stack automaton</strong> in L12 chart <code>#{{m|ctx_stack_chart}}</code> (out-of-fold <i>R</i>² = {{m|ctx_stack_r2}}, where 6-D push/pop edits shift closing-paren logits by {{m|ctx_stack_push}} and {{m|ctx_stack_pop}}).
+          Tracing abrupt topic transitions geometrically also answered whether fast-bank cancellation is intrinsic or a two-timescale recoil effect: when a fixed 32-token slow EMA lingers across a sharp topic switch, the fast residual <i>x<sub>t</sub></i> − <i>ŝ<sub>t</sub></i> rotates antiparallel (cos plunging to −0.520) to actively cancel stale slow history. Splitting into a 4-bank multi-timescale hierarchy (<i>W</i> ∈ {1, 4, 16, 64/128}) drops active cross-band cosine from {{m|ctx_recoil_cos_2band}} to {{m|ctx_recoil_cos_4band}} and automatically isolates intermediate-horizon automata—including a continuous <strong>nested parenthesis stack automaton</strong> in L12 chart <code>#{{m|ctx_stack_chart}}</code> (out-of-fold <i>R</i>² = {{m|ctx_stack_r2}}, where 6-D push/pop edits shift closing-paren logits by {{m|ctx_stack_push}} and {{m|ctx_stack_pop}}). On untruncated 3-domain documents ({{m|ctx_b16_152_toks}} active stack tokens), cross-layer operator pullback cleanly separates local bracket impulse from a 99.8% impulse-free 1-D depth axis whose <strong>single-axis edit ({{m|ctx_b16_1d_pop}} nats) reaches {{m|ctx_b16_1d_ratio}} of the unsplit full 6-D chart shift ({{m|ctx_b16_6d_pop}} nats)</strong> by removing opposing 5-D interference ({{m|ctx_b16_5d_opp}} nats).
         </p>
       </div>
 
@@ -357,12 +359,70 @@
   </section>
 
   <!-- ====================================================================
-       SECTION 05: QWEN3.5-4B ALL-32-LAYER DEPTH ATLAS
+       SECTION 05: VIRTUAL GEOMETRIC FIELDS (ROWSCOPE-VF)
        ==================================================================== -->
-  <section class="band" id="scale-4b" aria-labelledby="h-scale4b">
+  <section class="band" id="virtual-fields" aria-labelledby="h-rvf">
     <div class="wrap">
       <div class="prose">
-        <span class="sec-num">05 · SCALING TO QWEN3.5-4B ({{m|layers_4b}} LAYERS)</span>
+        <span class="sec-num">05 · VIRTUAL GEOMETRIC FIELDS (ROWSCOPE-VF) &amp; PREREGISTERED 2B RANDOM-12 AUDIT</span>
+        <h2 id="h-rvf">Grassmannian operator read consensus coalesces 1-D chart shards into multi-dimensional virtual fields without dependent-type explosion</h2>
+        <p>
+          Even in a multi-dimensional SASA, high-frequency discrete tokens such as <code>"1"</code>, <code>"2"</code>, <code>"3"</code> or Python scope boundaries split into separate physical charts dedicating {{m|poly_ord_ray_min}}–{{m|poly_ord_ray_max}} of their energy to a 1-D ON/OFF presence ray (while using their remaining 5 orthogonal dimensions for syntactic modifiers such as algebraic exponents vs. prose cardinals, word vs. digit strings, and calendar dates vs. math ratios). Typing physical chart IDs directly turns simple transitions into intractable dependent types (<code>Chart(2) → Chart(3)</code>), whereas post-hoc clustering on standard 1-D SAEs lacks any criterion to bind mutually exclusive alternatives whose co-occurrence is identically zero. <strong>RowScope-VF</strong> resolves this with zero circular, Fourier, or template priors by using <strong>MOLT operator read pullbacks (<i>V<sub>a</sub>W</i><sub><i>v</i>,pull</sub>) as causal lenses</strong>: Grassmannian clustering of non-hub operator read subspaces yields a shared interface Π<sub>𝒯</sub>, exact branch-and-bound max-weight cliques coalesce mutually exclusive shards (<code>Jaccard ≤ 0.065</code>) into an emergent <strong>Virtual Geometric Field (sum-of-shards)</strong>, and high-PMI co-active charts (<code>PMI ≥ 0.40</code>) separate as <strong>product context columns</strong>—indexing rather than hiding the underlying physical SASA charts and MOLT operators (e.g., steering 1-D interrogative-vs-possessive polarity <code>0.8B L12_mlp VF #27</code> at {{m|rvf_vf27_sel}} vs. random).
+        </p>
+        <p>
+          Across all 24 layers of <code>Qwen3.5-2B</code> trained with 32,768-token 4-Band SASA (<code>B128 + B16 + B4 + B1</code>; exact replay <i>R</i>² {{m|rvf_2b_wr_min}}–{{m|rvf_2b_wr_max}}, persistent slow/mid variance growing 3× from {{m|rvf_2b_l0_slow}} at <code>L00</code> to {{m|rvf_2b_l19_slow}} at <code>L19</code>, and {{m|rvf_2b_iso_hetero}} heteromorphic partial isometries), we drew <strong>{{m|rvf_n_drawn}} Virtual Fields completely blind</strong> (preregistered seed <code>{{m|rvf_seed}}</code> from a {{m|rvf_catalog}}-VF catalog). All <strong>{{m|rvf_n_drawn}} / {{m|rvf_n_drawn}} (100%)</strong> exhibited clean invariants and selective next-layer (<code>L+1</code>) MOLT gate control (<strong>{{m|rvf_gate_min}}–{{m|rvf_gate_max}}, mean {{m|rvf_gate_mean}}</strong> over norm-matched random subspaces at <code>0.00%</code> final-token embedding confound), with <strong>{{m|rvf_e2e_cnt}} / {{m|rvf_n_drawn}} ({{m|rvf_e2e_pct}} — {{m|rvf_strong_cnt}} strong and {{m|rvf_sel_cnt}} selective, including 8/8 across mid/late layers <code>L07–L22</code>)</strong> driving selective final <code>L23</code> logit shifts (while {{m|rvf_buf_cnt}} 1–2-operator micro-circuits in <code>L01–L04</code> were buffered at <code>L23</code> by direct downstream <code>Full-Attention</code> rereads).
+        </p>
+        <p>
+          Strikingly, with zero line-length priors, two independently drawn <code>L09 GDN</code> fields converged onto opposite halves of <code>Qwen3.5-2B</code>'s horizontal line-wrap engine: <code>RVF-05</code> coalesced Python <code>B4#727</code> and prose <code>B1#3595</code> into a wrap-pressure quotient axis achieving <strong>{{m|rvf_rvf05_read_x}}</strong> pure GDN read-span selectivity, while <code>RVF-07</code> captured the post-newline reset-and-drain integrator at <strong>{{m|rvf_rvf07_read_x}}</strong> holdout read selectivity. Whereas all GDN virtual fields integrated local recurrences at median <code>lag = 1–5</code> tokens, <code>L07 Full-Attention</code> <code>RVF-06</code> jumped median <code>lag = 44–58</code> tokens back to class <code>__init__</code> bindings. Finally, randomly drawn 3-D virtual fields <code>RVF-12</code> (<code>L22</code> BPE multi-digit emission state machine: pre-numeral space <code>z₂</code> → opening all ten digits <code>'0'..'9'</code> in top-10 unembedding <code>z₀</code> → multi-digit continuation <code>z₁</code>, {{m|rvf_rvf12_patch_x}} patch selectivity) and <code>RVF-10</code> (<code>L20</code> timestamped forum manifold) outperformed their strongest constituent 1-D axis by <strong>{{m|rvf_rvf12_gain}} and {{m|rvf_rvf10_gain}}</strong>, proving why multi-dimensional virtual fields are irreducible.
+        </p>
+      </div>
+
+      <figure class="viz-card js-only" id="fig-rvf">
+        <div class="viz-toolbar">
+          <div class="controls">
+            <div class="ctrl-group">
+              <span class="ctrl-label" id="rvf-r-lbl">Right view</span>
+              <div class="seg" role="group" aria-labelledby="rvf-r-lbl" id="rvf-right-seg">
+                <button type="button" data-value="channels" aria-pressed="true">Selected RVF Selectivity</button>
+                <button type="button" data-value="dim3d" aria-pressed="false">3-D vs. Single 1-D Axis (RVF-12·10)</button>
+                <button type="button" data-value="fibers" aria-pressed="false">Ordinal #2454 6-D Fiber Anatomy</button>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="readout-bar" id="rvf-readout" aria-live="polite"></div>
+        <div class="viz-split">
+          <div class="viz-panel">
+            <h4>Preregistered random-12 RowScope-VF depth × causal selectivity map (Qwen3.5-2B)</h4>
+            <ul class="legend" aria-hidden="true">
+              <li><span class="swatch dot" style="background:var(--c-teal)"></span>Strong E2E (7)</li>
+              <li><span class="swatch dot" style="background:var(--c-amber)"></span>Selective (2)</li>
+              <li><span class="swatch dot" style="background:var(--c-plum)"></span>Sublayer-strong / L23 buffered (3)</li>
+            </ul>
+            <div class="plot-host" id="rvf-left-plot"></div>
+          </div>
+          <div class="viz-panel">
+            <h4 id="rvf-right-title">Causal selectivity over norm-matched random subspaces across intervention channels (×)</h4>
+            <div class="plot-host" id="rvf-right-plot"></div>
+          </div>
+        </div>
+        <figcaption><b>Figure 5.</b> Left: Layer depth versus peak causal selectivity (log scale) across all 12 preregistered random Virtual Fields (<code>RVF-01</code>–<code>RVF-12</code>, seed <code>{{m|rvf_seed}}</code>) on <code>Qwen3.5-2B</code>. Click any point to compare its coalesced physical shard count, operator guild size, <code>L+1</code> gate, holdout, and minimal-pair patching selectivity on the right, or switch to inspect the superadditive gain of 3-D virtual fields ({{m|rvf_rvf12_gain}}, {{m|rvf_rvf10_gain}}) and the 6-D internal fiber anatomy of ordinal shard <code>#2454("3")</code>.</figcaption>
+      </figure>
+
+      <details class="data-fold">
+        <summary>Complete preregistered Random-12 RowScope-VF circuit audit table on Qwen3.5-2B (RVF-01–RVF-12, seed {{m|rvf_seed}})</summary>
+        {{table|rvf}}
+      </details>
+    </div>
+  </section>
+
+  <!-- ====================================================================
+       SECTION 06: QWEN3.5-4B ALL-32-LAYER DEPTH ATLAS
+       ==================================================================== -->
+  <section class="band alt" id="scale-4b" aria-labelledby="h-scale4b">
+    <div class="wrap">
+      <div class="prose">
+        <span class="sec-num">06 · SCALING TO QWEN3.5-4B ({{m|layers_4b}} LAYERS)</span>
         <h2 id="h-scale4b">Across all {{m|layers_4b}} layers of Qwen3.5-4B, GatedDeltaNet acts as a 1-to-1 register updater while Full-Attention gathers multi-chart context</h2>
         <p>
           Training StateScope across all {{m|layers_4b}} layers of <code>Qwen3.5-4B</code> ({{m|gdn_layers_4b}} <code>GatedDeltaNet</code> layers and {{m|attn_layers_4b}} <code>Full-Attention</code> layers at residual dimension <i>d</i> = {{m|dim_4b}}, inner mixer dimension <i>d</i><sub>ô</sub> = {{m|dim_ohat_4b}}, converging in {{m|wall_min_4b}} minutes on dual GPUs at {{m|peak_vram_gb_4b}} GiB peak VRAM) confirms every geometric law discovered at <code>0.8B</code> with <strong>{{m|dead_chart_pct}} dead input charts on all 32/32 layers</strong>. Exact recurrent replay through sparse chart writes achieves median <i>R</i>² = {{m|gdn_write_r2_median}} across the {{m|gdn_layers_4b}} <code>GatedDeltaNet</code> layers (mean {{m|gdn_write_r2_mean}}, peaking at {{m|l17_write_r2}} on L17) with median end-to-end circuit KL of {{m|gdn_kl_median}} nats ({{m|all_kl_median}} nats across all {{m|layers_4b}} layers).
@@ -399,7 +459,7 @@
           <ul class="legend" id="b4-legend" aria-hidden="true"></ul>
           <div class="plot-host" id="b4-atlas-plot"></div>
         </div>
-        <figcaption><b>Figure 5.</b> All-32-layer depth atlas of <code>Qwen3.5-4B</code>. Amber vertical bands mark the {{m|attn_layers_4b}} <code>Full-Attention</code> layers (every fourth layer: <code>L3..L31</code>); unshaded columns are the {{m|gdn_layers_4b}} <code>GatedDeltaNet</code> layers. Click any point or drag the slider to inspect exact per-layer metrics.</figcaption>
+        <figcaption><b>Figure 6.</b> All-32-layer depth atlas of <code>Qwen3.5-4B</code>. Amber vertical bands mark the {{m|attn_layers_4b}} <code>Full-Attention</code> layers (every fourth layer: <code>L3..L31</code>); unshaded columns are the {{m|gdn_layers_4b}} <code>GatedDeltaNet</code> layers. Click any point or drag the slider to inspect exact per-layer metrics.</figcaption>
       </figure>
 
       <details class="data-fold">
@@ -410,12 +470,12 @@
   </section>
 
   <!-- ====================================================================
-       SECTION 06: TABULA RASA NEURON BENCHMARK
+       SECTION 07: TABULA RASA NEURON BENCHMARK
        ==================================================================== -->
-  <section class="band alt" id="neuron-benchmark" aria-labelledby="h-benchmark">
+  <section class="band" id="neuron-benchmark" aria-labelledby="h-benchmark">
     <div class="wrap">
       <div class="prose">
-        <span class="sec-num">06 · CONTROLLED BLIND BENCHMARK — STATESCOPE VS. NATIVE NEURON BASIS</span>
+        <span class="sec-num">07 · CONTROLLED BLIND BENCHMARK — STATESCOPE VS. NATIVE NEURON BASIS</span>
         <h2 id="h-benchmark">Why inner gated neurons are locally readable once grouped, yet native neuron bases fail to close multi-layer circuits</h2>
         <p>
           Could an autonomous investigator recover the exact same circuits directly from native neurons without SASA or MOLT? To test this fairly without prompt bias, we ran {{m|bm_n_agents}} isolated <em>Tabula Rasa</em> agents in a controlled 2 × 2 × 2 design (four agents given anonymous StateScope units versus four agents given the <strong>oracle-best top-6 native coordinates</strong> matched by empirical covariance share to each 6-D chart and rank-6 operator, under identical default and domain-agnostic geometric prompts, with zero external file access).
@@ -437,7 +497,7 @@
           </ul>
           <div class="plot-host" id="bm-bars-plot"></div>
         </div>
-        <figcaption><b>Figure 6.</b> Head-to-head comparison under identical blind prompts between 6-D StateScope units and oracle-selected top-6 native coordinate bundles. Click any row to compare exact subspace capture, natural-text out-of-fold <i>R</i>², gradient alignment, causal delta mediation, and operator channel purity.</figcaption>
+        <figcaption><b>Figure 7.</b> Head-to-head comparison under identical blind prompts between 6-D StateScope units and oracle-selected top-6 native coordinate bundles. Click any row to compare exact subspace capture, natural-text out-of-fold <i>R</i>², gradient alignment, causal delta mediation, and operator channel purity.</figcaption>
       </figure>
 
       <details class="data-fold">
@@ -453,7 +513,7 @@
     <div>
       <strong>Reproducibility &amp; Artefacts</strong>
       <p>
-        Every number, curve, and table cell on both the English and Korean editions of this page is compiled deterministically from 28 SHA-256-tracked measurement JSONs into <a href="data/statescope.json"><code>data/statescope.json</code></a> via <code>tools/build_data.py</code> and verified by <code>tools/lint_site.py</code> and <code>tools/verify_site.py</code>. Code and dictionary weights are released under the MIT License (<a href="https://github.com/mconcat/statescope">github.com/mconcat/statescope</a>). Typography uses self-hosted subsets of Pretendard and Geist Mono under the SIL Open Font License (<a href="assets/fonts/LICENSE-Pretendard.txt">Pretendard</a> · <a href="assets/fonts/LICENSE-Geist.txt">Geist</a>).
+        Every number, curve, and table cell on both the English and Korean editions of this page is compiled deterministically from {{m|n_tracked_sources}} SHA-256-tracked measurement JSONs into <a href="data/statescope.json"><code>data/statescope.json</code></a> via <code>tools/build_data.py</code> and verified by <code>tools/lint_site.py</code> and <code>tools/verify_site.py</code>. Code and dictionary weights are released under the MIT License (<a href="https://github.com/mconcat/statescope">github.com/mconcat/statescope</a>). Typography uses self-hosted subsets of Pretendard and Geist Mono under the SIL Open Font License (<a href="assets/fonts/LICENSE-Pretendard.txt">Pretendard</a> · <a href="assets/fonts/LICENSE-Geist.txt">Geist</a>).
       </p>
     </div>
     <div>

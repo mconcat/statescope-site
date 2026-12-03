@@ -42,7 +42,7 @@ const L = IS_KO
       lcEdit2x: "차트 #3731 편집 (2×)",
       lcRand2x: "무작위 6방향 대조 (2×)",
       lcChars: "글자",
-      polyGroup: "입력 원형 차트",
+      polyGroup: "런타임 차트 구성",
       polyPlane: "주 평면 분산 비율",
       polyK1: "기본파(k=1) 원형 순도",
       polyHarm: "SV3–4 배음 비중",
@@ -52,24 +52,29 @@ const L = IS_KO
       polyAxis1: "차트 내 첫째 주성분",
       polyAxis2: "차트 내 둘째 주성분",
       polyAxisQuot: "MOLT 몫공간 축 1 (비순환 섬유 영공간 소거)",
-      polyAxisPca: "원시 차트 제1주성분 (PC1)",
+      polyAxisPca: "단일 차트 제1주성분 (PC1)",
       polyAxisHarm: "연산자 #414 SV3–4 고주파 배음 평면 (720° 2회전)",
+      polyAxisDecomp: "연산자 #414·#1368 공통 읽기 평면 P12 (2차원)",
       polyPlay: "▶ 3단계 변환 재생",
       polyPause: "⏸ 일시정지",
-      polyStage1: "① 원시 PCA",
+      polyStage1: "① 단일 차트 PCA",
       polyStage12: "①→② 영공간 소거",
       polyStage2: "② MOLT 몫공간",
       polyStage23: "②→③ 접선 회전",
       polyStage3P: "③ +1 회전 완료",
       polyStage3M: "③ −1 회전 완료",
       polyStageHarm: "SV3–4 고주파 배음",
+      polyStageDecomp: "도메인 × 서수 (P12)",
       polyTitleQuot: "MOLT 원형 몫공간 작업 평면과 직교 접선 쓰기 벡터",
-      polyTitlePca: "원시 SASA 상태 차트 주성분 평면 (PC1 × PC2)",
+      polyTitlePca: "단일 SASA 차트 선형 주성분 평면 (PC1 × PC2)",
       polyTitleRot: "MOLT 몫공간 위에서의 리 대수 접선 회전 결과",
       polyTitleHarm: "보조 특이 평면 SV3–4: 2회전 고주파 배음 (내적 빔 샤프닝)",
-      polyNullWeek: "영공간 소거 축: 평일(월–금) ↔ 주말·'S' 섬유",
+      polyTitleDecomp: "Top-12 희소 코드의 P12 분해: 도메인 오프셋 + 공유 서수 바늘",
+      polyNullWeek: "차트 #1911 단독 투영: 토·일(8/28) 주말·'S' 편향 축",
       polyNullMonth: "비순환 계절·어휘 편차 (MOLT 영공간 소거)",
       polyBadgeHarm: "k=2 배음: 인접 원소 코사인 간섭 상쇄",
+      polyBadgeDecompM: "도메인 #3933 오프셋 + 공유 서수 바늘(2.1~4.1×)",
+      polyBadgeDecompW: "요일 #1272(28/28) 오프셋 + 동일 서수 바늘(2.3~5.4×)",
       polyDoseX: "접선 연산자 배수 α",
       polyDoseY: "실측 logit 위상 회전 (°)",
       polyDose: "배수",
@@ -121,6 +126,19 @@ const L = IS_KO
       bmS5: "StateScope S5 (6차원 차트 + 랭크-6 연산자)",
       bmNeuron: "오라클 매칭 상위 6개 네이티브 뉴런 묶음",
       bmAdvantage: "구조적 격차",
+      rvfSlot: "선택 가상 필드",
+      rvfSublayer: "하위 층 · 발견 모드",
+      rvfMerge: "병합 샤드 · 연산자 길드",
+      rvfGate: "L+1 게이트 선택도",
+      rvfPeak: "최대 인과 선택도",
+      rvfPath: "서킷 요약",
+      rvfAxisX: "Qwen3.5-2B 층 깊이 (음영 = 전체 어텐션 6개 층)",
+      rvfAxisY: "최대 인과 선택도 (무작위 대비 ×, 로그 눈금)",
+      rvfTitleChan: "선택 가상 필드의 개입 채널별 노름 매칭 무작위 대비 선택도 (×)",
+      rvfTitle3D: "3차원 가상 필드 대 최강 단일 1차원 축 양방향 로짓 스윙 (nats)",
+      rvfTitleFib: "추상 서수 차트 #2454('3')의 6차원 내부 에너지 분해 (%)",
+      rvfChanAxis: "노름 매칭 무작위 부분공간 대비 선택도 배수 (점선 = 1.0×)",
+      rvfFibAxis: "6차원 차트 내부 분산 점유율 (%)",
     }
   : {
       themeLight: "Light",
@@ -161,7 +179,7 @@ const L = IS_KO
       lcEdit2x: "Chart #3731 edit (2×)",
       lcRand2x: "Random 6-D control (2×)",
       lcChars: "chars",
-      polyGroup: "Input circular chart",
+      polyGroup: "Runtime chart code",
       polyPlane: "2-D plane variance share",
       polyK1: "Cyclic k=1 purity",
       polyHarm: "SV3–4 harmonic share",
@@ -171,24 +189,29 @@ const L = IS_KO
       polyAxis1: "First principal axis in chart",
       polyAxis2: "Second principal axis in chart",
       polyAxisQuot: "MOLT quotient axis 1 (nuisance fibers nulled)",
-      polyAxisPca: "Raw chart principal axis 1 (PC1)",
+      polyAxisPca: "Single-chart principal axis 1 (PC1)",
       polyAxisHarm: "Op #414 SV3–4 harmonic plane (720° 2× winding)",
+      polyAxisDecomp: "Shared Op #414/#1368 read plane P12 (2-D)",
       polyPlay: "▶ Play 3-Stage Morph",
       polyPause: "⏸ Pause",
-      polyStage1: "① Raw PCA",
+      polyStage1: "① Single-Chart PCA",
       polyStage12: "①→② Nullspace",
       polyStage2: "② MOLT Quotient",
       polyStage23: "②→③ Rotating",
       polyStage3P: "③ +1 Rotated",
       polyStage3M: "③ −1 Rotated",
       polyStageHarm: "SV3–4 Harmonic",
+      polyStageDecomp: "Domain × Ordinal (P12)",
       polyTitleQuot: "MOLT cyclic quotient workspace & orthogonal tangent writes",
-      polyTitlePca: "Raw SASA state-chart principal plane (PC1 × PC2)",
+      polyTitlePca: "Single-chart linear principal plane (PC1 × PC2)",
       polyTitleRot: "Lie-algebra tangent rotation on MOLT quotient ring",
       polyTitleHarm: "Secondary plane SV3–4: 2× winding k=2 harmonic (beam sharpener)",
-      polyNullWeek: "Nullspace axis: Weekday ↔ Weekend/'S' fiber",
+      polyTitleDecomp: "Top-12 P12 decomposition: domain offset + shared ordinal needles",
+      polyNullWeek: "Chart #1911 linear proj.: Sat/Sun (8/28) weekend/'S' axis",
       polyNullMonth: "Non-cyclic seasonal/lexical drift (nulled by MOLT)",
       polyBadgeHarm: "k=2 harmonic: sharpens dot-product lobe",
+      polyBadgeDecompM: "Month #3933 offset + shared ordinal needles (2.1–4.1×)",
+      polyBadgeDecompW: "Weekday #1272 (28/28) offset + same ordinal needles (2.3–5.4×)",
       polyDoseX: "Tangent operator multiplier α",
       polyDoseY: "Measured logit phase shift (°)",
       polyDose: "Multiplier",
@@ -240,6 +263,19 @@ const L = IS_KO
       bmS5: "StateScope S5 (6-D chart + rank-6 op)",
       bmNeuron: "Oracle-matched top-6 native neurons",
       bmAdvantage: "Structural gap",
+      rvfSlot: "Selected VF",
+      rvfSublayer: "Sublayer · mode",
+      rvfMerge: "Shards · op guild",
+      rvfGate: "L+1 gate sel.",
+      rvfPeak: "Peak selectivity",
+      rvfPath: "Circuit summary",
+      rvfAxisX: "Qwen3.5-2B layer depth (shaded = 6 Full-Attention layers)",
+      rvfAxisY: "Peak causal selectivity (× vs. random, log scale)",
+      rvfTitleChan: "Causal selectivity over norm-matched random subspaces across channels (×)",
+      rvfTitle3D: "Full 3-D VF vs. strongest single 1-D axis half-swing (nats)",
+      rvfTitleFib: "Ordinal shard #2454 ('3') 6-D internal variance breakdown (%)",
+      rvfChanAxis: "Selectivity multiple vs. norm-matched random subspace (dashed = 1.0×)",
+      rvfFibAxis: "Share of 6-D in-chart variance (%)",
     };
 
 function initThemeToggle() {
@@ -661,6 +697,13 @@ function initPolymorphicFigure(polyData) {
       if (leftTitle) leftTitle.textContent = L.polyTitleHarm;
       return;
     }
+    if (curProj === "decomp") {
+      setPressed(projSeg, "decomp");
+      setPressed(stageSeg, "__none__");
+      if (stageOut) stageOut.textContent = L.polyStageDecomp;
+      if (leftTitle) leftTitle.textContent = L.polyTitleDecomp;
+      return;
+    }
     setPressed(projSeg, morphT < 25 ? "pca" : "quotient");
     if (morphT <= 6) {
       setPressed(stageSeg, "0");
@@ -690,7 +733,7 @@ function initPolymorphicFigure(polyData) {
       stopAnim();
       return;
     }
-    if (curProj === "harmonic") curProj = "quotient";
+    if (curProj === "harmonic" || curProj === "decomp") curProj = "quotient";
     morphT = 0;
     syncControls();
     drawAll();
@@ -729,7 +772,7 @@ function initPolymorphicFigure(polyData) {
   bindSeg(document.getElementById("poly-domain-seg"), (v) => {
     stopAnim();
     curDom = v;
-    if (curProj !== "harmonic" && morphT > 56) morphT = 50;
+    if (curProj !== "harmonic" && curProj !== "decomp" && morphT > 56) morphT = 50;
     syncControls();
     drawAll();
   });
@@ -791,6 +834,96 @@ function initPolymorphicFigure(polyData) {
     const cy = (height - 14) / 2 + 4;
 
     const root = svg("svg", { width, height, role: "img", "aria-label": L.polyGroup });
+
+    if (curProj === "decomp" && Array.isArray(dom.decomp_p12)) {
+      const items = dom.decomp_p12;
+      const allPts = [[0, 0]];
+      for (const it of items) {
+        const dv = it.p12_2d_vec_domain;
+        const ov = it.p12_2d_vec_ordinal;
+        allPts.push(dv, [dv[0] + ov[0], dv[1] + ov[1]], it.p12_2d_vec_total);
+      }
+      const minX = Math.min(...allPts.map((p) => p[0])) - 0.12;
+      const maxX = Math.max(...allPts.map((p) => p[0])) + 0.16;
+      const minY = Math.min(...allPts.map((p) => p[1])) - 0.14;
+      const maxY = Math.max(...allPts.map((p) => p[1])) + 0.16;
+      const padL = 34;
+      const padR = width < 360 ? 74 : 92;
+      const padT = 28;
+      const padB = 30;
+      const sc = Math.min((width - padL - padR) / Math.max(0.3, maxX - minX), (height - padT - padB) / Math.max(0.3, maxY - minY));
+      const ox = padL + ((width - padL - padR) - (maxX - minX) * sc) / 2 - minX * sc;
+      const oy = padT + ((height - padT - padB) - (maxY - minY) * sc) / 2 + maxY * sc;
+      const X = (u) => ox + u * sc;
+      const Y = (v) => oy - v * sc;
+
+      root.append(svg("path", { d: `M${14} ${Y(0).toFixed(1)}H${width - 14}M${X(0).toFixed(1)} ${20}V${height - 24}`, class: "gridline" }));
+      root.append(svg("text", { x: 10, y: 15, class: "mono-lbl", fill: "var(--c-plum)" }, curDom === "months" ? L.polyBadgeDecompM : L.polyBadgeDecompW));
+      root.append(svg("text", { x: width - 8, y: height - 4, "text-anchor": "end", class: "axis-title" }, L.polyAxisDecomp));
+
+      // Arc connecting total P12 tips across ordinal steps 2..5
+      const totArc = items.map((it, idx) => `${idx === 0 ? "M" : "L"}${X(it.p12_2d_vec_total[0]).toFixed(1)} ${Y(it.p12_2d_vec_total[1]).toFixed(1)}`).join("");
+      root.append(svg("path", { d: totArc, fill: "none", stroke: "var(--border)", "stroke-width": 1.3, "stroke-dasharray": "4 3" }));
+
+      // Mean domain offset label
+      const meanDx = items.reduce((s, it) => s + it.p12_2d_vec_domain[0], 0) / items.length;
+      const meanDy = items.reduce((s, it) => s + it.p12_2d_vec_domain[1], 0) / items.length;
+      const domAnchor = meanDx >= 0 ? "end" : "start";
+      const domOffX = meanDx >= 0 ? -8 : -4;
+      root.append(svg("text", { x: X(meanDx) + domOffX, y: Y(meanDy) - 9, "text-anchor": domAnchor, class: "mono-lbl strong-lbl", fill: "var(--c-plum)" }, `#${items[0].domain_chart}`));
+
+      items.forEach((it, idx) => {
+        const dv = it.p12_2d_vec_domain;
+        const ov = it.p12_2d_vec_ordinal;
+        const sv = [dv[0] + ov[0], dv[1] + ov[1]];
+        const tv = it.p12_2d_vec_total;
+        const shortName = labels[idx + 1] || it.val;
+        const ratio = (it.p12_norm_ordinal / Math.max(0.01, it.p12_norm_domain)).toFixed(1);
+
+        // 1. Domain offset arrow (origin -> dv) in plum
+        root.append(svg("path", { d: arrowPath(X(0), Y(0), X(dv[0]), Y(dv[1]), 4.2), stroke: "var(--c-plum)", "stroke-width": 1.85, fill: "none", opacity: 0.9 }));
+        // 2. Shared ordinal needle arrow (dv -> dv + ov) in amber
+        root.append(svg("path", { d: arrowPath(X(dv[0]), Y(dv[1]), X(sv[0]), Y(sv[1]), 5.2), stroke: "var(--c-amber)", "stroke-width": 2.15, fill: "none" }));
+        // 3. Subtle connector from 2-chart sum (dv + ov) to full Top-12 vector tv
+        root.append(svg("path", { d: `M${X(sv[0]).toFixed(1)} ${Y(sv[1]).toFixed(1)}L${X(tv[0]).toFixed(1)} ${Y(tv[1]).toFixed(1)}`, stroke: "var(--muted)", "stroke-width": 1.2, "stroke-dasharray": "2 2" }));
+
+        const dot = svg("circle", { cx: X(tv[0]), cy: Y(tv[1]), r: 4.5, fill: "var(--c-teal)", stroke: "var(--surface)", "stroke-width": 1.2, class: "pt-hit" });
+        dot.addEventListener("pointermove", (ev) =>
+          showTip(ev, (node) => {
+            node.append(h("div", {}, h("b", { text: `${it.val}: #${it.domain_chart} + #${it.ordinal_chart}` })));
+            node.append(
+              h(
+                "div",
+                {},
+                `1024-D share: Dom `,
+                h("b", { text: `${(it.r1024_energy_share_domain_chart * 100).toFixed(1)}%` }),
+                ` · Ord `,
+                h("b", { text: `${(it.r1024_energy_share_ordinal_chart * 100).toFixed(1)}%` }),
+              ),
+            );
+            node.append(
+              h(
+                "div",
+                {},
+                `P12 norm: Dom `,
+                h("b", { text: it.p12_norm_domain.toFixed(3) }),
+                ` · Ord `,
+                h("b", { text: `${it.p12_norm_ordinal.toFixed(3)} (${ratio}×)` }),
+              ),
+            );
+          }),
+        );
+        dot.addEventListener("pointerleave", hideTip);
+        root.append(dot);
+
+        const tipX = Math.max(X(sv[0]), X(tv[0]));
+        const tipY = idx === 3 ? Math.max(Y(sv[1]), Y(tv[1])) + 12 : (Y(sv[1]) + Y(tv[1])) / 2 + 3.5;
+        root.append(svg("text", { x: tipX + 7, y: tipY, "text-anchor": "start", class: "mono-lbl strong-lbl" }, `${shortName} (#${it.ordinal_chart})`));
+      });
+
+      clear(circleHost).append(root);
+      return;
+    }
 
     if (curProj === "harmonic") {
       const pts = dom.harmonic_2d;
@@ -1062,7 +1195,7 @@ function initPolymorphicFigure(polyData) {
     });
 
     // Live synchronized dose cursor during Stage 2 -> 3 tangent rotation
-    const u = curProj === "harmonic" ? 0 : Math.min(1, Math.max(0, (morphT - 50) / 50));
+    const u = curProj === "harmonic" || curProj === "decomp" ? 0 : Math.min(1, Math.max(0, (morphT - 50) / 50));
     if (u > 0.01) {
       const sgn = curOp === "1368" ? -1 : 1;
       const alpha = sgn * u * dom.rot_dose;
@@ -1081,9 +1214,17 @@ function initPolymorphicFigure(polyData) {
 
   function drawAll() {
     const dom = polyData.domains[curDom];
-    const isPca = curProj !== "harmonic" && morphT < 25;
+    const isPca = curProj !== "harmonic" && curProj !== "decomp" && morphT < 25;
+    const grpTxt =
+      curDom === "weekdays"
+        ? isPca
+          ? `#1911 (8/28 PCA)`
+          : `#1272 (28/28) + Ord`
+        : curProj === "decomp"
+          ? `#${dom.g0} + Ord (N=${dom.n})`
+          : `#${dom.g0} (N=${dom.n})`;
     setReadout(readout, [
-      [L.polyGroup, `#${dom.g0} (N=${dom.n})`],
+      [L.polyGroup, grpTxt],
       [L.polyK1, isPca ? `${dom.k1_pca} (PCA)` : `${dom.k1_quotient} (SV1–2)`],
       [L.polyHarm, curDom === "weekdays" ? `${dom.k2_harmonic} (k=2)` : `${dom.k23_harmonic} (k=2,3)`],
       [L.polyCos, dom.cos_m0],
@@ -1416,7 +1557,248 @@ function initContextualFigure(ctxData) {
 }
 
 /* =========================================================================
-   Figure 5: Full 32-Layer Qwen3.5-4B Depth Atlas (24 GDN + 8 Full-Attention)
+   Figure 5: RowScope-VF Virtual Geometric Fields & Random-12 Audit (Qwen3.5-2B)
+   ========================================================================= */
+function initRvfFigure(rvfData) {
+  const fig = document.getElementById("fig-rvf");
+  if (!fig || !rvfData) return;
+  const leftHost = document.getElementById("rvf-left-plot");
+  const rightHost = document.getElementById("rvf-right-plot");
+  const readout = document.getElementById("rvf-readout");
+  const rightTitle = document.getElementById("rvf-right-title");
+
+  let rightMode = "channels";
+  let selUnit = rvfData.units[4] || rvfData.units[0]; // default RVF-05 (31.89x pure GDN read wrap quotient)
+  let wLeft = 0;
+  let wRight = 0;
+
+  bindSeg(document.getElementById("rvf-right-seg"), (v) => {
+    rightMode = v;
+    drawAll();
+  });
+
+  const verdictCol = {
+    strong: "var(--c-teal)",
+    selective: "var(--c-amber)",
+    buffered: "var(--c-plum)",
+  };
+
+  function drawLeft() {
+    if (wLeft < 120) return;
+    const width = wLeft;
+    const height = 268;
+    const M = { l: 44, r: 24, t: 18, b: 38 };
+    const x = lin(0, 23, M.l, width - M.r);
+    const step = (width - M.l - M.r) / 23;
+    const yLog = (v) => lin(-0.04, 1.58, height - M.b, M.t)(Math.log10(Math.max(0.92, v)));
+    const root = svg("svg", { width, height, role: "img", "aria-label": L.rvfAxisY });
+
+    // Tinted vertical bands for Qwen3.5-2B Full-Attention layers (L3, L7, L11, L15, L19, L23)
+    for (const attnL of [3, 7, 11, 15, 19, 23]) {
+      root.append(svg("rect", { x: x(attnL) - step * 0.45, y: M.t, width: step * 0.9, height: height - M.t - M.b, fill: "var(--c-amber-soft)", opacity: 0.65 }));
+    }
+
+    for (const tk of [1, 2, 5, 10, 30]) {
+      root.append(svg("path", { d: `M${M.l} ${yLog(tk).toFixed(1)}H${width - M.r}`, class: tk === 1 ? "dash-ref" : "gridline" }));
+      root.append(svg("text", { x: M.l - 6, y: yLog(tk) + 3.5, "text-anchor": "end", class: "mono-lbl" }, `${tk}×`));
+    }
+    for (let l = 0; l <= 23; l += 4) {
+      root.append(svg("text", { x: x(l), y: height - M.b + 15, "text-anchor": "middle", class: "mono-lbl" }, `L${l}`));
+    }
+    root.append(svg("text", { x: x(23), y: height - M.b + 15, "text-anchor": "middle", class: "mono-lbl" }, "L23"));
+    root.append(svg("text", { x: (M.l + width - M.r) / 2, y: height - 4, "text-anchor": "middle", class: "axis-title" }, L.rvfAxisX));
+
+    // Hand-tuned non-overlapping label offsets for all 12 RVF slots
+    const lblOff = {
+      "RVF-01": [0, 14, "start"],
+      "RVF-02": [7, 4, "start"],
+      "RVF-03": [7, 3, "start"],
+      "RVF-04": [7, -4, "start"],
+      "RVF-05": [8, 4, "start"],
+      "RVF-06": [7, 11, "start"],
+      "RVF-07": [7, 4, "start"],
+      "RVF-08": [7, -5, "start"],
+      "RVF-09": [7, 11, "start"],
+      "RVF-10": [-8, -6, "end"],
+      "RVF-11": [7, -5, "start"],
+      "RVF-12": [2, 16, "middle"],
+    };
+
+    for (const u of rvfData.units) {
+      const cx = x(u.layer);
+      const cy = yLog(u.peak_x);
+      const chosen = u.slot === selUnit.slot;
+      const dot = svg("circle", {
+        cx,
+        cy,
+        r: chosen ? 6.6 : 4.7,
+        fill: verdictCol[u.verdict] || "var(--c-primary)",
+        stroke: chosen ? "var(--ink)" : "var(--surface)",
+        "stroke-width": chosen ? 2.2 : 1.15,
+        class: "pt-hit",
+      });
+      dot.addEventListener("click", () => {
+        selUnit = u;
+        if (rightMode !== "channels") {
+          rightMode = "channels";
+          const seg = document.getElementById("rvf-right-seg");
+          if (seg) {
+            for (const b of seg.querySelectorAll("button[data-value]")) {
+              b.setAttribute("aria-pressed", String(b.dataset.value === "channels"));
+            }
+          }
+        }
+        drawAll();
+      });
+      dot.addEventListener("pointermove", (ev) =>
+        showTip(ev, (node) => {
+          node.append(h("div", {}, h("b", { text: `${u.slot} (${u.uid})` })));
+          node.append(h("div", { text: IS_KO ? u.title_ko : u.title_en }));
+          node.append(
+            h(
+              "div",
+              {},
+              `Shards: `,
+              h("b", { text: String(u.n_shards) }),
+              ` · Ops: `,
+              h("b", { text: String(u.n_ops) }),
+              ` · Peak: `,
+              h("b", { text: `${u.peak_x.toFixed(2)}×` }),
+            ),
+          );
+        }),
+      );
+      dot.addEventListener("pointerleave", hideTip);
+      root.append(dot);
+
+      const [dx0, dy, anc] = lblOff[u.slot] || [7, 3, "start"];
+      const dx = chosen ? (dx0 > 0 ? dx0 + 2.5 : dx0 < 0 ? dx0 - 2.5 : dx0) : dx0;
+      root.append(svg("text", { x: cx + dx, y: cy + dy, "text-anchor": anc, class: chosen ? "mono-lbl strong-lbl" : "mono-lbl" }, u.slot));
+    }
+
+    clear(leftHost).append(root);
+  }
+
+  function drawRight() {
+    if (wRight < 120) return;
+    const width = wRight;
+    const height = 268;
+    const isNarrow = width < 380;
+
+    if (rightMode === "channels") {
+      if (rightTitle) rightTitle.textContent = L.rvfTitleChan;
+      const u = selUnit;
+      const star = u.supp_star ? "★" : "";
+      const rows = [
+        [IS_KO ? "L+1 게이트" : "L+1 Gate", u.gate_x, "var(--c-primary)"],
+        [IS_KO ? `홀드아웃 전체${star}` : `Holdout Full${star}`, u.hold_full_x, "var(--c-teal)"],
+        [IS_KO ? `홀드아웃 읽기${star}` : `Holdout Read${star}`, u.hold_read_x, "var(--c-teal)"],
+        [IS_KO ? "최소 쌍 구간" : "Min-Pair Span", u.span_x, "var(--c-amber)"],
+        [IS_KO ? "순수 믹서 읽기" : "Pure Mixer Read", u.read_span_x, "var(--c-amber)"],
+        [IS_KO ? "끝 토큰 [-1]" : "Last Token [-1]", u.last_tok_x, "var(--c-plum)"],
+      ];
+      const maxV = Math.max(3.6, ...rows.map((r) => r[1])) * 1.18;
+      const M = { l: isNarrow ? 102 : 118, r: 54, t: 16, b: 34 };
+      const x = lin(0, maxV, M.l, Math.max(M.l + 40, width - M.r));
+      const rowH = (height - M.t - M.b) / rows.length;
+      const root = svg("svg", { width, height, role: "img", "aria-label": L.rvfTitleChan });
+
+      root.append(svg("path", { d: `M${x(0)} ${M.t}V${height - M.b}`, class: "zeroline" }));
+      root.append(svg("path", { d: `M${x(1)} ${M.t}V${height - M.b}`, class: "dash-ref" }));
+      root.append(svg("text", { x: x(1), y: height - M.b + 14, "text-anchor": "middle", class: "mono-lbl" }, "1.0×"));
+
+      rows.forEach(([lbl, val, col], i) => {
+        const cy = M.t + (i + 0.5) * rowH;
+        const bw = Math.max(2, x(val) - x(0));
+        root.append(svg("text", { x: M.l - 8, y: cy + 4, "text-anchor": "end" }, lbl));
+        root.append(svg("rect", { x: x(0), y: cy - 8, width: x(maxV) - x(0), height: 16, rx: 3, fill: "var(--surface-alt)" }));
+        root.append(svg("rect", { x: x(0), y: cy - 8, width: bw, height: 16, rx: 3, fill: col, opacity: val >= 1.5 ? 0.92 : 0.45 }));
+        root.append(svg("text", { x: x(val) + 6, y: cy + 4, class: val >= 2.0 ? "mono-lbl strong-lbl" : "mono-lbl" }, `${val.toFixed(2)}×`));
+      });
+      root.append(svg("text", { x: width / 2, y: height - 4, "text-anchor": "middle", class: "axis-title" }, L.rvfChanAxis));
+      clear(rightHost).append(root);
+      return;
+    }
+
+    if (rightMode === "dim3d") {
+      if (rightTitle) rightTitle.textContent = L.rvfTitle3D;
+      const panels = [
+        [rvfData.manifold_3d.rvf12, "var(--c-teal)", 8],
+        [rvfData.manifold_3d.rvf10, "var(--c-amber)", 138],
+      ];
+      const M = { l: isNarrow ? 112 : 136, r: 86 };
+      const root = svg("svg", { width, height, role: "img", "aria-label": L.rvfTitle3D });
+
+      for (const [pan, accent, yTop] of panels) {
+        const maxN = Math.max(0.05, ...pan.bars.map((b) => b.nats)) * 1.15;
+        const x = lin(0, maxN, M.l, Math.max(M.l + 36, width - M.r));
+        root.append(svg("text", { x: 8, y: yTop + 12, class: "strong-lbl" }, IS_KO ? pan.title_ko : pan.title_en));
+        root.append(svg("text", { x: width - 8, y: yTop + 12, "text-anchor": "end", class: "mono-lbl strong-lbl", fill: accent }, pan.gain_pct));
+
+        pan.bars.forEach((b, idx) => {
+          const y = yTop + 21 + idx * 24;
+          const lbl = IS_KO ? b.lbl_ko : b.lbl_en;
+          root.append(svg("text", { x: M.l - 7, y: y + 11, "text-anchor": "end", class: idx === 0 ? "strong-lbl" : "" }, lbl));
+          root.append(svg("rect", { x: x(0), y, width: x(maxN) - x(0), height: 14, rx: 3, fill: "var(--surface-alt)" }));
+          root.append(svg("rect", { x: x(0), y, width: Math.max(2, x(b.nats) - x(0)), height: 14, rx: 3, fill: idx === 0 ? accent : "var(--c-neutral)" }));
+          root.append(svg("text", { x: x(b.nats) + 5, y: y + 11, class: idx === 0 ? "mono-lbl strong-lbl" : "mono-lbl" }, `${b.nats.toFixed(2)}n (${b.sel.toFixed(1)}×)`));
+        });
+      }
+      clear(rightHost).append(root);
+      return;
+    }
+
+    // rightMode === "fibers": #2454 6-D internal fiber share breakdown
+    if (rightTitle) rightTitle.textContent = L.rvfTitleFib;
+    const fibs = rvfData.ordinal_fibers_2454;
+    const M = { l: isNarrow ? 148 : 216, r: 48, t: 18, b: 34 };
+    const x = lin(0, 100, M.l, Math.max(M.l + 36, width - M.r));
+    const rowH = (height - M.t - M.b) / fibs.length;
+    const root = svg("svg", { width, height, role: "img", "aria-label": L.rvfTitleFib });
+
+    for (const t of [0, 25, 50, 75, 100]) {
+      root.append(svg("path", { d: `M${x(t)} ${M.t}V${height - M.b}`, class: t === 0 ? "zeroline" : "gridline" }));
+      root.append(svg("text", { x: x(t), y: height - M.b + 14, "text-anchor": "middle", class: "mono-lbl" }, `${t}%`));
+    }
+    fibs.forEach((f, i) => {
+      const cy = M.t + (i + 0.5) * rowH;
+      const lbl = IS_KO ? f.label_ko : f.label_en;
+      const shortLbl = isNarrow && lbl.length > 16 ? lbl.slice(0, 15) + "…" : lbl;
+      root.append(svg("text", { x: M.l - 8, y: cy + 4, "text-anchor": "end", class: i === 0 ? "strong-lbl" : "" }, shortLbl));
+      root.append(svg("rect", { x: x(0), y: cy - 9, width: Math.max(2.5, x(f.share) - x(0)), height: 18, rx: 3, fill: i === 0 ? "var(--c-amber)" : "var(--c-plum)" }));
+      root.append(svg("text", { x: x(f.share) + 6, y: cy + 4, class: i === 0 ? "mono-lbl strong-lbl" : "mono-lbl" }, `${f.share.toFixed(1)}%`));
+    });
+    root.append(svg("text", { x: (M.l + width - M.r) / 2, y: height - 4, "text-anchor": "middle", class: "axis-title" }, L.rvfFibAxis));
+    clear(rightHost).append(root);
+  }
+
+  function drawAll() {
+    const u = selUnit;
+    setReadout(readout, [
+      [L.rvfSlot, `${u.slot} (${u.dim}D)`],
+      [L.rvfSublayer, `L${u.layer} ${u.type === "attn" ? "Full-Attn" : "GDN"} · ${u.mode}`],
+      [L.rvfMerge, `${u.n_shards} shards · ${u.n_ops} ops`],
+      [L.rvfGate, `${u.gate_x.toFixed(2)}×`],
+      [L.rvfPeak, `${u.peak_x.toFixed(2)}×`],
+      [L.rvfPath, IS_KO ? u.path_ko : u.path_en],
+    ]);
+    drawLeft();
+    drawRight();
+  }
+
+  onResize(leftHost, (w) => {
+    wLeft = w;
+    drawLeft();
+  });
+  onResize(rightHost, (w) => {
+    wRight = w;
+    drawRight();
+  });
+  drawAll();
+}
+
+/* =========================================================================
+   Figure 6: Full 32-Layer Qwen3.5-4B Depth Atlas (24 GDN + 8 Full-Attention)
    ========================================================================= */
 function initAtlas4bFigure(atlasData) {
   const fig = document.getElementById("fig-atlas4b");
@@ -1661,6 +2043,7 @@ async function boot() {
   initLinecountFigure(data.linecount);
   initPolymorphicFigure(data.polymorphic);
   initContextualFigure(data.contextual);
+  initRvfFigure(data.rvf);
   initAtlas4bFigure(data.atlas4b);
   initBenchmarkFigure(data.benchmark);
 }

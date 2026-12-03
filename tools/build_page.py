@@ -93,6 +93,32 @@ def build_tables(data: dict, lang: str) -> dict[str, str]:
         ])
     tables["contextual"] = render_table(ctx_headers, ctx_rows)
 
+    # 3b. Preregistered Random-12 RowScope-VF Circuit Audit table (Qwen3.5-2B)
+    rvf_verdict_ko = {"strong": "강한 종단 인과", "selective": "선택적 인과", "buffered": "하위층 강 · L23 완충"}
+    rvf_verdict_en = {"strong": "Strong E2E", "selective": "Selective", "buffered": "Sublayer-strong"}
+    rvf_headers = (
+        [("슬롯 · UID", False), ("차원 / 샤드 / 연산자", True), ("L+1 게이트", True), ("홀드아웃 (전체/읽기)", True), ("최우수 최소쌍 (부호)", True), ("추적된 메커니즘 불변량 및 회로 경로", False), ("판정", False)]
+        if ko
+        else [("Slot · UID", False), ("Dim / Shards / Ops", True), ("L+1 Gate", True), ("Holdout (Full/Read)", True), ("Best Pair (Sign)", True), ("Mechanistic invariant & circuit path", False), ("Verdict", False)]
+    )
+    rvf_rows = []
+    for u in data["rvf"]["units"]:
+        v_lbl = rvf_verdict_ko[u["verdict"]] if ko else rvf_verdict_en[u["verdict"]]
+        badge = f'<span class="badge {esc(u["verdict"])}">{esc(v_lbl)}</span>'
+        star = "*" if u["supp_star"] else ""
+        desc = f'<strong>{esc(u["title_ko" if ko else "title_en"])}</strong><br><span class="mono">{esc(u["path_ko" if ko else "path_en"])}</span>'
+        tp_s = ("전체 어텐션" if u["type"] == "attn" else "GDN") if ko else ("Full-Attn" if u["type"] == "attn" else "GDN")
+        rvf_rows.append([
+            (f'<code>{esc(u["slot"])}</code> {esc(u["uid"])}<br><span class="mono">L{u["layer"]:02d} {esc(tp_s)}</span>', False),
+            (f'{u["dim"]}D / {u["n_shards"]} / {u["n_ops"]}', True),
+            (f'{u["gate_x"]:.2f}×{star}', True),
+            (f'{u["hold_full_x"]:.2f}× / {u["hold_read_x"]:.2f}×{star}', True),
+            (f'{u["best_patch_x"]:.2f}× ({esc(u["best_sign"])})', True),
+            (desc, False),
+            (badge, False),
+        ])
+    tables["rvf"] = render_table(rvf_headers, rvf_rows)
+
     # 4. Qwen3.5-4B All 32 Layers table
     b4_headers = (
         [("층", False), ("유형", False), ("리플레이 R²", True), ("회로 KL", True), ("단일 읽기", True), ("단일 쓰기", True), ("달력 입력 R²", True), ("달력 변화량 R²", True), ("(g→h) 비율", True), ("등거리 (실제/셔플)", True)]

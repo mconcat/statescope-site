@@ -67,8 +67,8 @@ def check_built_page(rel: str, prefix: str) -> list[str]:
 
     figs = re.findall(r"<figcaption><b>([^<]+)</b>", txt)
     expected = [f"{prefix} {i}." for i in range(1, len(figs) + 1)]
-    if figs != expected or len(figs) != 6:
-        errs.append(f"{rel}: expected 6 sequential figures {expected}, got {figs}")
+    if figs != expected or len(figs) != 7:
+        errs.append(f"{rel}: expected 7 sequential figures {expected}, got {figs}")
 
     for attr, target in re.findall(r'\b(href|src)="([^"]+)"', txt):
         if target.startswith(("https://", "http://")):
